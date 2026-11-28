@@ -53,6 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             {/* Plain links so the switch works without JavaScript. With no cookie the system setting decides. */}
             <a className="theme only-light" href={`/theme?to=dark&back=/${lang}`}>{dict.shell.toDark}</a>
             <a className="theme only-dark" href={`/theme?to=light&back=/${lang}`}>{dict.shell.toLight}</a>
+            {signedIn && <Link className="theme" href={`/${lang}/account`}>{dict.account.title}</Link>}
             {signedIn && <form action={logout.bind(null, lang)}><button className="theme" type="submit" style={{ background: 'none', cursor: 'pointer', font: 'inherit', fontSize: '.9rem', fontWeight: 550 }}>{dict.login.logout}</button></form>}
           </div>
         </header>

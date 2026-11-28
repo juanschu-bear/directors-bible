@@ -390,5 +390,23 @@
     "csvTitle": "Full shot table",
     "csvNote": "All {n} shots with prompts, status and notes. Opens in Excel and Numbers.",
     "csv": "Download CSV"
+  },
+  "account": {
+    "title": "Account",
+    "newPw": "New password",
+    "repeat": "Repeat password",
+    "rule": "At least 10 characters, at most 72.",
+    "save": "Save password",
+    "saved": "Your new password is saved.",
+    "mismatch": "The two entries don't match.",
+    "invalid": "The password doesn't meet the rule or could not be saved.",
+    "signedInAs": "Signed in as {x}",
+    "forgot": "Forgot password?",
+    "resetTitle": "Reset password",
+    "resetLead": "Enter your email. You get a link to set a new password.",
+    "send": "Send link",
+    "sent": "If an account with this email exists, the link is on its way. Check spam too.",
+    "backLogin": "Back to sign in",
+    "linkError": "The link has expired or is invalid. Request a new one."
   }
 }

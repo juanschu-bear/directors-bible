@@ -390,5 +390,23 @@
     "csvTitle": "Ganze Shot-Tabelle",
     "csvNote": "Alle {n} Shots mit Prompts, Status und Notizen. Lässt sich in Excel und Numbers öffnen.",
     "csv": "CSV laden"
+  },
+  "account": {
+    "title": "Konto",
+    "newPw": "Neues Passwort",
+    "repeat": "Passwort wiederholen",
+    "rule": "Mindestens 10 Zeichen, höchstens 72.",
+    "save": "Passwort speichern",
+    "saved": "Dein neues Passwort ist gespeichert.",
+    "mismatch": "Die beiden Eingaben sind nicht gleich.",
+    "invalid": "Das Passwort erfüllt die Regel nicht oder konnte nicht gespeichert werden.",
+    "signedInAs": "Angemeldet als {x}",
+    "forgot": "Passwort vergessen?",
+    "resetTitle": "Passwort zurücksetzen",
+    "resetLead": "Gib deine E-Mail ein. Du bekommst einen Link, über den du ein neues Passwort setzt.",
+    "send": "Link senden",
+    "sent": "Wenn es ein Konto mit dieser E-Mail gibt, ist der Link unterwegs. Schau auch im Spam nach.",
+    "backLogin": "Zurück zur Anmeldung",
+    "linkError": "Der Link ist abgelaufen oder ungültig. Fordere einen neuen an."
   }
 }

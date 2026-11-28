@@ -390,5 +390,23 @@
     "csvTitle": "Tabla completa de shots",
     "csvNote": "Los {n} shots con prompts, estado y notas. Se abre en Excel y Numbers.",
     "csv": "Descargar CSV"
+  },
+  "account": {
+    "title": "Cuenta",
+    "newPw": "Contraseña nueva",
+    "repeat": "Repite la contraseña",
+    "rule": "Mínimo 10 caracteres, máximo 72.",
+    "save": "Guardar contraseña",
+    "saved": "Tu contraseña nueva está guardada.",
+    "mismatch": "Las dos entradas no coinciden.",
+    "invalid": "La contraseña no cumple la regla o no se pudo guardar.",
+    "signedInAs": "Sesión iniciada como {x}",
+    "forgot": "¿Olvidaste la contraseña?",
+    "resetTitle": "Restablecer contraseña",
+    "resetLead": "Introduce tu correo. Recibirás un enlace para poner una contraseña nueva.",
+    "send": "Enviar enlace",
+    "sent": "Si existe una cuenta con este correo, el enlace está en camino. Mira también en spam.",
+    "backLogin": "Volver a iniciar sesión",
+    "linkError": "El enlace caducó o no es válido. Solicita uno nuevo."
   }
 }
