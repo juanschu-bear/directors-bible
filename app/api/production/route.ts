@@ -1,0 +1,6 @@
+import {quoteGeneration,startGeneration,setMonthlyCreditLimit,syncModelCatalog,quoteCharacterViews} from '@/lib/production-actions'
+import {listJobs,listModels,creditLedger} from '@/lib/production'
+import {apiError} from '@/lib/http'
+export const maxDuration=300
+export async function GET(request:Request){try{const p=new URL(request.url).searchParams,id=p.get('projectId')??undefined;return Response.json(p.get('view')==='models'?await listModels():p.get('view')==='credits'?await creditLedger(id):await listJobs(id),{headers:{'Cache-Control':'no-store'}})}catch(e){return apiError(e)}}
+export async function POST(request:Request){try{if(request.headers.get('origin')!==new URL(request.url).origin)return Response.json({error:'invalid_origin'},{status:403});const {action,...input}=await request.json();switch(action){case 'quote':return Response.json(await quoteGeneration(input));case 'start':return Response.json(await startGeneration(input.jobId,input.confirmedMaximumCredits),{status:202});case 'limit':return Response.json(await setMonthlyCreditLimit(input.projectId,input.limit));case 'syncModels':return Response.json(await syncModelCatalog());case 'character':return Response.json(await quoteCharacterViews(input));default:return Response.json({error:'invalid_action'},{status:400})}}catch(e){return apiError(e)}}

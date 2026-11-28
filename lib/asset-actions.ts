@@ -2,6 +2,7 @@
 import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { requireUser } from './auth'
+import {enqueueCheck} from './supervisor'
 const id=z.uuid(), i18n=z.object({de:z.string().min(1),en:z.string().min(1),es:z.string().min(1)}).strict()
 const patchSchema=z.object({name:z.string().min(1).max(200).optional(),description:z.string().max(20000).optional(),prompt:z.string().max(20000).optional(),name_i18n:i18n.optional(),description_i18n:i18n.optional(),used_in_shots:z.array(z.number().int().positive()).optional()}).strict()
 function refresh(){revalidatePath('/[lang]','layout')}
@@ -16,7 +17,10 @@ export async function deleteView(viewId:string){
  const {supabase}=await requireUser();const {data,error}=await supabase.from('asset_views').update({image:null,deleted_at:new Date().toISOString()}).eq('id',id.parse(viewId)).select('id').single();if(error)throw error;refresh();return data
 }
 export async function setViewImage(viewId:string,tryId:string){
- const {supabase}=await requireUser();const {data,error}=await supabase.rpc('set_view_from_try',{p_view:id.parse(viewId),p_try:id.parse(tryId)});if(error)throw error;refresh();return data
+ const {supabase,userId}=await requireUser();const {data,error}=await supabase.rpc('set_view_from_try',{p_view:id.parse(viewId),p_try:id.parse(tryId)});if(error)throw error
+ const {data:source,error:se}=await supabase.from('tries').select('*').eq('id',tryId).single();if(se)throw se
+ const {data:attempt,error:ie}=await supabase.from('tries').insert({user_id:userId,asset_id:data.asset_id,asset_view_id:data.id,kind:'still',source:'manual',file_path:source.file_path,thumbnail_path:source.thumbnail_path,prompt_used:data.prompt,decision:'pending'}).select().single();if(ie)throw ie
+ await enqueueCheck(attempt.id,userId).catch(()=>console.error('supervisor_dispatch_failed'));refresh();return data
 }
 export async function linkAsset(projectId:string,assetId:string){
  const {supabase,userId}=await requireUser();const {data,error}=await supabase.from('project_assets').upsert({project_id:id.parse(projectId),asset_id:id.parse(assetId),user_id:userId},{onConflict:'project_id,asset_id'}).select().single();if(error)throw error;refresh();return data

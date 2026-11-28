@@ -1,0 +1,45 @@
+import {createClient} from '@supabase/supabase-js'
+import {randomUUID} from 'node:crypto'
+import assert from 'node:assert/strict'
+import sharp from 'sharp'
+import {submitJob,pollJob,checkJob} from '../lib/buzzy/runner'
+import {runSupervisor} from '../lib/supervisor/runner'
+import type {AIProvider} from '../lib/ai/provider'
+import type {BuzzyProvider} from '../lib/buzzy/contracts'
+import seed from '../data/shots.json'
+const url=process.env.NEXT_PUBLIC_SUPABASE_URL!,admin=createClient(url,process.env.SUPABASE_SERVICE_ROLE_KEY!),user=createClient(url,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!),other=createClient(url,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!)
+const accounts:string[]=[],objects:string[]=[]
+function ok<R extends {data:unknown;error:unknown}>(r:R):NonNullable<R['data']>{if(r.error)throw r.error;return r.data as NonNullable<R['data']>}
+try{
+ const email=`m2-${randomUUID()}@example.com`,password=randomUUID()+'Aa1!';const u=ok(await admin.auth.admin.createUser({email,password,email_confirm:true})).user!;accounts.push(u.id);ok(await user.auth.signInWithPassword({email,password}))
+ const e2=`m2-${randomUUID()}@example.com`;const u2=ok(await admin.auth.admin.createUser({email:e2,password,email_confirm:true})).user!;accounts.push(u2.id);ok(await other.auth.signInWithPassword({email:e2,password}))
+ const p=ok(await user.from('projects').insert({user_id:u.id,title:'Isolated M2 test',monthly_credit_limit:10}).select().single())
+ const shots=ok(await user.from('shots').insert(seed.slice(0,3).map(s=>({...s,user_id:u.id,project_id:p.id}))).select())
+ const block=ok(await user.from('video_blocks').insert({user_id:u.id,project_id:p.id,position:1,shot_from:1,shot_to:3}).select().single())
+ ok(await user.rpc('edit_blocks',{p_project:p.id,p_operation:'split',p_ids:[block.id],p_cut:1}));let blocks=ok(await user.from('video_blocks').select('*').eq('project_id',p.id).is('archived_at',null).order('position'));assert.equal(blocks.length,2)
+ ok(await user.rpc('edit_blocks',{p_project:p.id,p_operation:'reorder',p_ids:blocks.map(b=>b.id).reverse()}));ok(await user.rpc('edit_blocks',{p_project:p.id,p_operation:'reorder',p_ids:blocks.map(b=>b.id)}))
+ ok(await user.rpc('edit_blocks',{p_project:p.id,p_operation:'merge',p_ids:blocks.map(b=>b.id)}));blocks=ok(await user.from('video_blocks').select('*').eq('project_id',p.id).is('archived_at',null));assert.equal(blocks.length,1);assert.equal(blocks[0].shot_to,3)
+ assert.ok((await other.rpc('edit_blocks',{p_project:p.id,p_operation:'split',p_ids:[block.id],p_cut:1})).error)
+ const path=`${u.id}/fixture.png`;objects.push(path);ok(await admin.storage.from('production-media').upload(path,await sharp({create:{width:64,height:64,channels:3,background:'#52789a'}}).png().toBuffer(),{contentType:'image/png'}))
+ const signed=ok(await admin.storage.from('production-media').createSignedUrl(path,300));process.env.BUZZY_MEDIA_HOSTS=new URL(url).hostname
+ const base={user_id:u.id,project_id:p.id,kind:'image',shot_id:shots[0].id,model:'synthetic-fixture',prompt:'Synthetic test image',parameters:{resolution:'1k',aspect_ratio:'16:9'},credits:8,max_attempts:1}
+ const jobs=ok(await admin.from('production_jobs').insert([base,{...base,shot_id:shots[1].id}]).select())
+ const reserves=await Promise.all(jobs.map(j=>admin.rpc('reserve_job',{p_job:j.id,p_user:u.id,p_attempt:1})));assert.equal(reserves.filter(r=>!r.error).length,1,'atomic limit prevents concurrent overspend')
+ const j=jobs[reserves.findIndex(r=>!r.error)]
+ let submissions=0
+ const fake:BuzzyProvider={async call(tool){if(tool==='generate_image'){submissions++;return {task_id:'fixture-task',status:'pending'}}if(tool==='get_task')return {task_id:'fixture-task',status:'completed',url:signed.signedUrl,content_type:'image/png',credits:8};throw Error('unexpected_tool')}}
+ assert.equal(await submitJob(j.id,fake),'polling');assert.equal(await submitJob(j.id,fake),'polling');assert.equal(submissions,1)
+ const poll=await pollJob(j.id,fake);assert.ok(poll.tryId)
+ const t=ok(await admin.from('tries').select('*').eq('id',poll.tryId).single());objects.push(t.file_path,t.thumbnail_path)
+ const run=ok(await admin.from('supervisor_runs').insert({user_id:u.id,try_id:t.id}).select().single())
+ const ai:AIProvider={async stream(request){const input=JSON.parse(request.prompt);return {text:JSON.stringify({verdict:'pass',checks:input.rules.map((r:{id:string})=>({ruleId:r.id,result:'pass',note:'Synthetic fixture check'})),promptFix:''}),model:'recorded-fixture',usage:{input_tokens:0,output_tokens:0}}}}
+ const result=await runSupervisor(run.id,ai) as {verdict:string};assert.equal(result.verdict,'pass')
+ assert.equal(await checkJob(j.id),false,'complete supervisor result reused without live call')
+ assert.equal(ok(await user.from('shots').select('stillStatus').eq('id',t.shot_id).single()).stillStatus,'pruefung')
+ ok(await user.rpc('decide_try',{p_try:t.id,p_decision:'approved'}));assert.equal(ok(await user.from('shots').select('stillStatus').eq('id',t.shot_id).single()).stillStatus,'frei')
+ assert.equal(ok(await user.from('credit_ledger').select('*').eq('job_id',j.id))[0].status,'spent')
+ for(const table of ['production_jobs','credit_ledger','supervisor_runs','media_exports','model_catalog'])assert.deepEqual(ok(await other.from(table).select('*')),[])
+ assert.ok((await user.from('buzzy_connections').select('*')).error);assert.ok((await user.from('buzzy_oauth_states').select('*')).error)
+ console.log('M2 integration: split/merge/reorder, cross-owner denial, atomic credit cap, one submission, generated image storage, fake supervisor, explicit approval, ledger, private OAuth tables passed. No live generation or Claude calls.')
+}catch(e){console.error(e instanceof Error?e.message:(e as {message?:string}).message??'integration_failed');process.exitCode=1}
+finally{if(objects.length)await admin.storage.from('production-media').remove(objects.filter(Boolean));for(const id of accounts)await admin.auth.admin.deleteUser(id)}

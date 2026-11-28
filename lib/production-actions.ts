@@ -1,0 +1,40 @@
+'use server'
+import {z} from 'zod'
+import {start} from 'workflow/api'
+import {requireUser} from './auth'
+import {adminClient} from './supabase/admin'
+import {getProjectId} from './projects'
+import {generationInput,modelSpec,estimate} from './buzzy/contracts'
+import {produceMedia} from '../workflows/production'
+import {syncModels as sync} from './production'
+export async function syncModelCatalog(){return sync()}
+export async function setMonthlyCreditLimit(projectId:string,limit:number){const {supabase}=await requireUser();const {data,error}=await supabase.from('projects').update({monthly_credit_limit:z.number().nonnegative().max(1000000).parse(limit)}).eq('id',z.uuid().parse(projectId)).select().single();if(error)throw error;return data}
+export async function quoteGeneration(input:z.input<typeof generationInput>){
+ const p=generationInput.parse(input),{supabase,userId}=await requireUser(),projectId=await getProjectId(p.projectId)
+ const {data:m,error}=await supabase.from('model_catalog').select('*').eq('id',p.model).single();if(error)throw error
+ if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw new Error('model_catalog_stale')
+ const model=modelSpec.parse(m.spec);if(input.maxAttempts===undefined)p.maxAttempts=model.kind==='image'?3:1;const credits=estimate(model,p)
+ if(p.shotId){const {error}=await supabase.from('shots').select('id').eq('id',p.shotId).eq('project_id',projectId).is('archived_at',null).single();if(error)throw error}
+ if(p.blockId){const {error}=await supabase.from('video_blocks').select('id').eq('id',p.blockId).eq('project_id',projectId).single();if(error)throw error;if(model.kind!=='clip')throw new Error('block_requires_clip')}
+ if(p.assetViewId){const {data:v,error}=await supabase.from('asset_views').select('asset_id').eq('id',p.assetViewId).is('deleted_at',null).single();if(error)throw error;const {error:le}=await supabase.from('project_assets').select('asset_id').eq('asset_id',v.asset_id).eq('project_id',projectId).single();if(le)throw le;if(model.kind!=='image')throw new Error('view_requires_image')}
+ for(const path of p.references){if(!path.startsWith(userId+'/'))throw new Error('foreign_reference');const {error}=await supabase.storage.from('production-media').info(path);if(error)throw error}
+ const {data,error:je}=await adminClient().from('production_jobs').insert({user_id:userId,project_id:projectId,kind:model.kind,shot_id:p.shotId,asset_view_id:p.assetViewId,block_id:p.blockId,model:p.model,prompt:p.prompt,parameters:{resolution:p.resolution,aspect_ratio:p.aspectRatio,...p.duration?{duration:p.duration}:{}},references_json:p.references,credits,max_attempts:p.maxAttempts}).select().single();if(je)throw je
+ return {...data,maximumCredits:credits*p.maxAttempts}
+}
+export async function startGeneration(jobId:string,confirmedMaximumCredits:number){
+ const {userId}=await requireUser(),db=adminClient();const {data:j,error}=await db.from('production_jobs').select('*').eq('id',z.uuid().parse(jobId)).eq('user_id',userId).single();if(error)throw error
+ if(confirmedMaximumCredits!==j.credits*j.max_attempts)throw new Error('cost_confirmation_mismatch')
+ if(j.status!=='quoted')return j
+ const {data:reserved,error:re}=await db.rpc('reserve_job',{p_job:j.id,p_user:userId,p_attempt:1});if(re)throw re
+ try{const run=await start(produceMedia,[j.id]);await db.from('production_jobs').update({workflow_id:run.runId}).eq('id',j.id);return {...reserved,workflow_id:run.runId}}
+ catch{await db.from('production_jobs').update({error:'dispatch_failed'}).eq('id',j.id);throw new Error('dispatch_failed')}
+}
+
+export async function quoteCharacterViews(input:{projectId:string;assetId:string;model:string;resolution:string;aspectRatio:string;references?:string[];maxAttempts?:number}){
+ const p=z.object({projectId:z.uuid(),assetId:z.uuid(),model:z.string(),resolution:z.string(),aspectRatio:z.string(),references:z.array(z.string()).default([]),maxAttempts:z.number().int().min(1).max(3).default(3)}).strict().parse(input)
+ const {supabase}=await requireUser(),{data:a,error}=await supabase.from('assets').select('*,asset_views(*)').eq('id',p.assetId).eq('kind','character').is('deleted_at',null).single();if(error)throw error
+ const views=a.asset_views.filter(v=>['front','side','back','full body','face close-up'].includes(v.view)&&!v.deleted_at)
+ if(views.length!==5||views.some(v=>!v.prompt.trim()))throw new Error('approve_stage_6_view_prompts_first')
+ const quotes=[];for(const v of views)quotes.push(await quoteGeneration({projectId:p.projectId,assetViewId:v.id,model:p.model,prompt:v.prompt,resolution:p.resolution,aspectRatio:p.aspectRatio,references:p.references,maxAttempts:p.maxAttempts}))
+ return {quotes,maximumCredits:quotes.reduce((s,q)=>s+q.maximumCredits,0)}
+}

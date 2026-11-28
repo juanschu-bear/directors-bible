@@ -1,0 +1,29 @@
+import 'server-only'
+import {adminClient} from './supabase/admin'
+import {runMediaScript} from './media-compute'
+import {finalCutScript} from './final-cut-script'
+import {edlCsv,type EditSegment} from './video-plan'
+export async function renderFinalCut(exportId:string){
+ const db=adminClient(),{data:e,error}=await db.from('media_exports').select('*').eq('id',exportId).eq('kind','final_cut').single();if(error)throw error;if(e.status==='complete')return
+ try{
+ await db.from('media_exports').update({status:'running'}).eq('id',exportId)
+ const {data:shots,error:se}=await db.from('shots').select('*').eq('project_id',e.project_id).eq('user_id',e.user_id).is('archived_at',null).order('no');if(se)throw se;if(!shots.length)throw new Error('no_shots')
+ const {data:blocks,error:be}=await db.from('video_blocks').select('*').eq('project_id',e.project_id).eq('user_id',e.user_id).is('archived_at',null);if(be)throw be
+ const {data:tries,error:te}=await db.from('tries').select('*').eq('user_id',e.user_id).eq('kind','clip').eq('decision','approved').order('created_at',{ascending:false});if(te)throw te
+ const segments:EditSegment[]=[];let timeline=0
+ for(const shot of shots){
+  const single=tries.find(t=>t.shot_id===shot.id),block=blocks.find(b=>b.shot_from<=shot.no&&b.shot_to>=shot.no&&b.status==='approved'&&tries.some(t=>t.block_id===b.id)),t=single??tries.find(t=>t.block_id===block?.id)
+  if(!t)throw new Error('missing_approved_clip')
+  const sourceIn=single?0:shots.filter(s=>s.no>=block!.shot_from&&s.no<shot.no).reduce((a,s)=>a+s.dur,0)
+  const details=t.check_details as {duration?:number}|null
+  if(!details?.duration||details.duration+0.05<sourceIn+shot.dur)throw new Error('clip_duration_unverified')
+  segments.push({shot:shot.no,tryId:t.id,path:t.file_path,sourceIn,duration:shot.dur,timelineIn:timeline});timeline+=shot.dur
+ }
+ const paths=[...new Set(segments.map(s=>s.path))],sources=[]
+ for(const path of paths){const signed=await db.storage.from('production-media').createSignedUrl(path,1800);if(signed.error)throw signed.error;sources.push(signed.data.signedUrl)}
+ const path=`${e.user_id}/exports/${e.id}.mp4`,edlPath=`${e.user_id}/exports/${e.id}.csv`,upload=await db.storage.from('production-media').createSignedUploadUrl(path,{upsert:true});if(upload.error)throw upload.error
+ await runMediaScript(finalCutScript,{sources,segments:segments.map(s=>({...s,source:paths.indexOf(s.path)})),upload:upload.data.signedUrl})
+ const edl=await db.storage.from('production-media').upload(edlPath,edlCsv(segments),{contentType:'text/csv',upsert:true});if(edl.error)throw edl.error
+ const saved=await db.from('media_exports').update({status:'complete',file_path:path,edl_path:edlPath}).eq('id',exportId);if(saved.error)throw saved.error
+ }catch(error){await db.from('media_exports').update({status:'failed',error:error instanceof Error&&['missing_approved_clip','clip_duration_unverified','no_shots'].includes(error.message)?error.message:'render_failed'}).eq('id',exportId);throw new Error('render_failed')}
+}

@@ -198,6 +198,286 @@ export type Database = {
           },
         ]
       }
+      buzzy_connections: {
+        Row: {
+          client_id: string
+          encrypted_tokens: string
+          expires_at: string
+          refresh_lock: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          client_id: string
+          encrypted_tokens: string
+          expires_at: string
+          refresh_lock?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          encrypted_tokens?: string
+          expires_at?: string
+          refresh_lock?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      buzzy_oauth_states: {
+        Row: {
+          client_id: string
+          encrypted_verifier: string
+          expires_at: string
+          redirect_uri: string
+          state_hash: string
+          user_id: string
+        }
+        Insert: {
+          client_id: string
+          encrypted_verifier: string
+          expires_at: string
+          redirect_uri: string
+          state_hash: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          encrypted_verifier?: string
+          expires_at?: string
+          redirect_uri?: string
+          state_hash?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credit_ledger: {
+        Row: {
+          amount: number
+          attempt: number
+          created_at: string
+          id: string
+          job_id: string
+          project_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          attempt: number
+          created_at?: string
+          id?: string
+          job_id: string
+          project_id: string
+          status: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          attempt?: number
+          created_at?: string
+          id?: string
+          job_id?: string
+          project_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_ledger_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "production_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_ledger_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      media_exports: {
+        Row: {
+          created_at: string
+          edl_path: string | null
+          error: string | null
+          file_path: string | null
+          id: string
+          kind: string
+          project_id: string
+          status: string
+          user_id: string
+          workflow_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          edl_path?: string | null
+          error?: string | null
+          file_path?: string | null
+          id?: string
+          kind: string
+          project_id: string
+          status?: string
+          user_id: string
+          workflow_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          edl_path?: string | null
+          error?: string | null
+          file_path?: string | null
+          id?: string
+          kind?: string
+          project_id?: string
+          status?: string
+          user_id?: string
+          workflow_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_exports_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      model_catalog: {
+        Row: {
+          id: string
+          kind: string
+          name: string
+          raw: Json
+          spec: Json
+          synced_at: string
+          user_id: string
+        }
+        Insert: {
+          id: string
+          kind: string
+          name: string
+          raw: Json
+          spec: Json
+          synced_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          name?: string
+          raw?: Json
+          spec?: Json
+          synced_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      production_jobs: {
+        Row: {
+          asset_view_id: string | null
+          attempt: number
+          block_id: string | null
+          buzzy_task_id: string | null
+          created_at: string
+          credits: number
+          error: string | null
+          id: string
+          kind: string
+          max_attempts: number
+          model: string
+          parameters: Json
+          project_id: string
+          prompt: string
+          quote_expires_at: string
+          references_json: Json
+          shot_id: string | null
+          status: string
+          user_id: string
+          workflow_id: string | null
+        }
+        Insert: {
+          asset_view_id?: string | null
+          attempt?: number
+          block_id?: string | null
+          buzzy_task_id?: string | null
+          created_at?: string
+          credits: number
+          error?: string | null
+          id?: string
+          kind: string
+          max_attempts?: number
+          model: string
+          parameters: Json
+          project_id: string
+          prompt: string
+          quote_expires_at?: string
+          references_json?: Json
+          shot_id?: string | null
+          status?: string
+          user_id: string
+          workflow_id?: string | null
+        }
+        Update: {
+          asset_view_id?: string | null
+          attempt?: number
+          block_id?: string | null
+          buzzy_task_id?: string | null
+          created_at?: string
+          credits?: number
+          error?: string | null
+          id?: string
+          kind?: string
+          max_attempts?: number
+          model?: string
+          parameters?: Json
+          project_id?: string
+          prompt?: string
+          quote_expires_at?: string
+          references_json?: Json
+          shot_id?: string | null
+          status?: string
+          user_id?: string
+          workflow_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "production_jobs_asset_view_id_user_id_fkey"
+            columns: ["asset_view_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "asset_views"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "production_jobs_block_id_user_id_fkey"
+            columns: ["block_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "video_blocks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "production_jobs_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "production_jobs_shot_id_user_id_fkey"
+            columns: ["shot_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "shots"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       project_assets: {
         Row: {
           asset_id: string
@@ -238,6 +518,7 @@ export type Database = {
           created_at: string
           id: string
           language: string
+          monthly_credit_limit: number
           target_length: number
           title: string
           user_id: string
@@ -248,6 +529,7 @@ export type Database = {
           created_at?: string
           id?: string
           language?: string
+          monthly_credit_limit?: number
           target_length?: number
           title: string
           user_id?: string
@@ -258,6 +540,7 @@ export type Database = {
           created_at?: string
           id?: string
           language?: string
+          monthly_credit_limit?: number
           target_length?: number
           title?: string
           user_id?: string
@@ -447,6 +730,7 @@ export type Database = {
           project_id: string
           prompt: string
           purpose: string
+          review_revision: number
           size: string
           stillStatus: string
           user_id: string
@@ -475,6 +759,7 @@ export type Database = {
           project_id: string
           prompt: string
           purpose: string
+          review_revision?: number
           size: string
           stillStatus?: string
           user_id?: string
@@ -503,6 +788,7 @@ export type Database = {
           project_id?: string
           prompt?: string
           purpose?: string
+          review_revision?: number
           size?: string
           stillStatus?: string
           user_id?: string
@@ -647,6 +933,8 @@ export type Database = {
           decision: string | null
           file_path: string
           id: string
+          job_attempt: number | null
+          job_id: string | null
           kind: string
           prompt_used: string
           shot_id: string | null
@@ -666,6 +954,8 @@ export type Database = {
           decision?: string | null
           file_path: string
           id?: string
+          job_attempt?: number | null
+          job_id?: string | null
           kind: string
           prompt_used?: string
           shot_id?: string | null
@@ -685,6 +975,8 @@ export type Database = {
           decision?: string | null
           file_path?: string
           id?: string
+          job_attempt?: number | null
+          job_id?: string | null
           kind?: string
           prompt_used?: string
           shot_id?: string | null
@@ -714,6 +1006,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "video_blocks"
             referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "tries_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "production_jobs"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "tries_shot_id_user_id_fkey"
@@ -823,36 +1122,60 @@ export type Database = {
       }
       video_blocks: {
         Row: {
+          archived_at: string | null
           created_at: string
+          cut_plan: Json
+          generation_duration: number | null
           id: string
+          model: string | null
           position: number
           project_id: string
           prompt: string
+          prompt_form: string
+          quality: string
+          reference_paths: Json
           shot_from: number
           shot_to: number
           status: string
+          strategy: string
           user_id: string
         }
         Insert: {
+          archived_at?: string | null
           created_at?: string
+          cut_plan?: Json
+          generation_duration?: number | null
           id?: string
+          model?: string | null
           position: number
           project_id: string
           prompt?: string
+          prompt_form?: string
+          quality?: string
+          reference_paths?: Json
           shot_from: number
           shot_to: number
           status?: string
+          strategy?: string
           user_id?: string
         }
         Update: {
+          archived_at?: string | null
           created_at?: string
+          cut_plan?: Json
+          generation_duration?: number | null
           id?: string
+          model?: string | null
           position?: number
           project_id?: string
           prompt?: string
+          prompt_form?: string
+          quality?: string
+          reference_paths?: Json
           shot_from?: number
           shot_to?: number
           status?: string
+          strategy?: string
           user_id?: string
         }
         Relationships: [
@@ -934,6 +1257,8 @@ export type Database = {
           decision: string | null
           file_path: string
           id: string
+          job_attempt: number | null
+          job_id: string | null
           kind: string
           prompt_used: string
           shot_id: string | null
@@ -948,6 +1273,45 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      decide_try: {
+        Args: { p_decision: string; p_try: string }
+        Returns: {
+          asset_id: string | null
+          asset_view_id: string | null
+          block_id: string | null
+          check_details: Json | null
+          check_status: string
+          created_at: string
+          credits_used: number
+          decision: string | null
+          file_path: string
+          id: string
+          job_attempt: number | null
+          job_id: string | null
+          kind: string
+          prompt_used: string
+          shot_id: string | null
+          source: string
+          supervisor_result: Json | null
+          thumbnail_path: string | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      edit_blocks: {
+        Args: {
+          p_cut?: number
+          p_ids: string[]
+          p_operation: string
+          p_project: string
+        }
+        Returns: undefined
       }
       finish_supervisor: {
         Args: { p_details: Json; p_result: Json; p_run: string }
@@ -997,6 +1361,8 @@ export type Database = {
           decision: string | null
           file_path: string
           id: string
+          job_attempt: number | null
+          job_id: string | null
           kind: string
           prompt_used: string
           shot_id: string | null
@@ -1034,6 +1400,37 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "stage_runs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      reserve_job: {
+        Args: { p_attempt: number; p_job: string; p_user: string }
+        Returns: {
+          asset_view_id: string | null
+          attempt: number
+          block_id: string | null
+          buzzy_task_id: string | null
+          created_at: string
+          credits: number
+          error: string | null
+          id: string
+          kind: string
+          max_attempts: number
+          model: string
+          parameters: Json
+          project_id: string
+          prompt: string
+          quote_expires_at: string
+          references_json: Json
+          shot_id: string | null
+          status: string
+          user_id: string
+          workflow_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "production_jobs"
           isOneToOne: true
           isSetofReturn: false
         }

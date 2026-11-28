@@ -9,3 +9,6 @@ test('supervisor fails missing/unclear blockers and never lets likeness decide',
  v.checks=[];assert.equal(normalizeVerdict(v,rules).verdict,'fix')
 })
 test('supervisor rejects duplicate assessments',()=>{assert.throws(()=>normalizeVerdict({verdict:'pass',checks:[{ruleId:'chairs',result:'pass',note:''},{ruleId:'chairs',result:'fail',note:''}],promptFix:''},rules))})
+
+import recording from './fixtures/supervisor-recording.json'
+test('recorded live vision response reports unclear instead of inventing unseen content',()=>{const v=normalizeVerdict(JSON.parse(recording.result.text),[{id:'composition',name:'Composition',category:'composition',severity:'blocker',check_text:'Chair closeup'}]);assert.equal(v.verdict,'fix');assert.equal(v.checks[0].result,'unclear')})

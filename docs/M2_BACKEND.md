@@ -1,6 +1,6 @@
 # M2 backend delivery
 
-Branch `backend-m2`, based on `frontend-m1`; target `frontend-m1`. Supabase project: **directors-bible (hlhxsuvtfyctyjdcyvaw)**. Each section is committed and pushed independently. Sections 2–8 remain in progress until explicitly recorded below.
+Branch `backend-m2`, based on `frontend-m1`; target `frontend-m1`. Supabase project: **directors-bible (hlhxsuvtfyctyjdcyvaw)**. Each section is committed and pushed independently. All eight implementation sections are pushed. Real Buzzy OAuth/tool-schema/price verification remains pending Juan’s connection; this is not yet a claim of end-to-end live Buzzy production.
 
 ## Section 1 — direct media uploads
 
@@ -8,7 +8,7 @@ Branch `backend-m2`, based on `frontend-m1`; target `frontend-m1`. Supabase proj
 
 Bytes go browser → Supabase Storage using signed, resumable TUS uploads (6 MiB chunks), not through a Vercel function. PNG/JPEG/WebP: 30 MiB. MP4/MOV/WebM: 500 MiB. `POST /api/uploads/sign` accepts `{kind: 'still'|'clip', contentType, size, shotId?, assetViewId?, blockId?}` and returns `{uploadId,path,token,signedUploadUrl,bucket,resumableEndpoint}`. `POST /api/uploads/complete` accepts `{uploadId}` and returns `UploadedTry`. Both require a session and same-origin request. Server-only equivalents: `beginUpload(input)` and `completeUpload(uploadId)` in `lib/direct-uploads.ts`.
 
-Completion independently verifies target ownership, expiry, storage size/type and file signature. Sharp decodes stills and creates a stored WebP thumbnail, max 512px. Metadata, target status and try history commit atomically; repeated completion returns the same try. Image decode has a 100-megapixel limit. Clips are read using Range for header verification; complete decode/frame inspection comes in section 5. The authenticated storage object path is immutable. Upload tokens expire; unfinished intents expire after 24 hours. Abandoned objects are not currently automatically removed (runner cleanup in section 6).
+Completion independently verifies target ownership, expiry, storage size/type and file signature. Sharp decodes stills and creates a stored WebP thumbnail, max 512px. Metadata, target status and try history commit atomically; repeated completion returns the same try. Image decode has a 100-megapixel limit. Clips are read using Range for header verification; complete decode/frame inspection comes in section 5. The authenticated storage object path is immutable. Upload tokens expire; unfinished intents expire after 24 hours. Abandoned objects are not automatically removed yet; this remains an operations follow-up.
 
 `listShots()` now signs the stored thumbnail where present, with original-image fallback for M1 records. `video_blocks` identities are introduced for clip targets; the complete block editor/seed comes in section 7. Legacy `POST /api/uploads` stays compatible for small M1 clients.
 
@@ -108,3 +108,79 @@ Frontend: poll history while pending/running; display failed checks and allow re
 Validation: 12 unit tests pass; TypeScript and production build pass. Real clip compute and full workflow dispatch are still being verified during remaining production work. Vercel Sandbox access/quota and a compatible ffmpeg install are required. Development: `FFMPEG_PATH` optionally overrides `ffmpeg` in PATH. A clip with over 80 distinct sample points is explicitly rejected instead of silently skipping cuts.
 
 Sources: [Anthropic vision](https://platform.claude.com/docs/en/build-with-claude/vision), [Vercel Workflow Next.js integration](https://workflow-sdk.dev/docs/getting-started/next), [Vercel Sandbox SDK](https://vercel.com/docs/sandbox/sdk/javascript), [ffmpeg filters](https://ffmpeg.org/ffmpeg-filters.html).
+
+## Part 6 — Buzzy connection and durable production
+
+OAuth uses Buzzy's published protected-resource and authorization-server metadata, S256 PKCE, one-use ten-minute state bound to the signed-in user, resource indicators and issuer validation. The live server supports client-ID metadata documents and dynamic registration. Preview connections use dynamic registration so Buzzy need not fetch a protected metadata page. Tokens use AES-256-GCM with the user ID as authenticated data, server-only storage and a refresh lock. Refresh failure requires reconnect. Disconnect removes local credentials and pending authorization states (Buzzy does not advertise a revocation endpoint).
+
+Durable jobs use **Vercel Workflow** (`sleep` between polls, persisted steps), and **Vercel Sandbox** for large-media transfer and ffmpeg. This keeps polling beyond function lifetimes and avoids Vercel request/disk limits. Submission is claimed in SQL before the external request; ambiguous submission is never automatically repeated. Images may have up to three budgeted attempts; clips exactly one. Every image retry requires another atomic monthly credit reservation. Default monthly limit is **0**, until Juan sets a limit. Credits are recorded per attempt and try; uncertain/failed external tasks retain their reservation pending reconciliation, rather than pretending the provider refunded them.
+
+| Function (server action unless noted) | Parameters | Return |
+|---|---|---|
+| `syncModelCatalog`, `lib/production-actions.ts` | none | synced ModelRow[] |
+| `listModels`, `lib/models.ts` / `lib/production.ts` (server read) | `kind?: 'image'\|'clip'` | catalog rows with spec/prices/raw/synced_at |
+| `quoteGeneration`, `lib/production-actions.ts` | `{projectId, shotId? OR assetViewId? OR blockId?, model, prompt, resolution, aspectRatio, duration?, references?: StoragePath[], maxAttempts?:1..3}` | quoted Job + `maximumCredits`; expires after ten minutes |
+| `startGeneration`, same | `jobId, confirmedMaximumCredits` | queued Job + workflow_id; only after showing the quote and explicit user action |
+| `quoteCharacterViews`, same | `{projectId,assetId,model,resolution,aspectRatio,references?,maxAttempts?}` | five quotes + summed maximumCredits; uses approved stage-6 prompts; confirm/start each quote |
+| `setMonthlyCreditLimit`, same | `projectId, limit:number` | updated Project |
+| `listJobs`, `lib/production.ts` (server read) | `projectId?` | newest jobs with tries |
+| `creditLedger`, same | `projectId?` | `{entries,limit,used}`; UTC month, spent + reserved |
+
+HTTP: `POST /api/buzzy/connect` → `{url}` (navigate user there); callback → `{status:'connected'}`; `GET /api/buzzy/status` → status/expires_at only; `POST /api/buzzy/disconnect`. No browser-readable tokens. `GET /api/production?view=models|credits|jobs&projectId=…`; `POST /api/production` actions `quote`, `start`, `character`, `syncModels`, `limit`, with the function fields above.
+
+**Frontend handoff:** replace synchronous `imageModels`/`videoModels` with `await listModels()`. Legacy constants remain solely so the reserved existing frontend compiles; no production quote uses them. Display the maximum cost including requested image retries before start, and explain reconnect/needs_juan states.
+
+**External verification limits:** Buzzy metadata was live-verified, but Juan has not connected this app yet. Tool output schemas and CDN hosts must be checked after connection. The adapter deliberately rejects unknown response shapes and unverified prices rather than inventing costs. Its normalized model shape is defined by `modelSpec` in `lib/buzzy/contracts.ts`; the actual `list_model` output may require a mapping before generation can run. Buzzy's written third-party permission is still pending; metadata itself contains no third-party restriction. Variant A uses Anthropic's MCP connector, defaults all tools off and enables only the requested tool from the five-tool allowlist. The connector API does **not** expose an enforceable one-call limit: the prompt requests exactly one and the response is audited; multiple tool calls become `needs_juan`, but that audit cannot undo external spend. This constraint must be resolved before treating unattended generation as cost-guaranteed.
+
+Environment: `BUZZY_TOKEN_ENCRYPTION_KEY` (32-byte base64, sensitive), `BUZZY_MEDIA_HOSTS` (verified CDN suffix allowlist), optional `APP_URL` (stable HTTPS origin; otherwise deployment origin), plus Anthropic/Supabase settings. Encryption key is configured in local and all Vercel environments, never committed. Prices older than 24 hours cannot quote. Unknown provider task schemas likewise fail closed. OAuth, live generation, refresh rotation and real credit accuracy remain unverified until Buzzy login.
+
+Sources: [Buzzy resource metadata](https://mcp.buzzy.now/.well-known/oauth-protected-resource/mcp), [Buzzy OAuth metadata](https://api.buzzy.now/.well-known/oauth-authorization-server), [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization), [Anthropic MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector).
+
+## Part 7 — Video blocks, approvals, final cut and voice text
+
+The nine original `data/blocks.json` blocks are imported without overwriting edits on repeat runs. Split/merge/reorder are transactional; merged blocks and all tries remain as history. Changing a cut range/plan invalidates prior clip approvals. Both continuous and timestamped prompts are generated from shot records. Model duration rules come from the live catalog; short single shots generate at the next supported duration and are trimmed on export. Oversized combined blocks require splitting.
+
+| Function (file) | Parameters | Return |
+|---|---|---|
+| `listBlocks`, `lib/video.ts` (server read) | `projectId?` | Block[] with derived plan and signed clip tries |
+| `splitBlock`, `lib/video-actions.ts` | `projectId,blockId,afterShot` | void |
+| `mergeBlocks`, same | `projectId,firstId,secondId` | void; requires adjacent ranges/order |
+| `reorderBlocks`, same | `projectId,blockIds: UUID[]` | void; exact permutation of active blocks |
+| `configureBlock`, same | `blockId,{model,quality:'draft'\|'final',strategy:'single'\|'combined',promptForm:'continuous'\|'timestamped',references?:StoragePath[],prompt?}` | Block with validated generation_duration, cut_plan and prompt |
+| `decideTry`, same | `tryId, 'approved'\|'rejected'` | Try; explicit Juan decision, replaces previous approval on same target |
+| `bindImageToShot`, `lib/bind-image-actions.ts` | `shotId,sourceTryId` | new still Try using owned existing image; queues composition/reference check for target shot |
+| `createFinalCut`, `lib/video-actions.ts` | `projectId?` | queued MediaExport + workflow_id |
+| `listMediaExports`, `lib/video.ts` | `projectId?` | exports with status/error/signedUrl/edlUrl |
+| `generateVoiceScript`, `lib/voice-actions.ts` | `projectId?` | `{lines:[{shot,text}],text,promptVersionId,model,usage}`; only tags added, spoken words verified unchanged |
+
+`GET /api/video?projectId=…` lists blocks; `view=exports` lists exports. POST actions: `configure` (`blockId,config`), `split`, `merge`, `reorder`, `decide`, `finalCut`, `voice`, with the above fields. No ElevenLabs call.
+
+Final cut requires an explicitly approved clip for every active shot, with a verified sufficient duration from its clip check. Single-shot clips take precedence over approved blocks. ffmpeg trims in film order, hard-cuts, normalizes to 1080p/24fps/H.264 + stereo AAC, preserves source audio and inserts silence for silent sources. It stores a private MP4 and EDL CSV. No partial film is silently exported if a shot is missing. Block reordering affects the work queue; final film order remains shot number.
+
+Validation: real local ffmpeg test generated a two-color clip, detected the actual 1.5-second cut, extracted deduplicated start/middle/end/planned frames and assembled two trimmed segments into a playable 1080p MP4 with audio. Unit tests cover discrete duration rounding, oversized blocks, prompt forms and EDL offsets. The full 31-shot cut awaits real approved clips. Sandbox render timeout is five minutes; failed renders are shown explicitly. Deployment access to Sandbox still needs verification.
+
+## Part 8 — Exports
+
+`GET /api/exports` now accepts `format=txt|pdf|csv|xlsx|zip` and optional `projectId`. Text/PDF require `shots=1,2,3` and reject missing shot numbers. CSV/XLSX contain the full active shot table; PDF has pagination and an embedded Unicode font for de/en/es. XLSX retains numeric cells and stores formula-like text as literal strings. ZIP streams project shots/CSV, all prompt versions, stage runs, rules, blocks and explicitly approved stills/clips, with a media manifest. Large clips are streamed one at a time rather than buffered; ZIP64 is enabled. Disconnect cancels the archive. The download route has a five-minute runtime limit; exceptionally large packages can exceed it and fail rather than omit files.
+
+| Function / file | Parameters | Return |
+|---|---|---|
+| `plannerPdf`, `lib/export-formats.ts` | `shots: ExportShot[]` | `Promise<Uint8Array>` PDF |
+| `shotTableXlsx`, same | `shots: Record<string,unknown>[]` | `Promise<Uint8Array>` workbook |
+| `projectPackage`, `lib/project-package.ts` (authenticated server) | `projectId?: UUID` | `Promise<ReadableStream<Uint8Array>>` ZIP |
+| Existing `plannerExcerpt`, `shotTableCsv`, `lib/exports.ts` | shot arrays | text / CSV |
+
+Validation: PDF for shots 1–4 rendered and visually inspected (two pages, readable margins and pagination). XLSX round-trip preserved Unicode, numeric values and literal `=SUM(...)` text without a formula. Extended real-Supabase integration tested block edits, cross-owner denial, simultaneous monthly credit reservations, one job submission, generated media storage, injected supervisor, explicit approval, spent ledger and inaccessible OAuth tables. These tests use isolated temporary accounts and no paid provider calls. A workflow compiler issue with same-line directives was corrected; all workflow/step directives now start on their own line.
+
+Sources: [pdf-lib](https://pdf-lib.js.org/docs/api/classes/pdfdocument), [ExcelJS](https://github.com/exceljs/exceljs), [Archiver](https://www.archiverjs.com/docs/quickstart/). Noto Sans font is bundled under its included OFL license.
+
+## Final verification and follow-up fixes
+
+- Live Vercel Sandbox authentication and installation/execution of ffmpeg 7.0.2 succeeded in Juan's project. Sandbox was stopped after the smoke test.
+- A real Anthropic vision response on a synthetic solid-color image is recorded in `tests/fixtures/supervisor-recording.json` and replayed in tests. The model correctly returned `unclear`; no film assets or secrets are in that recording. Buzzy fixtures remain synthetic until connected.
+- The local production server dispatched real durable Supervisor workflows. Its test-only invalid Anthropic key caused the expected stored failure without paid calls; retry state and workflow error handling were observed.
+- `GET /api/buzzy/connect?lang=de|en|es` is now an unstyled authenticated connection page with all three translations in backend-owned `lib/i18n/*.json`. The form performs the existing POST. Dynamic registration is preferred on Vercel previews because authorization servers cannot fetch a protected preview's metadata document. Callback origin is bound to the allowed deployment/branch origin, preserving the user's login cookie.
+- Images default to three maximum attempts when omitted; clips default to one. `setViewImage` now also creates a target-view try and queues its check. Checks stuck beyond 15 minutes can be explicitly rerun.
+- Rule/reference edits increment a shot review revision; an old in-flight check cannot clear a newer recheck requirement. Unique approved-try indexes prevent concurrent double selections.
+
+Latest HTTP integration passed: all three login languages, refresh, >4 MiB TUS, PDF, XLSX, ZIP containing an approved image, private storage, CSRF and tenant isolation. Reserved frontend files remain unchanged.
