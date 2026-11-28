@@ -68,10 +68,16 @@
     "sideTitle": "Propuestas de reglas nuevas",
     "sideEmpty": "Todavía no hay propuestas. Aparecen cuando las etapas Localizaciones y Personajes funcionen en la plataforma. Entonces decides qué entra en la Bible.",
     "recheck": "Si cambias una regla, todos los stills afectados se marcan como \"Revisar de nuevo\".",
-    "editSoon": "Editar y añadir reglas llegará a la interfaz a continuación.",
+    "editSoon": "Crear reglas nuevas y propuestas llegará con la siguiente parte del backend.",
     "statusApproved": "Aprobado",
     "statusDraft": "Borrador",
-    "statusInactive": "Inactiva"
+    "statusInactive": "Inactiva",
+    "edit": "Editar regla",
+    "save": "Guardar",
+    "fName": "Nombre",
+    "fCategory": "Categoría",
+    "fSeverity": "Peso",
+    "fStatus": "Estado"
   },
   "shot": {
     "act": "Acto {n}",
@@ -158,7 +164,23 @@
     "usedIn": "Se usa en el shot {x}",
     "viewsOf": "{n} de 5 vistas",
     "missingView": "falta",
-    "preview": "Las imágenes son vistas previas reducidas. Los originales llegarán con el almacenamiento de imágenes."
+    "preview": "Las imágenes son vistas previas reducidas. Los originales llegarán con el almacenamiento de imágenes.",
+    "library": "Tu biblioteca",
+    "libraryLead": "Aquí creas localizaciones, personajes y objetos. Cada personaje tiene 5 vistas. Añade una imagen por vista.",
+    "newTitle": "Crear nuevo",
+    "kind": "Tipo",
+    "kLocation": "Localización",
+    "kCharacter": "Personaje",
+    "kProp": "Objeto",
+    "name": "Nombre",
+    "description": "Descripción",
+    "descHint": "Aspecto, ropa, rasgos especiales. Este texto se queda como lo escribes.",
+    "create": "Crear",
+    "empty": "Todavía no hay nada.",
+    "image": "Imagen",
+    "viewUpload": "Añadir imagen",
+    "reference": "Referencias del plan de shots",
+    "referenceLead": "Estas vistas previas vienen de la preparación. Pasarán a la biblioteca cuando se ejecute la importación."
   },
   "video": {
     "title": "Vídeo",

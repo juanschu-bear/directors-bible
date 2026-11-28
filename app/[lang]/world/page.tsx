@@ -1,12 +1,23 @@
 import Link from 'next/link'
 import { getDictionary, getLocale } from '../dictionaries'
 import world from '@/data/world.json'
+import { listAssets } from '@/lib/assets'
+import { UploadDrop } from '@/components/UploadDrop'
+import { addAsset } from './actions'
+
+export const instant = false
 
 // Seed content from the approved references. Replaced by the database in M1 backend.
 export default async function WorldPage() {
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.world
+  const assets = await listAssets()
+  const ts = dict.shot
+  const labels = { title: t.viewUpload, sub: '', choose: ts.choose, uploading: ts.uploading, error: ts.uploadError, tooBig: ts.tooBig }
+  const viewName: Record<string, string> = { front: t.front, side: t.side, back: t.back, 'full body': t.full, 'face close-up': t.face, main: t.image }
+  const order = ['front', 'side', 'back', 'full body', 'face close-up', 'main']
+  const kinds = [['character', t.chars], ['location', t.places], ['prop', t.props]] as const
   const shotLinks = (nos: number[]) => nos.map((n, i) => (
     <span key={n}>{i > 0 && ', '}<Link href={`/${lang}/shots/${n}`}>{n}</Link></span>
   ))
@@ -27,7 +38,56 @@ export default async function WorldPage() {
       <div className="wrap">
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
 
-        <h2>{t.places}</h2>
+        <div className="sectitle" style={{ marginTop: 0 }}><h2>{t.library}</h2><p>{t.libraryLead}</p></div>
+        <div className="shotgrid" style={{ marginBottom: 48 }}>
+          <div className="stack">
+            {assets.length === 0 && <p className="note">{t.empty}</p>}
+            {kinds.map(([kind, title]) => {
+              const list = assets.filter((a) => a.kind === kind)
+              if (list.length === 0) return null
+              return (
+                <div key={kind} style={{ display: 'grid', gap: 18 }}>
+                  <h3>{title}</h3>
+                  {list.map((a) => {
+                    const views = [...a.views].sort((x, y) => order.indexOf(x.view) - order.indexOf(y.view))
+                    return (
+                      <div className="panel sheet" key={a.id} style={{ marginBottom: 0 }}>
+                        <div className="who">
+                          <h3>{a.name}</h3>
+                          {a.description && <p>{a.description}</p>}
+                          <p className="note">{t.viewsOf.replace('{n}', String(views.filter((v) => v.signedUrl).length)).replace('5', String(views.length))}</p>
+                        </div>
+                        <div className="views" style={kind === 'character' ? undefined : { gridTemplateColumns: 'minmax(0,320px)' }}>
+                          {views.map((v) => (
+                            <div className="view" key={v.id}>
+                              {v.signedUrl
+                                ? <div className="f" style={kind === 'character' ? undefined : { aspectRatio: '16/9' }}><img src={v.signedUrl} alt="" /></div>
+                                : <div className="f miss" style={kind === 'character' ? undefined : { aspectRatio: '16/9' }}>{viewName[v.view] ?? v.view} {t.missingView}</div>}
+                              <b>{viewName[v.view] ?? v.view}</b>
+                              <UploadDrop compact target={{ assetViewId: v.id }} labels={labels} />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )
+            })}
+          </div>
+          <aside className="sidepanel">
+            <form className="panel sp" action={addAsset} style={{ display: 'grid', gap: 14 }}>
+              <h3>{t.newTitle}</h3>
+              <div className="field"><label htmlFor="kind">{t.kind}</label><select className="input" id="kind" name="kind" defaultValue="character"><option value="character">{t.kCharacter}</option><option value="location">{t.kLocation}</option><option value="prop">{t.kProp}</option></select></div>
+              <div className="field"><label htmlFor="name">{t.name}</label><input className="input" id="name" name="name" required maxLength={200} /></div>
+              <div className="field"><label htmlFor="description">{t.description}</label><textarea className="input" id="description" name="description" maxLength={20000}></textarea><span className="note">{t.descHint}</span></div>
+              <button className="btn primary" type="submit">{t.create}</button>
+            </form>
+          </aside>
+        </div>
+
+        <div className="sectitle"><h2>{t.reference}</h2><p>{t.referenceLead}</p></div>
+        <h3>{t.places}</h3>
         <div className="gal" style={{ marginTop: 18 }}>
           {world.places.map((p) => (
             <article className="panel place" key={p.img}>
@@ -43,7 +103,7 @@ export default async function WorldPage() {
           ))}
         </div>
 
-        <div className="sectitle"><h2>{t.chars}</h2><p>{t.charsLead}</p></div>
+        <h3 style={{ marginTop: 32, marginBottom: 18 }}>{t.chars}</h3>
         <div className="panel sheet">
           <div className="who">
             <h3>{world.hero.name[lang]}</h3>
@@ -71,7 +131,7 @@ export default async function WorldPage() {
           ))}
         </div>
 
-        <div className="sectitle"><h2>{t.props}</h2></div>
+        <h3 style={{ marginTop: 32, marginBottom: 18 }}>{t.props}</h3>
         <div className="assets">
           {world.props.map((a) => (
             <article className="panel asset" key={a.img}>
@@ -80,7 +140,7 @@ export default async function WorldPage() {
             </article>
           ))}
         </div>
-        <p className="hero-note">{t.preview}</p>
+        
       </div>
     </section>
   )

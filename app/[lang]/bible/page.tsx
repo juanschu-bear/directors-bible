@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getDictionary, getLocale } from '../dictionaries'
 import { listRules } from '@/lib/rules'
+import { saveRule } from './actions'
 
 export const instant = false
 
@@ -50,6 +51,18 @@ export default async function BiblePage({ searchParams }: PageProps<'/[lang]/bib
                       <div><dt>{t.inCheck}</dt><dd>{r.check_text}</dd></div>
                     </dl>
                     <footer><span></span><span className={`chip s-${chip}`}>{label}</span></footer>
+                    <details className="help">
+                      <summary>{t.edit}</summary>
+                      <form action={saveRule.bind(null, r.id)} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
+                        <div className="field"><label htmlFor={`n-${r.id}`}>{t.fName}</label><input className="input" id={`n-${r.id}`} name="name" defaultValue={r.name} required maxLength={200} /></div>
+                        <div className="field"><label htmlFor={`c-${r.id}`}>{t.fCategory}</label><input className="input" id={`c-${r.id}`} name="category" defaultValue={r.category} required maxLength={200} /></div>
+                        <div className="field"><label htmlFor={`s-${r.id}`}>{t.fSeverity}</label><select className="input" id={`s-${r.id}`} name="severity" defaultValue={r.severity}><option value="blocker">{t.blocker}</option><option value="warning">{t.warning}</option></select></div>
+                        <div className="field"><label htmlFor={`st-${r.id}`}>{t.fStatus}</label><select className="input" id={`st-${r.id}`} name="status" defaultValue={r.status}><option value="approved">{t.statusApproved}</option><option value="draft">{t.statusDraft}</option><option value="inactive">{t.statusInactive}</option></select></div>
+                        <div className="field"><label htmlFor={`p-${r.id}`}>{t.inPrompt}</label><textarea className="input" id={`p-${r.id}`} name="prompt_text" defaultValue={r.prompt_text} required maxLength={20000}></textarea></div>
+                        <div className="field"><label htmlFor={`k-${r.id}`}>{t.inCheck}</label><textarea className="input" id={`k-${r.id}`} name="check_text" defaultValue={r.check_text} required maxLength={20000}></textarea></div>
+                        <button className="btn primary" type="submit" style={{ justifySelf: 'start' }}>{t.save}</button>
+                      </form>
+                    </details>
                   </article>
                 )
               })}

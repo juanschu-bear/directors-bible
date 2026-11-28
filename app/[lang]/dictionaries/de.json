@@ -68,10 +68,16 @@
     "sideTitle": "Vorschläge für neue Regeln",
     "sideEmpty": "Noch keine Vorschläge. Sie entstehen, sobald die Stufen Orte und Figuren in der Plattform laufen. Du entscheidest dann, was in die Bible kommt.",
     "recheck": "Wenn du eine Regel änderst, werden alle betroffenen Stills als \"Neu prüfen\" markiert.",
-    "editSoon": "Regeln ändern und neue anlegen kommt als Nächstes in die Oberfläche.",
+    "editSoon": "Neue Regeln anlegen und Vorschläge kommen mit dem nächsten Backend-Teil.",
     "statusApproved": "Freigegeben",
     "statusDraft": "Entwurf",
-    "statusInactive": "Inaktiv"
+    "statusInactive": "Inaktiv",
+    "edit": "Regel bearbeiten",
+    "save": "Speichern",
+    "fName": "Name",
+    "fCategory": "Kategorie",
+    "fSeverity": "Gewicht",
+    "fStatus": "Status"
   },
   "shot": {
     "act": "Akt {n}",
@@ -158,7 +164,23 @@
     "usedIn": "Gebraucht in Shot {x}",
     "viewsOf": "{n} von 5 Ansichten",
     "missingView": "fehlt",
-    "preview": "Die Bilder hier sind verkleinerte Vorschauen. Die Originale kommen mit dem Bildspeicher."
+    "preview": "Die Bilder hier sind verkleinerte Vorschauen. Die Originale kommen mit dem Bildspeicher.",
+    "library": "Deine Bibliothek",
+    "libraryLead": "Hier legst du Orte, Figuren und Gegenstände an. Jede Figur bekommt 5 Ansichten. Leg pro Ansicht ein Bild ab.",
+    "newTitle": "Neu anlegen",
+    "kind": "Art",
+    "kLocation": "Ort",
+    "kCharacter": "Figur",
+    "kProp": "Gegenstand",
+    "name": "Name",
+    "description": "Beschreibung",
+    "descHint": "Aussehen, Kleidung, Besonderheiten. Dieser Text bleibt, wie du ihn schreibst.",
+    "create": "Anlegen",
+    "empty": "Noch nichts angelegt.",
+    "image": "Bild",
+    "viewUpload": "Bild ablegen",
+    "reference": "Referenzen aus dem Shot-Plan",
+    "referenceLead": "Diese Vorschauen stammen aus der Vorbereitung. Sie wandern in die Bibliothek, sobald der Import läuft."
   },
   "video": {
     "title": "Video",

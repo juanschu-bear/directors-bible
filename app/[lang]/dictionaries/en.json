@@ -68,10 +68,16 @@
     "sideTitle": "Proposals for new rules",
     "sideEmpty": "No proposals yet. They appear once the Locations and Characters stages run in the platform. You then decide what enters the Bible.",
     "recheck": "If you change a rule, all affected stills are marked \"Check again\".",
-    "editSoon": "Editing and adding rules comes to the interface next.",
+    "editSoon": "Creating new rules and proposals arrive with the next backend part.",
     "statusApproved": "Approved",
     "statusDraft": "Draft",
-    "statusInactive": "Inactive"
+    "statusInactive": "Inactive",
+    "edit": "Edit rule",
+    "save": "Save",
+    "fName": "Name",
+    "fCategory": "Category",
+    "fSeverity": "Severity",
+    "fStatus": "Status"
   },
   "shot": {
     "act": "Act {n}",
@@ -158,7 +164,23 @@
     "usedIn": "Used in shot {x}",
     "viewsOf": "{n} of 5 views",
     "missingView": "missing",
-    "preview": "The images here are downscaled previews. The originals arrive with the image storage."
+    "preview": "The images here are downscaled previews. The originals arrive with the image storage.",
+    "library": "Your library",
+    "libraryLead": "Create locations, characters and props here. Every character gets 5 views. Add one image per view.",
+    "newTitle": "Create new",
+    "kind": "Type",
+    "kLocation": "Location",
+    "kCharacter": "Character",
+    "kProp": "Prop",
+    "name": "Name",
+    "description": "Description",
+    "descHint": "Looks, clothing, special features. This text stays as you write it.",
+    "create": "Create",
+    "empty": "Nothing created yet.",
+    "image": "Image",
+    "viewUpload": "Add image",
+    "reference": "References from the shot plan",
+    "referenceLead": "These previews come from the preparation. They move into the library once the import runs."
   },
   "video": {
     "title": "Video",
