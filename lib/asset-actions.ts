@@ -1,0 +1,34 @@
+'use server'
+import { z } from 'zod'
+import { revalidatePath } from 'next/cache'
+import { requireUser } from './auth'
+const id=z.uuid(), i18n=z.object({de:z.string().min(1),en:z.string().min(1),es:z.string().min(1)}).strict()
+const patchSchema=z.object({name:z.string().min(1).max(200).optional(),description:z.string().max(20000).optional(),prompt:z.string().max(20000).optional(),name_i18n:i18n.optional(),description_i18n:i18n.optional(),used_in_shots:z.array(z.number().int().positive()).optional()}).strict()
+function refresh(){revalidatePath('/[lang]','layout')}
+export async function updateAsset(assetId:string,patch:z.infer<typeof patchSchema>){
+ const {supabase}=await requireUser();const {data,error}=await supabase.from('assets').update(patchSchema.parse(patch)).eq('id',id.parse(assetId)).is('deleted_at',null).select().single();if(error)throw error;refresh();return data
+}
+/** Archive rather than destroying tries and shot-reference history. */
+export async function deleteAsset(assetId:string){
+ const {supabase}=await requireUser();const {data,error}=await supabase.from('assets').update({deleted_at:new Date().toISOString()}).eq('id',id.parse(assetId)).select('id').single();if(error)throw error;refresh();return data
+}
+export async function deleteView(viewId:string){
+ const {supabase}=await requireUser();const {data,error}=await supabase.from('asset_views').update({image:null,deleted_at:new Date().toISOString()}).eq('id',id.parse(viewId)).select('id').single();if(error)throw error;refresh();return data
+}
+export async function setViewImage(viewId:string,tryId:string){
+ const {supabase}=await requireUser();const {data,error}=await supabase.rpc('set_view_from_try',{p_view:id.parse(viewId),p_try:id.parse(tryId)});if(error)throw error;refresh();return data
+}
+export async function linkAsset(projectId:string,assetId:string){
+ const {supabase,userId}=await requireUser();const {data,error}=await supabase.from('project_assets').upsert({project_id:id.parse(projectId),asset_id:id.parse(assetId),user_id:userId},{onConflict:'project_id,asset_id'}).select().single();if(error)throw error;refresh();return data
+}
+export async function unlinkAsset(projectId:string,assetId:string){
+ const {supabase}=await requireUser();const {error}=await supabase.from('project_assets').delete().eq('project_id',id.parse(projectId)).eq('asset_id',id.parse(assetId));if(error)throw error;refresh()
+}
+export async function createLibraryAsset(input:{kind:'location'|'character'|'prop';name:string;name_i18n?:z.infer<typeof i18n>;description?:string;prompt?:string}){
+ const parsed=z.object({kind:z.enum(['location','character','prop']),name:z.string().min(1).max(200),name_i18n:i18n.optional(),description:z.string().max(20000).optional(),prompt:z.string().max(20000).optional()}).strict().parse(input)
+ const {supabase,userId}=await requireUser();const {data,error}=await supabase.from('assets').insert({...parsed,user_id:userId,project_id:null}).select().single();if(error)throw error;refresh();return data
+}
+export async function setShotReference(input:{shotId:string;viewId:string;position:number;originalLabel:string}){
+ const p=z.object({shotId:id,viewId:id,position:z.number().int().nonnegative(),originalLabel:z.string().min(1).max(500)}).strict().parse(input)
+ const {supabase,userId}=await requireUser();const {data,error}=await supabase.from('shot_references').upsert({user_id:userId,shot_id:p.shotId,asset_view_id:p.viewId,position:p.position,original_label:p.originalLabel},{onConflict:'shot_id,position'}).select().single();if(error)throw error;refresh();return data
+}

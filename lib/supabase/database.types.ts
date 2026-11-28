@@ -43,6 +43,7 @@ export type Database = {
         Row: {
           asset_id: string
           created_at: string
+          deleted_at: string | null
           id: string
           image: string | null
           user_id: string
@@ -51,6 +52,7 @@ export type Database = {
         Insert: {
           asset_id: string
           created_at?: string
+          deleted_at?: string | null
           id?: string
           image?: string | null
           user_id?: string
@@ -59,6 +61,7 @@ export type Database = {
         Update: {
           asset_id?: string
           created_at?: string
+          deleted_at?: string | null
           id?: string
           image?: string | null
           user_id?: string
@@ -77,35 +80,50 @@ export type Database = {
       assets: {
         Row: {
           created_at: string
+          deleted_at: string | null
           description: string
+          description_i18n: Json
           id: string
           kind: string
           name: string
-          project_id: string
+          name_i18n: Json
+          project_id: string | null
           prompt: string
+          seed_key: string | null
           still_status: string
+          used_in_shots: number[]
           user_id: string
         }
         Insert: {
           created_at?: string
+          deleted_at?: string | null
           description?: string
+          description_i18n?: Json
           id?: string
           kind: string
           name: string
-          project_id: string
+          name_i18n?: Json
+          project_id?: string | null
           prompt?: string
+          seed_key?: string | null
           still_status?: string
+          used_in_shots?: number[]
           user_id?: string
         }
         Update: {
           created_at?: string
+          deleted_at?: string | null
           description?: string
+          description_i18n?: Json
           id?: string
           kind?: string
           name?: string
-          project_id?: string
+          name_i18n?: Json
+          project_id?: string | null
           prompt?: string
+          seed_key?: string | null
           still_status?: string
+          used_in_shots?: number[]
           user_id?: string
         }
         Relationships: [
@@ -171,6 +189,39 @@ export type Database = {
           },
         ]
       }
+      project_assets: {
+        Row: {
+          asset_id: string
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          asset_id: string
+          project_id: string
+          user_id?: string
+        }
+        Update: {
+          asset_id?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_assets_asset_id_user_id_fkey"
+            columns: ["asset_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "project_assets_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           aspect_ratio: string
@@ -200,6 +251,48 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      shot_references: {
+        Row: {
+          asset_view_id: string | null
+          id: string
+          original_label: string
+          position: number
+          shot_id: string
+          user_id: string
+        }
+        Insert: {
+          asset_view_id?: string | null
+          id?: string
+          original_label: string
+          position: number
+          shot_id: string
+          user_id?: string
+        }
+        Update: {
+          asset_view_id?: string | null
+          id?: string
+          original_label?: string
+          position?: number
+          shot_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shot_references_asset_view_id_user_id_fkey"
+            columns: ["asset_view_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "asset_views"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "shot_references_shot_id_user_id_fkey"
+            columns: ["shot_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "shots"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       shots: {
         Row: {
@@ -549,6 +642,24 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "tries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      set_view_from_try: {
+        Args: { p_try: string; p_view: string }
+        Returns: {
+          asset_id: string
+          created_at: string
+          deleted_at: string | null
+          id: string
+          image: string | null
+          user_id: string
+          view: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "asset_views"
           isOneToOne: true
           isSetofReturn: false
         }

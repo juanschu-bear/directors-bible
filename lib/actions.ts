@@ -39,7 +39,7 @@ export async function createAsset(input: { projectId?: string; kind: 'location' 
 }
 export async function createAssetView(assetId: string, view: string) {
   const { supabase, userId } = await requireUser()
-  const { data, error } = await supabase.from('asset_views').insert({ asset_id: uuid.parse(assetId), user_id: userId, view: z.string().trim().min(1).max(120).parse(view) }).select('*').single()
+  const { data, error } = await supabase.from('asset_views').upsert({ asset_id: uuid.parse(assetId), user_id: userId, view: z.string().trim().min(1).max(120).parse(view), deleted_at: null }, { onConflict: 'asset_id,view' }).select('*').single()
   if (error) throw error
   refresh(); return data
 }

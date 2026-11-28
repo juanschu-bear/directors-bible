@@ -19,3 +19,25 @@ Environment: `SUPABASE_SERVICE_ROLE_KEY` is now required **server-only** and has
 Official references: [signed uploads](https://supabase.com/docs/reference/javascript/storage-from-createsigneduploadurl), [resumable/presigned uploads](https://supabase.com/docs/guides/storage/uploads/resumable-uploads), [Sharp resizing](https://sharp.pixelplumbing.com/api-resize/).
 
 Validation for section 1: production build passed; 7 unit tests passed; live Supabase/Chromium integration passed including a 6.7 MB signed TUS upload, thumbnail dimensions, repeat completion returning the same try, oversize rejection, closed signup and tenant isolation. The maximum 500 MiB transfer has not been bandwidth-tested. No generation credits were spent.
+
+## Section 2 — reusable world and character library
+
+Imported into Juan's project: 19 world assets, 8 characters, 18 private preview images with stored thumbnails, and 72 ordered references covering all 31 shots. Six additional placeholder assets preserve unknown legacy labels (`Pic_2`, `Pic_3_new`, `pic_8_new`, `Pic_5`, `pic_6_new`, `Pic_7`): no source file establishes their picture mapping, so they deliberately have no image. Original `shots.attach` text is retained for existing UI/exports. `Man (3-panel sheet)` is a separate missing view of Juan, not a duplicate character. Import script: `node --env-file=.env.local --env-file=.env.juan-login scripts/import-world.mjs`; repeat runs preserve user edits/images. Every character gets the five standard view rows through a database trigger, including characters created via existing `createAsset`.
+
+| Function | File | Parameters | Return |
+| --- | --- | --- | --- |
+| `listAssets` | `lib/assets.ts` | `projectId?: UUID` | assets linked through `project_assets`, with `views[].signedUrl` |
+| `listLibraryAssets` | `lib/assets.ts` | `kind?: 'location'\|'character'\|'prop'` | all current-user non-archived assets with views |
+| `listShotReferences` | `lib/assets.ts` | `shotId: UUID` | ordered references with `original_label`, nested view/asset and `signedUrl` |
+| `createLibraryAsset` | `lib/asset-actions.ts` | `{kind,name,name_i18n?:{de,en,es},description?,prompt?}` | created project-independent AssetRow |
+| `updateAsset` | same | `assetId, {name?,description?,prompt?,name_i18n?,description_i18n?,used_in_shots?}` | updated AssetRow |
+| `deleteAsset` | same | `assetId` | `{id}`; archives asset, preserves tries/history |
+| `deleteView` | same | `viewId` | `{id}`; clears/archives view, preserves tries/history |
+| `setViewImage` | same | `viewId, tryId` | AssetViewRow; accepts own still try, reactivates view, sets asset to review |
+| `linkAsset` | same | `projectId, assetId` | ProjectAssetRow (idempotent) |
+| `unlinkAsset` | same | `projectId, assetId` | void; asset remains in user library |
+| `setShotReference` | same | `{shotId,viewId,position,originalLabel}` | ShotReferenceRow; upserts ordered slot |
+
+Read functions are server-only; mutations are Server Actions with validation and RLS. Existing `createAssetView` reuses a standard view instead of failing on duplicates. Missing labels can be resolved with `setShotReference`. Deletion is archival so production history is not destroyed. `name_i18n`/`description_i18n` carry the supplied de/en/es names and descriptions. New migration: `20261129020001_m2_world_library.sql`.
+
+Validation: confirmed eight characters each with all five standard view rows, 18 imported view images, 72 reference rows across all 31 shots. Integration additionally exercises cross-project linking and cross-user rejection, standard-view initialization, assigning a shot try to a view and RLS on the new tables. Supabase SSR creation now explicitly awaits request-time connection to avoid Next.js 16's asynchronous auth initialization entering prerendering.
