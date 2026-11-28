@@ -12,7 +12,8 @@
     "world": "World",
     "video": "Video",
     "guide": "Guide",
-    "export": "Export"
+    "export": "Export",
+    "write": "Write"
   },
   "board": {
     "shots": "shots",
@@ -70,7 +71,7 @@
     "sideTitle": "Proposals for new rules",
     "sideEmpty": "No proposals yet. They appear once the Locations and Characters stages run in the platform. You then decide what enters the Bible.",
     "recheck": "If you change a rule, all affected stills are marked \"Check again\".",
-    "editSoon": "Creating new rules and proposals arrive with the next backend part.",
+    "editSoon": "A new rule first applies to all shots.",
     "statusApproved": "Approved",
     "statusDraft": "Draft",
     "statusInactive": "Inactive",
@@ -79,7 +80,14 @@
     "fName": "Name",
     "fCategory": "Category",
     "fSeverity": "Severity",
-    "fStatus": "Status"
+    "fStatus": "Status",
+    "newRule": "New rule",
+    "create": "Create rule",
+    "delete": "Delete rule",
+    "proposals": "{n} proposals are waiting for you",
+    "accept": "Accept",
+    "reject": "Reject",
+    "fromStage": "From stage {n}"
   },
   "shot": {
     "act": "Act {n}",
@@ -142,7 +150,7 @@
     "notes": "Notes",
     "saveNotes": "Save notes",
     "srcManual": "Added by hand",
-    "checkSoon": "The automatic check against the Story Bible is not built yet.",
+    "checkSoon": "Every new image is checked automatically. Approval stays with you.",
     "nextUpload": "Copy the prompt, generate the image in Buzzy and add it under Stills and attempts.",
     "nextDecide": "Look at the latest attempt and approve the still or set it to fix.",
     "nextClip": "The still is approved. The clip is made on the Video page.",
@@ -151,7 +159,19 @@
     "clipSub": "MP4, MOV or WebM, up to 500 MB.",
     "clipChoose": "Choose clip",
     "clipTooBig": "The file is larger than 500 MB.",
-    "clipTry": "Clip {n}"
+    "clipTry": "Clip {n}",
+    "checkTitle": "Check against the Story Bible",
+    "checkRunning": "The check is running …",
+    "checkFailed": "The check failed: {x}",
+    "checkNone": "Not checked yet.",
+    "rerun": "Check again",
+    "verdictPass": "Passed",
+    "verdictFix": "Not passed",
+    "rPass": "Passed",
+    "rFail": "Not passed",
+    "rUnclear": "Unclear",
+    "promptFix": "Suggestion for the next attempt",
+    "refMissing": "Image still missing"
   },
   "world": {
     "lead": "Locations, characters and props of the film. Every element is defined once and reused in every shot.",
@@ -173,7 +193,7 @@
     "missingView": "missing",
     "preview": "The images here are downscaled previews. The originals arrive with the image storage.",
     "library": "Your library",
-    "libraryLead": "Create locations, characters and props here. Every character gets 5 views. Add one image per view.",
+    "libraryLead": "Locations, characters and props of your film. Every character has 5 views. Add one image per view.",
     "newTitle": "Create new",
     "kind": "Type",
     "kLocation": "Location",
@@ -187,7 +207,9 @@
     "image": "Image",
     "viewUpload": "Add image",
     "reference": "References from the shot plan",
-    "referenceLead": "These previews come from the preparation. They move into the library once the import runs."
+    "referenceLead": "These previews come from the preparation. They move into the library once the import runs.",
+    "delete": "Remove",
+    "usedShots": "Used in shot {x}"
   },
   "video": {
     "title": "Video",
@@ -407,6 +429,48 @@
     "send": "Send link",
     "sent": "If an account with this email exists, the link is on its way. Check spam too.",
     "backLogin": "Back to sign in",
-    "linkError": "The link has expired or is invalid. Request a new one."
+    "linkError": "The link has expired or is invalid. Request a new one.",
+    "projects": "Projects",
+    "active": "Active",
+    "select": "Select",
+    "newProject": "New project",
+    "pTitle": "Title",
+    "pCreate": "Create project"
+  },
+  "write": {
+    "title": "Write",
+    "lead": "Step by step your idea becomes a shot plan. The platform writes, you approve. Only an approved stage opens the next one.",
+    "stages": [
+      "Idea and directions",
+      "Treatment",
+      "Script",
+      "Locations",
+      "Characters and props",
+      "Character sheets",
+      "Gap analysis",
+      "Shot plan"
+    ],
+    "sNone": "Open",
+    "sDraft": "Draft",
+    "sApproved": "Approved",
+    "sOutdated": "Outdated",
+    "sFailed": "Failed",
+    "sRunning": "Running",
+    "locked": "Approve the earlier stages first: {x}",
+    "template": "Template",
+    "run": "Write it",
+    "rerun": "Write it again",
+    "running": "Writing …",
+    "approve": "Approve stage",
+    "reopen": "Reopen",
+    "result": "Result",
+    "directions": "5 directions",
+    "recommended": "Recommended",
+    "noPrompt": "There is no template for this stage yet.",
+    "errMissing": "This field is missing: {x}",
+    "errUpstream": "Approve the earlier stages first.",
+    "errFailed": "Writing failed. Try again.",
+    "history": "{n} earlier versions",
+    "counts": "Contains: {x}"
   }
 }

@@ -1,13 +1,12 @@
 import Link from 'next/link'
 import { getDictionary, getLocale } from '../dictionaries'
-import world from '@/data/world.json'
 import { listAssets } from '@/lib/assets'
+import { loc } from '@/lib/loc'
 import { UploadDrop } from '@/components/UploadDrop'
-import { addAsset } from './actions'
+import { addAsset, removeAsset } from './actions'
 
 export const instant = false
 
-// Seed content from the approved references. Replaced by the database in M1 backend.
 export default async function WorldPage() {
   const lang = await getLocale()
   const dict = await getDictionary()
@@ -17,17 +16,8 @@ export default async function WorldPage() {
   const labels = { title: t.viewUpload, sub: '', choose: ts.choose, uploading: ts.uploading, error: ts.uploadError, tooBig: ts.tooBig }
   const viewName: Record<string, string> = { front: t.front, side: t.side, back: t.back, 'full body': t.full, 'face close-up': t.face, main: t.image }
   const order = ['front', 'side', 'back', 'full body', 'face close-up', 'main']
-  const kinds = [['character', t.chars], ['location', t.places], ['prop', t.props]] as const
-  const shotLinks = (nos: number[]) => nos.map((n, i) => (
-    <span key={n}>{i > 0 && ', '}<Link href={`/${lang}/shots/${n}`}>{n}</Link></span>
-  ))
-  const used = (nos: number[]) => {
-    const [a, b] = t.usedIn.split('{x}')
-    return <p className="note">{a}{shotLinks(nos)}{b}</p>
-  }
-  const viewKeys = ['front', 'side', 'back', 'full', 'face'] as const
-  const heroViews = world.hero.views as Record<(typeof viewKeys)[number], string | null>
-  const have = viewKeys.filter((k) => heroViews[k]).length
+  const rank = (v: string) => (order.indexOf(v) === -1 ? 99 : order.indexOf(v))
+  const kinds = [['location', t.places], ['character', t.chars], ['prop', t.props]] as const
 
   return (
     <section className="screen" id="welt">
@@ -36,10 +26,8 @@ export default async function WorldPage() {
         <img className="only-dark" src="/banners/b_dark_world.jpg" alt="" />
       </div>
       <div className="wrap">
-        <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
-
-        <div className="sectitle" style={{ marginTop: 0 }}><h2>{t.library}</h2><p>{t.libraryLead}</p></div>
-        <div className="shotgrid" style={{ marginBottom: 48 }}>
+        <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.libraryLead}</p></div></div>
+        <div className="shotgrid">
           <div className="stack">
             {assets.length === 0 && <p className="note">{t.empty}</p>}
             {kinds.map(([kind, title]) => {
@@ -47,22 +35,29 @@ export default async function WorldPage() {
               if (list.length === 0) return null
               return (
                 <div key={kind} style={{ display: 'grid', gap: 18 }}>
-                  <h3>{title}</h3>
+                  <h2>{title}</h2>
                   {list.map((a) => {
-                    const views = [...a.views].sort((x, y) => order.indexOf(x.view) - order.indexOf(y.view))
+                    const views = [...a.views].sort((x, y) => rank(x.view) - rank(y.view))
+                    const have = views.filter((v) => v.signedUrl).length
+                    const desc = loc(a.description_i18n, lang, a.description)
+                    const wide = kind !== 'character'
                     return (
                       <div className="panel sheet" key={a.id} style={{ marginBottom: 0 }}>
                         <div className="who">
-                          <h3>{a.name}</h3>
-                          {a.description && <p>{a.description}</p>}
-                          <p className="note">{t.viewsOf.replace('{n}', String(views.filter((v) => v.signedUrl).length)).replace('5', String(views.length))}</p>
+                          <h3>{loc(a.name_i18n, lang, a.name)}</h3>
+                          {desc && <p>{desc}</p>}
+                          <p className="note">{`${have} / ${views.length}`}</p>
+                          {a.used_in_shots.length > 0 && (
+                            <p className="note">{t.usedShots.split('{x}')[0]}{a.used_in_shots.map((n, i) => <span key={n}>{i > 0 && ', '}<Link href={`/${lang}/shots/${n}`}>{n}</Link></span>)}{t.usedShots.split('{x}')[1]}</p>
+                          )}
+                          <form action={removeAsset.bind(null, a.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{t.delete}</button></form>
                         </div>
-                        <div className="views" style={kind === 'character' ? undefined : { gridTemplateColumns: 'minmax(0,320px)' }}>
+                        <div className="views" style={wide ? { gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' } : undefined}>
                           {views.map((v) => (
                             <div className="view" key={v.id}>
                               {v.signedUrl
-                                ? <div className="f" style={kind === 'character' ? undefined : { aspectRatio: '16/9' }}><img src={v.signedUrl} alt="" /></div>
-                                : <div className="f miss" style={kind === 'character' ? undefined : { aspectRatio: '16/9' }}>{viewName[v.view] ?? v.view} {t.missingView}</div>}
+                                ? <div className="f" style={wide ? { aspectRatio: '16/9' } : undefined}><img src={v.signedUrl} alt="" /></div>
+                                : <div className="f miss" style={wide ? { aspectRatio: '16/9' } : undefined}>{viewName[v.view] ?? v.view} {t.missingView}</div>}
                               <b>{viewName[v.view] ?? v.view}</b>
                               <UploadDrop compact target={{ assetViewId: v.id }} labels={labels} />
                             </div>
@@ -85,62 +80,6 @@ export default async function WorldPage() {
             </form>
           </aside>
         </div>
-
-        <div className="sectitle"><h2>{t.reference}</h2><p>{t.referenceLead}</p></div>
-        <h3>{t.places}</h3>
-        <div className="gal" style={{ marginTop: 18 }}>
-          {world.places.map((p) => (
-            <article className="panel place" key={p.img}>
-              <img src={`/img/world/${p.img}`} alt="" />
-              <div className="b"><h3>{p.name[lang]}</h3><div><span className="chip s-frei">{dict.still.frei}</span></div></div>
-            </article>
-          ))}
-          {world.missing.map((p) => (
-            <article className="panel place missing" key={p.name.de}>
-              <div className="ph">{t.toCreate}</div>
-              <div className="b"><h3>{p.name[lang]}</h3>{used(p.shots)}</div>
-            </article>
-          ))}
-        </div>
-
-        <h3 style={{ marginTop: 32, marginBottom: 18 }}>{t.chars}</h3>
-        <div className="panel sheet">
-          <div className="who">
-            <h3>{world.hero.name[lang]}</h3>
-            <p>{world.hero.desc[lang]}</p>
-            <div><span className="chip s-pruefung">{dict.still.pruefung}</span></div>
-            <p className="note">{t.viewsOf.replace('{n}', String(have))}</p>
-          </div>
-          <div className="views">
-            {viewKeys.map((k) => (
-              <div className="view" key={k}>
-                {heroViews[k]
-                  ? <div className="f"><img src={`/img/world/${heroViews[k]}`} alt="" /></div>
-                  : <div className="f miss">{t[k]} {t.missingView}</div>}
-                <b>{t[k]}</b><span className="st">{heroViews[k] ? t.have : t.toGenerate}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="chars">
-          {world.chars.map((c) => (
-            <article className="panel char" key={c.img}>
-              <img src={`/img/world/${c.img}`} alt="" />
-              <div className="b"><h3>{c.name[lang]}</h3><span className="note">{t.viewsOf.replace('{n}', String(c.views))}</span></div>
-            </article>
-          ))}
-        </div>
-
-        <h3 style={{ marginTop: 32, marginBottom: 18 }}>{t.props}</h3>
-        <div className="assets">
-          {world.props.map((a) => (
-            <article className="panel asset" key={a.img}>
-              <img src={`/img/world/${a.img}`} alt="" />
-              <div className="b"><h3>{a.name[lang]}</h3>{used(a.shots)}<span className="chip s-frei">{dict.still.frei}</span></div>
-            </article>
-          ))}
-        </div>
-        
       </div>
     </section>
   )

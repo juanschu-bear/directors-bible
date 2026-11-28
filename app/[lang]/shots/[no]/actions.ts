@@ -10,3 +10,8 @@ export async function setStillStatus(id: string, status: 'frei' | 'pruefung' | '
 export async function saveNotes(id: string, form: FormData) {
   await updateShot(id, { notes: String(form.get('notes') ?? '') })
 }
+
+export async function recheck(tryId: string) {
+  const { rerunCheck } = await import('@/lib/supervisor-actions')
+  await rerunCheck(tryId)
+}

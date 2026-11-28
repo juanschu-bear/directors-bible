@@ -12,7 +12,8 @@
     "world": "Mundo",
     "video": "Vídeo",
     "guide": "Guía",
-    "export": "Exportación"
+    "export": "Exportación",
+    "write": "Escribir"
   },
   "board": {
     "shots": "shots",
@@ -70,7 +71,7 @@
     "sideTitle": "Propuestas de reglas nuevas",
     "sideEmpty": "Todavía no hay propuestas. Aparecen cuando las etapas Localizaciones y Personajes funcionen en la plataforma. Entonces decides qué entra en la Bible.",
     "recheck": "Si cambias una regla, todos los stills afectados se marcan como \"Revisar de nuevo\".",
-    "editSoon": "Crear reglas nuevas y propuestas llegará con la siguiente parte del backend.",
+    "editSoon": "Una regla nueva se aplica primero a todos los shots.",
     "statusApproved": "Aprobado",
     "statusDraft": "Borrador",
     "statusInactive": "Inactiva",
@@ -79,7 +80,14 @@
     "fName": "Nombre",
     "fCategory": "Categoría",
     "fSeverity": "Peso",
-    "fStatus": "Estado"
+    "fStatus": "Estado",
+    "newRule": "Regla nueva",
+    "create": "Crear regla",
+    "delete": "Eliminar regla",
+    "proposals": "{n} propuestas te esperan",
+    "accept": "Aceptar",
+    "reject": "Descartar",
+    "fromStage": "De la etapa {n}"
   },
   "shot": {
     "act": "Acto {n}",
@@ -142,7 +150,7 @@
     "notes": "Notas",
     "saveNotes": "Guardar notas",
     "srcManual": "Añadido a mano",
-    "checkSoon": "La revisión automática con la Story Bible aún no está construida.",
+    "checkSoon": "Cada imagen nueva se revisa automáticamente. La aprobación sigue siendo tuya.",
     "nextUpload": "Copia el prompt, genera la imagen en Buzzy y añádela en Stills e intentos.",
     "nextDecide": "Mira el último intento y aprueba el still o márcalo para corregir.",
     "nextClip": "El still está aprobado. El clip se crea en la página Vídeo.",
@@ -151,7 +159,19 @@
     "clipSub": "MP4, MOV o WebM, hasta 500 MB.",
     "clipChoose": "Elegir clip",
     "clipTooBig": "El archivo supera los 500 MB.",
-    "clipTry": "Clip {n}"
+    "clipTry": "Clip {n}",
+    "checkTitle": "Revisión con la Story Bible",
+    "checkRunning": "La revisión está en curso …",
+    "checkFailed": "La revisión falló: {x}",
+    "checkNone": "Aún sin revisar.",
+    "rerun": "Revisar de nuevo",
+    "verdictPass": "Aprobado",
+    "verdictFix": "No aprobado",
+    "rPass": "Aprobado",
+    "rFail": "No aprobado",
+    "rUnclear": "Dudoso",
+    "promptFix": "Sugerencia para el próximo intento",
+    "refMissing": "Falta la imagen"
   },
   "world": {
     "lead": "Localizaciones, personajes y objetos de la película. Cada elemento se define una vez y se reutiliza en cada shot.",
@@ -173,7 +193,7 @@
     "missingView": "falta",
     "preview": "Las imágenes son vistas previas reducidas. Los originales llegarán con el almacenamiento de imágenes.",
     "library": "Tu biblioteca",
-    "libraryLead": "Aquí creas localizaciones, personajes y objetos. Cada personaje tiene 5 vistas. Añade una imagen por vista.",
+    "libraryLead": "Localizaciones, personajes y objetos de tu película. Cada personaje tiene 5 vistas. Añade una imagen por vista.",
     "newTitle": "Crear nuevo",
     "kind": "Tipo",
     "kLocation": "Localización",
@@ -187,7 +207,9 @@
     "image": "Imagen",
     "viewUpload": "Añadir imagen",
     "reference": "Referencias del plan de shots",
-    "referenceLead": "Estas vistas previas vienen de la preparación. Pasarán a la biblioteca cuando se ejecute la importación."
+    "referenceLead": "Estas vistas previas vienen de la preparación. Pasarán a la biblioteca cuando se ejecute la importación.",
+    "delete": "Quitar",
+    "usedShots": "Se usa en el shot {x}"
   },
   "video": {
     "title": "Vídeo",
@@ -407,6 +429,48 @@
     "send": "Enviar enlace",
     "sent": "Si existe una cuenta con este correo, el enlace está en camino. Mira también en spam.",
     "backLogin": "Volver a iniciar sesión",
-    "linkError": "El enlace caducó o no es válido. Solicita uno nuevo."
+    "linkError": "El enlace caducó o no es válido. Solicita uno nuevo.",
+    "projects": "Proyectos",
+    "active": "Activo",
+    "select": "Seleccionar",
+    "newProject": "Proyecto nuevo",
+    "pTitle": "Título",
+    "pCreate": "Crear proyecto"
+  },
+  "write": {
+    "title": "Escribir",
+    "lead": "Paso a paso tu idea se convierte en un plan de shots. La plataforma escribe y tú apruebas. Solo una etapa aprobada abre la siguiente.",
+    "stages": [
+      "Idea y direcciones",
+      "Tratamiento",
+      "Guion",
+      "Localizaciones",
+      "Personajes y objetos",
+      "Fichas de personaje",
+      "Análisis de carencias",
+      "Plan de shots"
+    ],
+    "sNone": "Pendiente",
+    "sDraft": "Borrador",
+    "sApproved": "Aprobado",
+    "sOutdated": "Obsoleto",
+    "sFailed": "Fallido",
+    "sRunning": "En curso",
+    "locked": "Aprueba primero las etapas anteriores: {x}",
+    "template": "Plantilla",
+    "run": "Escribir",
+    "rerun": "Escribir de nuevo",
+    "running": "Escribiendo …",
+    "approve": "Aprobar etapa",
+    "reopen": "Reabrir",
+    "result": "Resultado",
+    "directions": "5 direcciones",
+    "recommended": "Recomendada",
+    "noPrompt": "Todavía no hay plantilla para esta etapa.",
+    "errMissing": "Falta este campo: {x}",
+    "errUpstream": "Aprueba primero las etapas anteriores.",
+    "errFailed": "La escritura falló. Inténtalo de nuevo.",
+    "history": "{n} versiones anteriores",
+    "counts": "Contiene: {x}"
   }
 }

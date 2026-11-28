@@ -34,3 +34,15 @@ export async function requestReset(lang: string, form: FormData) {
   // Same answer whether or not the account exists.
   redirect(`/${l}/reset?state=sent`)
 }
+
+export async function pickProject(id: string) {
+  const { selectProject } = await import('@/lib/project-actions')
+  await selectProject(id)
+}
+
+export async function addProject(form: FormData) {
+  const title = String(form.get('title') ?? '').trim()
+  if (!title) return
+  const { createProject } = await import('@/lib/project-actions')
+  await createProject({ title })
+}

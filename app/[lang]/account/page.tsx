@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation'
 import { getDictionary, getLocale } from '../dictionaries'
 import { createClient } from '@/lib/supabase/server'
-import { changePassword } from './actions'
+import { changePassword, pickProject, addProject } from './actions'
+import { listProjects, getProjectId } from '@/lib/projects'
 
 export const instant = false
 
@@ -12,6 +13,7 @@ export default async function AccountPage({ searchParams }: PageProps<'/[lang]/a
   const { data } = await supabase.auth.getClaims()
   if (!data?.claims?.sub) redirect(`/${lang}/login`)
   const { state } = await searchParams
+  const [projects, activeId] = await Promise.all([listProjects(), getProjectId().catch(() => null)])
   const email = typeof data.claims.email === 'string' ? data.claims.email : ''
 
   return (
@@ -26,6 +28,19 @@ export default async function AccountPage({ searchParams }: PageProps<'/[lang]/a
             <div className="field"><label htmlFor="password">{t.newPw}</label><input className="input" id="password" name="password" type="password" autoComplete="new-password" required minLength={10} maxLength={72} /><span className="note">{t.rule}</span></div>
             <div className="field"><label htmlFor="repeat">{t.repeat}</label><input className="input" id="repeat" name="repeat" type="password" autoComplete="new-password" required minLength={10} maxLength={72} /></div>
             <button className="btn primary" type="submit">{t.save}</button>
+          </form>
+        </div>
+        <div className="panel login" style={{ marginTop: 24 }}>
+          <h2>{t.projects}</h2>
+          {projects.map((p) => (
+            <div key={p.id} style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+              <b>{p.title}</b>
+              {p.id === activeId ? <span className="chip s-frei">{t.active}</span> : <form action={pickProject.bind(null, p.id)}><button className="btn ghost" type="submit">{t.select}</button></form>}
+            </div>
+          ))}
+          <form action={addProject} style={{ display: 'grid', gap: 12 }}>
+            <div className="field"><label htmlFor="title">{t.newProject}</label><input className="input" id="title" name="title" required maxLength={200} placeholder={t.pTitle} /></div>
+            <button className="btn ghost" type="submit" style={{ justifySelf: 'start' }}>{t.pCreate}</button>
           </form>
         </div>
       </div>

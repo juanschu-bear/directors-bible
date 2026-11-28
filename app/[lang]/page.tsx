@@ -1,11 +1,13 @@
 import { getDictionary, getLocale } from './dictionaries'
 import Link from 'next/link'
 import { listShots, formatSeconds } from '@/lib/shots'
+import { listProjects, getProjectId } from '@/lib/projects'
 
 export const instant = false
 
 export default async function BoardPage() {
-  const shots = await listShots()
+  const [shots, projects, projectId] = await Promise.all([listShots(), listProjects(), getProjectId()])
+  const project = projects.find((p) => p.id === projectId)
   const totalDuration = shots.reduce((sum, shot) => sum + shot.dur, 0)
   const waiting = shots.filter((s) => s.stillStatus === 'pruefung')
   const anyStill = shots.some((s) => s.thumbnailUrl)
@@ -27,7 +29,7 @@ export default async function BoardPage() {
       <div className="wrap">
         <div className="head">
           <div>
-            <h1>The Long Table</h1>
+            <h1>{project?.title ?? ''}</h1>
             <div className="sub">
               <span><b>{n}</b> {t.shots}</span>
               <span><b>{formatSeconds(totalDuration, lang)}</b> {t.totalLength}</span>
@@ -38,7 +40,9 @@ export default async function BoardPage() {
           <div className="panel next">
             <h3>{t.next}</h3>
             <p>{waiting.length > 0 ? t.nextCheck.replace('{n}', String(waiting.length)) : anyStill ? '' : t.nextNone}</p>
-            <div className="row"><Link className="btn primary" href={`/${lang}/shots/${(waiting[0] ?? shots[0]).no}`}>{t.openShot.replace('{n}', String((waiting[0] ?? shots[0]).no))}</Link></div>
+            {shots.length > 0
+              ? <div className="row"><Link className="btn primary" href={`/${lang}/shots/${(waiting[0] ?? shots[0]).no}`}>{t.openShot.replace('{n}', String((waiting[0] ?? shots[0]).no))}</Link></div>
+              : <div className="row"><Link className="btn primary" href={`/${lang}/write`}>{dict.nav.write}</Link></div>}
           </div>
         </div>
 
