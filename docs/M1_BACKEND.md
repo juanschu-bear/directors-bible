@@ -8,14 +8,14 @@
 - Vercel: **directors-bible**, personal account `juanschu-bear` (scope `juanschu-bears-projects`).
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` configured for Development, Preview and Production. The service-role key is local administration only, not a Vercel variable.
 - No production deployment or merge performed by this branch.
-- **Pending:** Juan's login email has been requested. The permanent account and permanent seed import cannot be assigned until that answer arrives. Integration tests imported 31 shots / 12 rules into temporary accounts and removed those accounts afterward.
+- **Provisioned:** Juan's confirmed account (`juan@yufluence.com`) owns the permanent `The Long Table` project (`8e283098-da84-4a98-b51b-99c0b54ce570`), with 31 shots and 12 rules. Import run: `seed_2026-11-28T22:57:11.426Z_46983d18-0829-4bc1-9552-6b54ba127a60`. Password login without JavaScript, authenticated reads and the excerpt for shots 1–4 were verified against this account.
 - **Frontend integration pending:** reserved frontend files are untouched. The existing Board still uses its synchronous seed compatibility exports, not the new database query. Do not describe the Board as database-backed until the handoff below is integrated.
 
 ## Login
 
 Login routes: `/de/login`, `/en/login`, `/es/login`. Email + password, no public sign-up, no social or anonymous login. Forms work without JavaScript. `getClaims()` verifies sessions in the proxy and data-access layer. Proxy refreshes request and response cookies, including redirects, and preserves locale negotiation. API routes return 401 rather than redirecting to a login HTML page.
 
-After Juan selects his email, run `JUAN_EMAIL='chosen-address' npm run provision:user` with local `.env.local` credentials. This creates only one confirmed account, generates a random password, saves it to ignored `.env.juan-login` with mode 0600, and imports the film. It does not email anyone, expose a password in logs, or put credentials in Git. Give Juan that local file privately. A repeat run preserves the existing password and imported edits.
+The account is already provisioned. For a repeatable import, run `JUAN_EMAIL='juan@yufluence.com' npm run provision:user` with local `.env.local` credentials. This creates only one confirmed account, generates a random password, saves it to ignored `.env.juan-login` with mode 0600, and imports the film. It does not email anyone, expose a password in logs, or put credentials in Git. Give Juan that local file privately. A repeat run preserves the existing password and imported edits.
 
 `supabase/config.toml`: top-level `[auth].enable_signup = false` closes registration. `[auth.email].enable_signup = true` is needed by this CLI to keep the email/password **provider** enabled; setting both to false disables email login as well. The integration test verifies that public registration fails while the existing user's password login succeeds.
 
@@ -87,4 +87,4 @@ Import: `IMPORT_USER_ID=UUID npm run import:seed`. Project ref is guarded. Upser
 - `npm run lint`: no errors; two existing image warnings in the reserved Board.
 - `npm run start` then `npm run test:integration`: real Supabase + headless Chromium; requires `npx playwright install chromium` once and local service key. Creates isolated temporary users, tests closed sign-up, locale login forms, password login with JavaScript disabled, expired-session cookie refresh, API protection, repeated imports preserving notes, statuses and renamed rules, shot/asset uploads, status/prompt history, signed/private URLs, all six RLS tables, cross-owner references, CSRF, invalid files, rule invalidation and text/CSV exports. Cleans test users, rows and media in finally.
 
-No Buzzy calls, supervisor inference, PDF export, video production, automatic retries or clip checking are included in M1. Live Board wiring and its final end-to-end acceptance remain pending Claude's reserved-file integration; permanent seed ownership awaits Juan's email.
+No Buzzy calls, supervisor inference, PDF export, video production, automatic retries or clip checking are included in M1. Live Board wiring and its final end-to-end acceptance remain pending Claude's reserved-file integration; the permanent account and seed import are complete.

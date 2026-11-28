@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
-import { writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 const email=process.env.JUAN_EMAIL
 if(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Set JUAN_EMAIL to the address Juan selected')
@@ -10,7 +11,8 @@ if(error) throw error
 let user=data.users.find(u=>u.email===email)
 if(!user){
  if(data.users.length) throw new Error('Expected an empty single-user project. Review existing accounts first.')
- const password=crypto.randomUUID()+crypto.randomUUID()+'aA!'
+ if(existsSync('.env.juan-login')) throw new Error('Credential file already exists. Review it before creating another account.')
+ const password=randomBytes(32).toString('base64url')+'aA!'
  const result=await db.auth.admin.createUser({email,password,email_confirm:true})
  if(result.error)throw result.error
  user=result.data.user
