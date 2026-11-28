@@ -8,7 +8,8 @@
   },
   "nav": {
     "board": "Board",
-    "bible": "Story Bible"
+    "bible": "Story Bible",
+    "world": "World"
   },
   "board": {
     "shots": "shots",
@@ -110,5 +111,25 @@
     "sCount": "Images: {n}",
     "nextTitle": "Next step",
     "nextText": "Copy the prompt and generate the image in Buzzy with the attached images in this order. Adding it here follows with the image storage."
+  },
+  "world": {
+    "lead": "Locations, characters and props of the film. Every element is defined once and reused in every shot.",
+    "places": "Locations",
+    "chars": "Characters",
+    "props": "Props",
+    "charsLead": "Every character gets 5 views so they look the same in every shot.",
+    "toCreate": "Still to be created",
+    "have": "Present",
+    "toGenerate": "Still to be generated",
+    "front": "Front",
+    "side": "Side",
+    "back": "Back",
+    "full": "Full body",
+    "face": "Face close-up",
+    "title": "World",
+    "usedIn": "Used in shot {x}",
+    "viewsOf": "{n} of 5 views",
+    "missingView": "missing",
+    "preview": "The images here are downscaled previews. The originals arrive with the image storage."
   }
 }

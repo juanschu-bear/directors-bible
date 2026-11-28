@@ -8,7 +8,8 @@
   },
   "nav": {
     "board": "Board",
-    "bible": "Story Bible"
+    "bible": "Story Bible",
+    "world": "Welt"
   },
   "board": {
     "shots": "Shots",
@@ -110,5 +111,25 @@
     "sCount": "Bilder: {n}",
     "nextTitle": "Nächster Schritt",
     "nextText": "Kopiere den Prompt, erzeuge das Bild in Buzzy mit den angehängten Bildern in dieser Reihenfolge. Das Ablegen hier folgt mit dem Bildspeicher."
+  },
+  "world": {
+    "lead": "Orte, Figuren und Gegenstände des Films. Jedes Element ist einmal festgelegt und wird in jedem Shot wiederverwendet.",
+    "places": "Orte",
+    "chars": "Figuren",
+    "props": "Gegenstände",
+    "charsLead": "Jede Figur bekommt 5 Ansichten, damit sie in jedem Shot gleich aussieht.",
+    "toCreate": "Noch zu erstellen",
+    "have": "Vorhanden",
+    "toGenerate": "Noch zu erzeugen",
+    "front": "Vorne",
+    "side": "Seite",
+    "back": "Hinten",
+    "full": "Ganzkörper",
+    "face": "Gesicht nah",
+    "title": "Welt",
+    "usedIn": "Gebraucht in Shot {x}",
+    "viewsOf": "{n} von 5 Ansichten",
+    "missingView": "fehlt",
+    "preview": "Die Bilder hier sind verkleinerte Vorschauen. Die Originale kommen mit dem Bildspeicher."
   }
 }

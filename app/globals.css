@@ -464,3 +464,7 @@ footer.end{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--mute
 :root[data-theme=dark] .only-dark{display:flex}
 :root[data-theme=dark] .only-light{display:none}
 .banner picture,.banner img{width:100%}
+/* Wider prop cards so long names like "Lederreisetasche" fit (differs from mockup: 250px) */
+.assets{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.asset .b{min-width:0;justify-items:start}
+.asset .b h3{overflow-wrap:anywhere}
