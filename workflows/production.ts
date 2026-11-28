@@ -11,10 +11,18 @@ export async function produceMedia(jobId:string){
   }
  }catch{await fail(jobId)}
 }
-async function submit(id:string){'use step';return (await import('../lib/buzzy/runner')).submitJob(id)}
+async function submit(id:string){
+ 'use step'
+ return (await import('../lib/buzzy/runner')).submitJob(id)}
 submit.maxRetries=0
-async function poll(id:string){'use step';return (await import('../lib/buzzy/runner')).pollJob(id)}
+async function poll(id:string){
+ 'use step'
+ return (await import('../lib/buzzy/runner')).pollJob(id)}
 poll.maxRetries=2
-async function check(id:string){'use step';return (await import('../lib/buzzy/runner')).checkJob(id)}
+async function check(id:string){
+ 'use step'
+ return (await import('../lib/buzzy/runner')).checkJob(id)}
 check.maxRetries=0
-async function fail(id:string){'use step';await (await import('../lib/buzzy/runner')).failJob(id)}
+async function fail(id:string){
+ 'use step'
+ await (await import('../lib/buzzy/runner')).failJob(id)}

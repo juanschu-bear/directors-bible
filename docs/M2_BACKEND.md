@@ -158,3 +158,18 @@ The nine original `data/blocks.json` blocks are imported without overwriting edi
 Final cut requires an explicitly approved clip for every active shot, with a verified sufficient duration from its clip check. Single-shot clips take precedence over approved blocks. ffmpeg trims in film order, hard-cuts, normalizes to 1080p/24fps/H.264 + stereo AAC, preserves source audio and inserts silence for silent sources. It stores a private MP4 and EDL CSV. No partial film is silently exported if a shot is missing. Block reordering affects the work queue; final film order remains shot number.
 
 Validation: real local ffmpeg test generated a two-color clip, detected the actual 1.5-second cut, extracted deduplicated start/middle/end/planned frames and assembled two trimmed segments into a playable 1080p MP4 with audio. Unit tests cover discrete duration rounding, oversized blocks, prompt forms and EDL offsets. The full 31-shot cut awaits real approved clips. Sandbox render timeout is five minutes; failed renders are shown explicitly. Deployment access to Sandbox still needs verification.
+
+## Part 8 — Exports
+
+`GET /api/exports` now accepts `format=txt|pdf|csv|xlsx|zip` and optional `projectId`. Text/PDF require `shots=1,2,3` and reject missing shot numbers. CSV/XLSX contain the full active shot table; PDF has pagination and an embedded Unicode font for de/en/es. XLSX retains numeric cells and stores formula-like text as literal strings. ZIP streams project shots/CSV, all prompt versions, stage runs, rules, blocks and explicitly approved stills/clips, with a media manifest. Large clips are streamed one at a time rather than buffered; ZIP64 is enabled. Disconnect cancels the archive. The download route has a five-minute runtime limit; exceptionally large packages can exceed it and fail rather than omit files.
+
+| Function / file | Parameters | Return |
+|---|---|---|
+| `plannerPdf`, `lib/export-formats.ts` | `shots: ExportShot[]` | `Promise<Uint8Array>` PDF |
+| `shotTableXlsx`, same | `shots: Record<string,unknown>[]` | `Promise<Uint8Array>` workbook |
+| `projectPackage`, `lib/project-package.ts` (authenticated server) | `projectId?: UUID` | `Promise<ReadableStream<Uint8Array>>` ZIP |
+| Existing `plannerExcerpt`, `shotTableCsv`, `lib/exports.ts` | shot arrays | text / CSV |
+
+Validation: PDF for shots 1–4 rendered and visually inspected (two pages, readable margins and pagination). XLSX round-trip preserved Unicode, numeric values and literal `=SUM(...)` text without a formula. Extended real-Supabase integration tested block edits, cross-owner denial, simultaneous monthly credit reservations, one job submission, generated media storage, injected supervisor, explicit approval, spent ledger and inaccessible OAuth tables. These tests use isolated temporary accounts and no paid provider calls. A workflow compiler issue with same-line directives was corrected; all workflow/step directives now start on their own line.
+
+Sources: [pdf-lib](https://pdf-lib.js.org/docs/api/classes/pdfdocument), [ExcelJS](https://github.com/exceljs/exceljs), [Archiver](https://www.archiverjs.com/docs/quickstart/). Noto Sans font is bundled under its included OFL license.
