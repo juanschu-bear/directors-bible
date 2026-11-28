@@ -1,0 +1,109 @@
+import { getDictionary, getLocale } from './dictionaries'
+import { shots, totalDuration, formatSeconds } from '@/lib/shots'
+
+export default async function BoardPage() {
+  const lang = await getLocale()
+  const dict = await getDictionary()
+  const t = dict.board
+  const n = String(shots.length)
+  const stillOrder = ['frei', 'pruefung', 'korrigieren', 'prompt', 'offen'] as const
+  const clipOrder = ['frei', 'pruefung', 'prompt', 'offen'] as const
+  const acts = [...new Set(shots.map((s) => s.act))]
+  // Until stills exist, the first open stage is the check stage (stage 8).
+  const current = 7
+
+  return (
+    <section className="screen" id="board">
+      <div className="banner">
+        <img className="only-light" src="/banners/b_light_board.jpg" alt="" />
+        <img className="only-dark" src="/banners/b_dark_board.jpg" alt="" />
+      </div>
+      <div className="wrap">
+        <div className="head">
+          <div>
+            <h1>The Long Table</h1>
+            <div className="sub">
+              <span><b>{n}</b> {t.shots}</span>
+              <span><b>{formatSeconds(totalDuration, lang)}</b> {t.totalLength}</span>
+              <span>{t.language}</span>
+              <span>{t.setting}</span>
+            </div>
+          </div>
+          <div className="panel next">
+            <h3>{t.next}</h3>
+            <p>{t.nextEmpty}</p>
+          </div>
+        </div>
+
+        <ol className="flow" aria-label={t.workflow}>
+          {dict.steps.map((name, i) => (
+            <li key={name} className={i < current ? 'done' : i === current ? 'now' : undefined}>
+              <span className="d">{i < current ? '✓' : i === current ? '●' : i + 1}</span>{name}
+            </li>
+          ))}
+        </ol>
+
+        <div className="panel strip">
+          <h3>{t.allShots.replace('{n}', n)}</h3>
+          <div className="rowlab">{t.stills}</div>
+          <div className="cells2" role="img" aria-label={t.statusStills.replace('{n}', n)}>
+            {shots.map((s) => <div key={s.no} className={`cell ${s.stillStatus}`} title={`Shot ${s.no}: ${dict.still[s.stillStatus]}`}></div>)}
+          </div>
+          <div className="legend" style={{ marginBottom: 18 }}>
+            {stillOrder.map((k) => (
+              <span key={k}><span className={`chip s-${k}`} style={{ padding: '2px 9px 2px 8px' }}>{dict.still[k]}</span><b>{shots.filter((s) => s.stillStatus === k).length}</b></span>
+            ))}
+          </div>
+          <div className="rowlab">{t.clips}</div>
+          <div className="cells2" role="img" aria-label={t.statusClips.replace('{n}', n)}>
+            {shots.map((s) => <div key={s.no} className={`cell ${s.clipStatus}`} title={`Shot ${s.no}: ${dict.clip[s.clipStatus]}`}></div>)}
+          </div>
+          <div className="legend">
+            {clipOrder.map((k) => (
+              <span key={k}><span className={`chip s-${k}`} style={{ padding: '2px 9px 2px 8px' }}>{dict.clip[k]}</span><b>{shots.filter((s) => s.clipStatus === k).length}</b></span>
+            ))}
+          </div>
+        </div>
+
+        {acts.map((act) => {
+          const list = shots.filter((s) => s.act === act)
+          return (
+            <div className="act" key={act}>
+              <h3>{list[0].actName}<small>{list[0].actSub}</small></h3>
+              {act === 1 ? (
+                <div className="shots">
+                  {list.map((s) => (
+                    <article className="panel shot" key={s.no}>
+                      <div className="pic empty">
+                        <span>{t.noStill}</span>
+                        <span className="n" style={{ position: 'absolute', left: 10, top: 10, background: 'var(--bg)', color: 'var(--ink)', padding: '0 9px', minWidth: 34, height: 34, borderRadius: 9, display: 'grid', placeItems: 'center', font: '700 .98rem var(--display)' }}>{s.no}</span>
+                      </div>
+                      <div className="body">
+                        <p className="desc">{s.desc}</p>
+                        <div className="meta"><span>{s.size} · {formatSeconds(s.dur, lang)}</span><span className={`chip s-${s.stillStatus}`}>{dict.still[s.stillStatus]}</span></div>
+                        <div className="clipline"><span className={`chip s-${s.clipStatus}`}>{dict.clip[s.clipStatus]}</span></div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="panel rows">
+                  {list.map((s) => (
+                    <div className="r" key={s.no}>
+                      <span className="no">{s.no}</span>
+                      <span className="t">{s.desc}</span>
+                      <span className="z s">{s.size}</span>
+                      <span className="z d">{formatSeconds(s.dur, lang)}</span>
+                      <span className={`chip s-${s.stillStatus}`}>{dict.still[s.stillStatus]}</span>
+                      <span className="cc"><span className={`chip s-${s.clipStatus}`}>{dict.clip[s.clipStatus]}</span></span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}

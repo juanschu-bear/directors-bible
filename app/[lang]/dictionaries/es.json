@@ -1,0 +1,53 @@
+{
+  "shell": {
+    "screens": "Pantallas",
+    "language": "Idioma",
+    "toDark": "Versión oscura",
+    "toLight": "Versión clara",
+    "footer": "Estado: estructura base. Los shots vienen del plan de shots de The Long Table."
+  },
+  "nav": {
+    "board": "Tablero"
+  },
+  "board": {
+    "shots": "shots",
+    "totalLength": "de duración total",
+    "language": "Inglés",
+    "setting": "Resort de lujo junto al mar",
+    "next": "Siguiente paso",
+    "nextEmpty": "Todavía no hay ningún still. El almacenamiento de imágenes está en construcción. Después añades aquí tu primer still.",
+    "workflow": "Proceso",
+    "allShots": "Los {n} shots",
+    "stills": "Stills",
+    "clips": "Clips",
+    "noStill": "Aún sin still",
+    "statusStills": "Estado de los {n} stills",
+    "statusClips": "Estado de los {n} clips"
+  },
+  "steps": [
+    "Idea",
+    "Tratamiento",
+    "Guion",
+    "Localizaciones",
+    "Personajes",
+    "Análisis de carencias",
+    "Plan de shots",
+    "Revisión",
+    "Prompts de vídeo",
+    "Exportación"
+  ],
+  "still": {
+    "frei": "Aprobado",
+    "pruefung": "Por revisar",
+    "korrigieren": "Corregir",
+    "prompt": "Prompt listo",
+    "offen": "Pendiente"
+  },
+  "clip": {
+    "frei": "Clip aprobado",
+    "pruefung": "Clip subido",
+    "prompt": "Listo para clip",
+    "offen": "Espera el still"
+  },
+  "selected": " elegido"
+}

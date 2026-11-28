@@ -1,0 +1,53 @@
+{
+  "shell": {
+    "screens": "Screens",
+    "language": "Language",
+    "toDark": "Dark version",
+    "toLight": "Light version",
+    "footer": "Status: foundation. The shots come from the shot plan of The Long Table."
+  },
+  "nav": {
+    "board": "Board"
+  },
+  "board": {
+    "shots": "shots",
+    "totalLength": "total length",
+    "language": "English",
+    "setting": "Luxury resort by the sea",
+    "next": "Next step",
+    "nextEmpty": "No still has been added yet. The image storage is being built. After that you add your first still here.",
+    "workflow": "Workflow",
+    "allShots": "All {n} shots",
+    "stills": "Stills",
+    "clips": "Clips",
+    "noStill": "No still yet",
+    "statusStills": "Status of all {n} stills",
+    "statusClips": "Status of all {n} clips"
+  },
+  "steps": [
+    "Idea",
+    "Treatment",
+    "Script",
+    "Locations",
+    "Characters",
+    "Gap analysis",
+    "Shot plan",
+    "Check",
+    "Video prompts",
+    "Export"
+  ],
+  "still": {
+    "frei": "Approved",
+    "pruefung": "To check",
+    "korrigieren": "Fix",
+    "prompt": "Prompt ready",
+    "offen": "Open"
+  },
+  "clip": {
+    "frei": "Clip approved",
+    "pruefung": "Clip uploaded",
+    "prompt": "Ready for clip",
+    "offen": "Waiting for still"
+  },
+  "selected": " selected"
+}

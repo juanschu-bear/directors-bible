@@ -1,0 +1,53 @@
+{
+  "shell": {
+    "screens": "Bildschirme",
+    "language": "Sprache",
+    "toDark": "Dunkle Fassung",
+    "toLight": "Helle Fassung",
+    "footer": "Stand: Grundgerüst. Die Shots stammen aus dem Shot-Plan von The Long Table."
+  },
+  "nav": {
+    "board": "Board"
+  },
+  "board": {
+    "shots": "Shots",
+    "totalLength": "Gesamtlänge",
+    "language": "Englisch",
+    "setting": "Luxus-Resort am Meer",
+    "next": "Nächster Schritt",
+    "nextEmpty": "Noch ist kein Still abgelegt. Der Bildspeicher wird gerade gebaut. Danach legst du hier dein erstes Still ab.",
+    "workflow": "Ablauf",
+    "allShots": "Alle {n} Shots",
+    "stills": "Stills",
+    "clips": "Clips",
+    "noStill": "Noch kein Still",
+    "statusStills": "Status aller {n} Stills",
+    "statusClips": "Status aller {n} Clips"
+  },
+  "steps": [
+    "Idee",
+    "Treatment",
+    "Script",
+    "Orte",
+    "Figuren",
+    "Lückenanalyse",
+    "Shot-Plan",
+    "Prüfung",
+    "Videoprompts",
+    "Export"
+  ],
+  "still": {
+    "frei": "Freigegeben",
+    "pruefung": "Zur Prüfung",
+    "korrigieren": "Korrigieren",
+    "prompt": "Prompt bereit",
+    "offen": "Offen"
+  },
+  "clip": {
+    "frei": "Clip freigegeben",
+    "pruefung": "Clip hochgeladen",
+    "prompt": "Bereit für Clip",
+    "offen": "Wartet auf Still"
+  },
+  "selected": " gewählt"
+}
