@@ -135,3 +135,26 @@ HTTP: `POST /api/buzzy/connect` → `{url}` (navigate user there); callback → 
 Environment: `BUZZY_TOKEN_ENCRYPTION_KEY` (32-byte base64, sensitive), `BUZZY_MEDIA_HOSTS` (verified CDN suffix allowlist), optional `APP_URL` (stable HTTPS origin; otherwise deployment origin), plus Anthropic/Supabase settings. Encryption key is configured in local and all Vercel environments, never committed. Prices older than 24 hours cannot quote. Unknown provider task schemas likewise fail closed. OAuth, live generation, refresh rotation and real credit accuracy remain unverified until Buzzy login.
 
 Sources: [Buzzy resource metadata](https://mcp.buzzy.now/.well-known/oauth-protected-resource/mcp), [Buzzy OAuth metadata](https://api.buzzy.now/.well-known/oauth-authorization-server), [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization), [Anthropic MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector).
+
+## Part 7 — Video blocks, approvals, final cut and voice text
+
+The nine original `data/blocks.json` blocks are imported without overwriting edits on repeat runs. Split/merge/reorder are transactional; merged blocks and all tries remain as history. Changing a cut range/plan invalidates prior clip approvals. Both continuous and timestamped prompts are generated from shot records. Model duration rules come from the live catalog; short single shots generate at the next supported duration and are trimmed on export. Oversized combined blocks require splitting.
+
+| Function (file) | Parameters | Return |
+|---|---|---|
+| `listBlocks`, `lib/video.ts` (server read) | `projectId?` | Block[] with derived plan and signed clip tries |
+| `splitBlock`, `lib/video-actions.ts` | `projectId,blockId,afterShot` | void |
+| `mergeBlocks`, same | `projectId,firstId,secondId` | void; requires adjacent ranges/order |
+| `reorderBlocks`, same | `projectId,blockIds: UUID[]` | void; exact permutation of active blocks |
+| `configureBlock`, same | `blockId,{model,quality:'draft'\|'final',strategy:'single'\|'combined',promptForm:'continuous'\|'timestamped',references?:StoragePath[],prompt?}` | Block with validated generation_duration, cut_plan and prompt |
+| `decideTry`, same | `tryId, 'approved'\|'rejected'` | Try; explicit Juan decision, replaces previous approval on same target |
+| `bindImageToShot`, `lib/bind-image-actions.ts` | `shotId,sourceTryId` | new still Try using owned existing image; queues composition/reference check for target shot |
+| `createFinalCut`, `lib/video-actions.ts` | `projectId?` | queued MediaExport + workflow_id |
+| `listMediaExports`, `lib/video.ts` | `projectId?` | exports with status/error/signedUrl/edlUrl |
+| `generateVoiceScript`, `lib/voice-actions.ts` | `projectId?` | `{lines:[{shot,text}],text,promptVersionId,model,usage}`; only tags added, spoken words verified unchanged |
+
+`GET /api/video?projectId=…` lists blocks; `view=exports` lists exports. POST actions: `configure` (`blockId,config`), `split`, `merge`, `reorder`, `decide`, `finalCut`, `voice`, with the above fields. No ElevenLabs call.
+
+Final cut requires an explicitly approved clip for every active shot, with a verified sufficient duration from its clip check. Single-shot clips take precedence over approved blocks. ffmpeg trims in film order, hard-cuts, normalizes to 1080p/24fps/H.264 + stereo AAC, preserves source audio and inserts silence for silent sources. It stores a private MP4 and EDL CSV. No partial film is silently exported if a shot is missing. Block reordering affects the work queue; final film order remains shot number.
+
+Validation: real local ffmpeg test generated a two-color clip, detected the actual 1.5-second cut, extracted deduplicated start/middle/end/planned frames and assembled two trimmed segments into a playable 1080p MP4 with audio. Unit tests cover discrete duration rounding, oversized blocks, prompt forms and EDL offsets. The full 31-shot cut awaits real approved clips. Sandbox render timeout is five minutes; failed renders are shown explicitly. Deployment access to Sandbox still needs verification.
