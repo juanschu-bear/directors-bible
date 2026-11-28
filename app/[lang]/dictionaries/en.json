@@ -10,7 +10,9 @@
     "board": "Board",
     "bible": "Story Bible",
     "world": "World",
-    "video": "Video"
+    "video": "Video",
+    "guide": "Guide",
+    "export": "Export"
   },
   "board": {
     "shots": "shots",
@@ -126,11 +128,11 @@
     "nextTitle": "Next step",
     "nextText": "Copy the prompt and generate the image in Buzzy with the attached images in this order. Adding it here follows with the image storage.",
     "dropTitle": "Drag images here",
-    "dropSub": "or choose them or paste from the clipboard. PNG, JPEG or WebP, up to 4 MB.",
+    "dropSub": "or choose them or paste from the clipboard. PNG, JPEG or WebP, up to 30 MB.",
     "choose": "Choose images",
     "uploading": "Uploading …",
     "uploadError": "The image could not be saved: {x}",
-    "tooBig": "The file is larger than 4 MB.",
+    "tooBig": "The file is larger than 30 MB.",
     "try": "Attempt {n}",
     "noTriesYet": "No attempt yet. Add your first image.",
     "approve": "Approve still",
@@ -144,7 +146,12 @@
     "nextUpload": "Copy the prompt, generate the image in Buzzy and add it under Stills and attempts.",
     "nextDecide": "Look at the latest attempt and approve the still or set it to fix.",
     "nextClip": "The still is approved. The clip is made on the Video page.",
-    "tryCount": "Attempts: {n}"
+    "tryCount": "Attempts: {n}",
+    "clipDrop": "Drag the finished clip here",
+    "clipSub": "MP4, MOV or WebM, up to 500 MB.",
+    "clipChoose": "Choose clip",
+    "clipTooBig": "The file is larger than 500 MB.",
+    "clipTry": "Clip {n}"
   },
   "world": {
     "lead": "Locations, characters and props of the film. Every element is defined once and reused in every shot.",
@@ -218,5 +225,170 @@
     "submit": "Sign in",
     "error": "Sign-in failed. Please check your credentials.",
     "logout": "Sign out"
+  },
+  "guide": {
+    "title": "Guide",
+    "punch": "Director's Bible is your script supervisor on set. It never forgets a rule and tells you at once when an image doesn't fit.",
+    "p1": "Without it the table in shot 12 looks different from shot 3. With it every rule is set once, and every image is checked against it before credits go into video.",
+    "p2": "Today you add images and clips from Buzzy here. Once the Buzzy connection is in place, the platform generates them itself and you only approve.",
+    "rClaude": "The platform writes and checks",
+    "rYou": "You decide",
+    "rBuzzy": "Buzzy generates",
+    "sPlatform": "Platform",
+    "sYou": "You",
+    "sBuzzy": "Buzzy",
+    "live": "Live",
+    "soon": "In progress",
+    "open": "Open",
+    "stages": [
+      {
+        "no": "0",
+        "title": "Project",
+        "text": "Name, length and language of the film.",
+        "who": [
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "1",
+        "title": "Idea and directions",
+        "text": "Your idea becomes 5 directions. You pick 1.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "2",
+        "title": "Treatment",
+        "text": "The story is written out. You approve it.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "3",
+        "title": "Script",
+        "text": "Scenes with image description and spoken lines.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "4",
+        "title": "Locations",
+        "text": "Every location is described and created as an image.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "5",
+        "title": "Characters and props",
+        "text": "Your library. Created once, reusable in every film.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "6",
+        "title": "Character sheets",
+        "text": "5 views per character so they look the same in every shot.",
+        "who": [
+          "buzzy",
+          "platform"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "7",
+        "title": "Story Bible",
+        "text": "The fixed rules of the film. You can change each one.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": "bible",
+        "live": true
+      },
+      {
+        "no": "8",
+        "title": "Shot plan",
+        "text": "All shots in order, with prompt and images per shot.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": "",
+        "live": true
+      },
+      {
+        "no": "9",
+        "title": "Stills and check",
+        "text": "One still per shot. Every attempt stays visible, you approve exactly 1.",
+        "who": [
+          "buzzy",
+          "platform",
+          "you"
+        ],
+        "href": "shots/1",
+        "live": true
+      },
+      {
+        "no": "10",
+        "title": "Video",
+        "text": "The film in blocks with cuts. A clip starts only on your click.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "video",
+        "live": true
+      },
+      {
+        "no": "11",
+        "title": "Export",
+        "text": "Excerpt for selected shots and the full table.",
+        "who": [
+          "you"
+        ],
+        "href": "export",
+        "live": true
+      }
+    ]
+  },
+  "export": {
+    "title": "Export",
+    "lead": "The shot planner excerpt for selected shots as text to copy, and the full shot table as a file.",
+    "from": "From shot",
+    "to": "To shot",
+    "show": "Show excerpt",
+    "excerpt": "Excerpt: Shots {a} to {b}",
+    "copy": "Copy excerpt",
+    "copied": "Copied",
+    "txt": "Download as text file",
+    "csvTitle": "Full shot table",
+    "csvNote": "All {n} shots with prompts, status and notes. Opens in Excel and Numbers.",
+    "csv": "Download CSV"
   }
 }

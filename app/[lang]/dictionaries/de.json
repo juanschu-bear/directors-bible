@@ -10,7 +10,9 @@
     "board": "Board",
     "bible": "Story Bible",
     "world": "Welt",
-    "video": "Video"
+    "video": "Video",
+    "guide": "Anleitung",
+    "export": "Export"
   },
   "board": {
     "shots": "Shots",
@@ -126,11 +128,11 @@
     "nextTitle": "Nächster Schritt",
     "nextText": "Kopiere den Prompt, erzeuge das Bild in Buzzy mit den angehängten Bildern in dieser Reihenfolge. Das Ablegen hier folgt mit dem Bildspeicher.",
     "dropTitle": "Bilder hierher ziehen",
-    "dropSub": "oder auswählen oder aus der Zwischenablage einfügen. PNG, JPEG oder WebP, bis 4 MB.",
+    "dropSub": "oder auswählen oder aus der Zwischenablage einfügen. PNG, JPEG oder WebP, bis 30 MB.",
     "choose": "Bilder auswählen",
     "uploading": "Wird hochgeladen …",
     "uploadError": "Das Bild konnte nicht gespeichert werden: {x}",
-    "tooBig": "Die Datei ist größer als 4 MB.",
+    "tooBig": "Die Datei ist größer als 30 MB.",
     "try": "Versuch {n}",
     "noTriesYet": "Noch kein Versuch. Leg dein erstes Bild ab.",
     "approve": "Still freigeben",
@@ -144,7 +146,12 @@
     "nextUpload": "Kopiere den Prompt, erzeuge das Bild in Buzzy und leg es unter Stills und Versuche ab.",
     "nextDecide": "Sieh dir den neuesten Versuch an und gib das Still frei oder setz es auf Korrigieren.",
     "nextClip": "Das Still ist freigegeben. Der Clip entsteht auf der Seite Video.",
-    "tryCount": "Versuche: {n}"
+    "tryCount": "Versuche: {n}",
+    "clipDrop": "Fertigen Clip hierher ziehen",
+    "clipSub": "MP4, MOV oder WebM, bis 500 MB.",
+    "clipChoose": "Clip auswählen",
+    "clipTooBig": "Die Datei ist größer als 500 MB.",
+    "clipTry": "Clip {n}"
   },
   "world": {
     "lead": "Orte, Figuren und Gegenstände des Films. Jedes Element ist einmal festgelegt und wird in jedem Shot wiederverwendet.",
@@ -218,5 +225,170 @@
     "submit": "Anmelden",
     "error": "Anmeldung fehlgeschlagen. Bitte prüfe deine Zugangsdaten.",
     "logout": "Abmelden"
+  },
+  "guide": {
+    "title": "Anleitung",
+    "punch": "Die Director's Bible ist dein Script-Supervisor am Set. Sie vergisst keine Regel und sagt dir sofort, wenn ein Bild nicht passt.",
+    "p1": "Ohne sie sieht der Tisch in Shot 12 anders aus als in Shot 3. Mit ihr steht jede Regel einmal fest, und jedes Bild wird dagegen geprüft, bevor Credits ins Video gehen.",
+    "p2": "Heute legst du Bilder und Clips aus Buzzy hier ab. Sobald die Buzzy-Verbindung steht, erzeugt die Plattform sie selbst und du gibst nur noch frei.",
+    "rClaude": "Die Plattform schreibt und prüft",
+    "rYou": "Du entscheidest",
+    "rBuzzy": "Buzzy erzeugt",
+    "sPlatform": "Plattform",
+    "sYou": "Du",
+    "sBuzzy": "Buzzy",
+    "live": "Läuft",
+    "soon": "In Arbeit",
+    "open": "Öffnen",
+    "stages": [
+      {
+        "no": "0",
+        "title": "Projekt",
+        "text": "Name, Länge und Sprache des Films.",
+        "who": [
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "1",
+        "title": "Idee und Richtungen",
+        "text": "Aus deiner Idee entstehen 5 Richtungen. Du wählst 1.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "2",
+        "title": "Treatment",
+        "text": "Die Geschichte wird ausgeschrieben. Du gibst sie frei.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "3",
+        "title": "Script",
+        "text": "Szenen mit Bildbeschreibung und Sprechzeilen.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "4",
+        "title": "Orte",
+        "text": "Jeder Ort wird beschrieben und als Bild angelegt.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "5",
+        "title": "Figuren und Gegenstände",
+        "text": "Deine Bibliothek. Einmal angelegt, in jedem Film wiederverwendbar.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "6",
+        "title": "Figurenblätter",
+        "text": "5 Ansichten pro Figur, damit sie in jedem Shot gleich aussieht.",
+        "who": [
+          "buzzy",
+          "platform"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "7",
+        "title": "Story Bible",
+        "text": "Die festen Regeln des Films. Du kannst jede ändern.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": "bible",
+        "live": true
+      },
+      {
+        "no": "8",
+        "title": "Shot-Plan",
+        "text": "Alle Shots in Reihenfolge, mit Prompt und Bildern pro Shot.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": "",
+        "live": true
+      },
+      {
+        "no": "9",
+        "title": "Stills und Prüfung",
+        "text": "Pro Shot ein Still. Jeder Versuch bleibt sichtbar, du gibst genau 1 frei.",
+        "who": [
+          "buzzy",
+          "platform",
+          "you"
+        ],
+        "href": "shots/1",
+        "live": true
+      },
+      {
+        "no": "10",
+        "title": "Video",
+        "text": "Der Film in Blöcken mit Schnitten. Ein Clip startet nur auf deinen Klick.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "video",
+        "live": true
+      },
+      {
+        "no": "11",
+        "title": "Export",
+        "text": "Auszug für ausgewählte Shots und die ganze Tabelle.",
+        "who": [
+          "you"
+        ],
+        "href": "export",
+        "live": true
+      }
+    ]
+  },
+  "export": {
+    "title": "Export",
+    "lead": "Der Shot-Planner-Auszug für ausgewählte Shots als Text zum Kopieren, und die ganze Shot-Tabelle als Datei.",
+    "from": "Von Shot",
+    "to": "Bis Shot",
+    "show": "Auszug anzeigen",
+    "excerpt": "Auszug: Shots {a} bis {b}",
+    "copy": "Auszug kopieren",
+    "copied": "Kopiert",
+    "txt": "Als Textdatei laden",
+    "csvTitle": "Ganze Shot-Tabelle",
+    "csvNote": "Alle {n} Shots mit Prompts, Status und Notizen. Lässt sich in Excel und Numbers öffnen.",
+    "csv": "CSV laden"
   }
 }

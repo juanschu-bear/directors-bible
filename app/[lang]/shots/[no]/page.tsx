@@ -22,6 +22,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const [shot, shots] = await Promise.all([getShot(num), listShots()])
   if (!shot) notFound()
   const tries = shot.tries.filter((x) => x.kind === 'still')
+  const clips = shot.tries.filter((x) => x.kind === 'clip')
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const sp = await searchParams
   const im = imageModels.find((m) => m.id === sp.im) ?? imageModels[0]
@@ -144,7 +145,18 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
             <article className="panel block" id="shot-clip">
               <div className="top2"><h2>{t.clip}</h2><span className={`chip s-${shot.clipStatus}`}>{shot.stillStatus === 'frei' ? dict.clip[shot.clipStatus] : t.locked}</span></div>
               {shot.stillStatus === 'frei'
-                ? <div className="row"><Link className="btn primary" href={`/${lang}/video`}>{dict.nav.video}</Link></div>
+                ? (
+                  <>
+                    <div className="row"><Link className="btn primary" href={`/${lang}/video`}>{dict.nav.video}</Link></div>
+                    <UploadDrop kind="clip" target={{ shotId: shot.id }} labels={{ title: t.clipDrop, sub: t.clipSub, choose: t.clipChoose, uploading: t.uploading, error: t.uploadError, tooBig: t.clipTooBig }} />
+                    {clips.map((x, i) => (
+                      <div className="att" key={x.id}>
+                        {x.signedUrl ? <video src={x.signedUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 10 }}></video> : <div className="ph"></div>}
+                        <div><h3>{fill(t.clipTry, { n: clips.length - i })}</h3><p className="note">{df.format(new Date(x.created_at))}</p></div>
+                      </div>
+                    ))}
+                  </>
+                )
                 : <div className="lock"><span>{t.lockNote}</span></div>}
               <div>
                 <div className="note" style={{ marginBottom: 8 }}>{t.videoModel}</div>
