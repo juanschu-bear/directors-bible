@@ -730,6 +730,7 @@ export type Database = {
           project_id: string
           prompt: string
           purpose: string
+          review_revision: number
           size: string
           stillStatus: string
           user_id: string
@@ -758,6 +759,7 @@ export type Database = {
           project_id: string
           prompt: string
           purpose: string
+          review_revision?: number
           size: string
           stillStatus?: string
           user_id?: string
@@ -786,6 +788,7 @@ export type Database = {
           project_id?: string
           prompt?: string
           purpose?: string
+          review_revision?: number
           size?: string
           stillStatus?: string
           user_id?: string

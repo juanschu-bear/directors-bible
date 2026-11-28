@@ -32,8 +32,14 @@ export async function projectPackage(projectId?:string){
     const signed=await supabase.storage.from('production-media').createSignedUrl(t.file_path,900);if(signed.error)throw signed.error
     const response=await fetch(signed.data.signedUrl,{signal:abort.signal});if(!response.ok||!response.body)throw new Error('media_missing')
     const entryName=`media/${t.kind}/${t.id}.${t.file_path.split('.').at(-1)?.replace(/[^a-z0-9]/gi,'')||'bin'}`
-    const entryDone=new Promise<void>((resolve,reject)=>{const onEntry=(entry:{name:string})=>{if(entry.name===entryName){archive.off('entry',onEntry);resolve()}};archive.on('entry',onEntry);archive.once('error',reject);abort.signal.addEventListener('abort',()=>reject(new Error('cancelled')),{once:true})})
-    const source=Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]);source.on('error',()=>archive.abort());archive.append(source,{name:entryName,store:true});await entryDone
+    const entryDone=new Promise<void>((resolve,reject)=>{
+     const cleanup=()=>{archive.off('entry',onEntry);archive.off('error',onError);abort.signal.removeEventListener('abort',onAbort)}
+     const onEntry=(entry:{name:string})=>{if(entry.name===entryName){cleanup();resolve()}}
+     const onError=()=>{cleanup();reject(new Error('archive_failed'))}
+     const onAbort=()=>{cleanup();reject(new Error('cancelled'))}
+     archive.on('entry',onEntry);archive.once('error',onError);abort.signal.addEventListener('abort',onAbort,{once:true})
+    })
+    const source=Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]);source.on('error',()=>output.destroy(new Error('media_read_failed')));archive.append(source,{name:entryName,store:true});await entryDone
    }
    await archive.finalize()
   }catch{output.destroy(new Error('package_failed'))}

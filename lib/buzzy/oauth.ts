@@ -15,10 +15,11 @@ export async function discover(){
  for(const field of ['authorization_endpoint','token_endpoint','registration_endpoint'])if(m[field]){const url=new URL(m[field]);if(url.protocol!=='https:'||!['api.buzzy.now','www.buzzy.now'].includes(url.hostname))throw new Error('unexpected_oauth_endpoint')}
  return m
 }
-export async function beginConnection(userId:string){
- const m=await discover(),redirect=appOrigin()+'/api/buzzy/callback';let clientId:string
- if(m.client_id_metadata_document_supported)clientId=appOrigin()+'/api/buzzy/client'
- else if(m.registration_endpoint){const r=await fetch(m.registration_endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_name:'Directors Bible',redirect_uris:[redirect],grant_types:['authorization_code','refresh_token'],response_types:['code'],token_endpoint_auth_method:'none'})});if(!r.ok)throw new Error('registration_failed');clientId=z.string().parse((await r.json()).client_id)}
+export async function beginConnection(userId:string,origin=appOrigin()){
+ const allowed=new Set([appOrigin(),...(process.env.VERCEL_BRANCH_URL?[`https://${process.env.VERCEL_BRANCH_URL}`]:[]),'http://localhost:3000']);if(!allowed.has(origin))throw new Error('unregistered_app_origin')
+ const m=await discover(),redirect=origin+'/api/buzzy/callback';let clientId:string
+ if(m.registration_endpoint){const r=await fetch(m.registration_endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_name:'Directors Bible',redirect_uris:[redirect],grant_types:['authorization_code','refresh_token'],response_types:['code'],token_endpoint_auth_method:'none'})});if(!r.ok)throw new Error('registration_failed');clientId=z.string().parse((await r.json()).client_id)}
+ else if(m.client_id_metadata_document_supported)clientId=appOrigin()+'/api/buzzy/client'
  else throw new Error('client_registration_unavailable')
  const state=randomBytes(32).toString('base64url'),verifier=randomBytes(32).toString('base64url'),hash=(s:string)=>createHash('sha256').update(s).digest('base64url')
  const {error}=await adminClient().from('buzzy_oauth_states').insert({state_hash:hash(state),user_id:userId,encrypted_verifier:seal(verifier,userId),client_id:clientId,redirect_uri:redirect,expires_at:new Date(Date.now()+600000).toISOString()});if(error)throw error

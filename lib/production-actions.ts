@@ -13,7 +13,7 @@ export async function quoteGeneration(input:z.input<typeof generationInput>){
  const p=generationInput.parse(input),{supabase,userId}=await requireUser(),projectId=await getProjectId(p.projectId)
  const {data:m,error}=await supabase.from('model_catalog').select('*').eq('id',p.model).single();if(error)throw error
  if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw new Error('model_catalog_stale')
- const model=modelSpec.parse(m.spec),credits=estimate(model,p)
+ const model=modelSpec.parse(m.spec);if(input.maxAttempts===undefined)p.maxAttempts=model.kind==='image'?3:1;const credits=estimate(model,p)
  if(p.shotId){const {error}=await supabase.from('shots').select('id').eq('id',p.shotId).eq('project_id',projectId).is('archived_at',null).single();if(error)throw error}
  if(p.blockId){const {error}=await supabase.from('video_blocks').select('id').eq('id',p.blockId).eq('project_id',projectId).single();if(error)throw error;if(model.kind!=='clip')throw new Error('block_requires_clip')}
  if(p.assetViewId){const {data:v,error}=await supabase.from('asset_views').select('asset_id').eq('id',p.assetViewId).is('deleted_at',null).single();if(error)throw error;const {error:le}=await supabase.from('project_assets').select('asset_id').eq('asset_id',v.asset_id).eq('project_id',projectId).single();if(le)throw le;if(model.kind!=='image')throw new Error('view_requires_image')}
@@ -31,7 +31,7 @@ export async function startGeneration(jobId:string,confirmedMaximumCredits:numbe
 }
 
 export async function quoteCharacterViews(input:{projectId:string;assetId:string;model:string;resolution:string;aspectRatio:string;references?:string[];maxAttempts?:number}){
- const p=z.object({projectId:z.uuid(),assetId:z.uuid(),model:z.string(),resolution:z.string(),aspectRatio:z.string(),references:z.array(z.string()).default([]),maxAttempts:z.number().int().min(1).max(3).default(1)}).strict().parse(input)
+ const p=z.object({projectId:z.uuid(),assetId:z.uuid(),model:z.string(),resolution:z.string(),aspectRatio:z.string(),references:z.array(z.string()).default([]),maxAttempts:z.number().int().min(1).max(3).default(3)}).strict().parse(input)
  const {supabase}=await requireUser(),{data:a,error}=await supabase.from('assets').select('*,asset_views(*)').eq('id',p.assetId).eq('kind','character').is('deleted_at',null).single();if(error)throw error
  const views=a.asset_views.filter(v=>['front','side','back','full body','face close-up'].includes(v.view)&&!v.deleted_at)
  if(views.length!==5||views.some(v=>!v.prompt.trim()))throw new Error('approve_stage_6_view_prompts_first')

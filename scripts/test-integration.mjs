@@ -1,3 +1,8 @@
+import {PDFDocument} from 'pdf-lib'
+import ExcelJS from 'exceljs'
+import {mkdtemp,writeFile,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
@@ -155,6 +160,13 @@ try {
   assert.equal(((await text.text()).match(/^Shot \d/gm)??[]).length,4)
   const csv=await context.request.get(`${base}/api/exports?format=csv`)
   assert.equal(csv.status(),200);assert.ok((await csv.text()).includes("'=HYPERLINK"))
+  const pdf=await context.request.get(`${base}/api/exports?format=pdf&shots=1,2,3,4`);assert.equal(pdf.status(),200);assert.ok((await PDFDocument.load(await pdf.body())).getPageCount()>0)
+  const xlsx=await context.request.get(`${base}/api/exports?format=xlsx`);assert.equal(xlsx.status(),200);const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(await xlsx.body());assert.equal(workbook.worksheets[0].rowCount,32)
+  check(await a.rpc('decide_try',{p_try:attempt.id,p_decision:'approved'}))
+  const zip=await context.request.get(`${base}/api/exports?format=zip`);assert.equal(zip.status(),200)
+  const exportDir=await mkdtemp(join(tmpdir(),'db-export-test-'));try{await writeFile(join(exportDir,'project.zip'),await zip.body());const checkZip=spawnSync('unzip',['-t',join(exportDir,'project.zip')],{encoding:'utf8'});assert.equal(checkZip.status,0,checkZip.stderr);assert.ok(checkZip.stdout.includes(`media/still/${attempt.id}.png`));assert.ok(checkZip.stdout.includes('rules.json'))}finally{await rm(exportDir,{recursive:true,force:true})}
+  for(const lang of ['de','en','es'])assert.equal((await context.request.get(`${base}/api/buzzy/connect?lang=${lang}`)).status(),200)
+  console.log('PASS PDF, XLSX, streamed ZIP with approved media and localized Buzzy connection page')
   assert.equal((await context.request.get(`${base}/api/exports?shots=1,999`)).status(),404)
   assert.equal((await context.request.get(`${base}/api/exports?shots=1-4`)).status(),400)
   console.log('PASS 31 shots/12 rules, repeatable import, shot and asset uploads, private URLs, six-table RLS, foreign keys, invalid uploads, CSRF, rule invalidation, text/CSV exports')
