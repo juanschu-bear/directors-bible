@@ -46,6 +46,7 @@ export type Database = {
           deleted_at: string | null
           id: string
           image: string | null
+          prompt: string
           user_id: string
           view: string
         }
@@ -55,6 +56,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           image?: string | null
+          prompt?: string
           user_id?: string
           view: string
         }
@@ -64,6 +66,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           image?: string | null
+          prompt?: string
           user_id?: string
           view?: string
         }
@@ -230,6 +233,7 @@ export type Database = {
       }
       projects: {
         Row: {
+          archived_at: string | null
           aspect_ratio: string
           created_at: string
           id: string
@@ -239,6 +243,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          archived_at?: string | null
           aspect_ratio?: string
           created_at?: string
           id?: string
@@ -248,6 +253,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          archived_at?: string | null
           aspect_ratio?: string
           created_at?: string
           id?: string
@@ -255,6 +261,42 @@ export type Database = {
           target_length?: number
           title?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      prompt_versions: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          placeholders: string[]
+          slug: string
+          stage: number | null
+          text: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          placeholders?: string[]
+          slug: string
+          stage?: number | null
+          text: string
+          user_id?: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          placeholders?: string[]
+          slug?: string
+          stage?: number | null
+          text?: string
+          user_id?: string
+          version?: number
         }
         Relationships: []
       }
@@ -272,6 +314,7 @@ export type Database = {
           project_id: string
           prompt_text: string
           severity: string
+          source_index: number | null
           source_run_id: string | null
           source_stage: number | null
           status: string
@@ -290,6 +333,7 @@ export type Database = {
           project_id: string
           prompt_text: string
           severity: string
+          source_index?: number | null
           source_run_id?: string | null
           source_stage?: number | null
           status?: string
@@ -308,12 +352,20 @@ export type Database = {
           project_id?: string
           prompt_text?: string
           severity?: string
+          source_index?: number | null
           source_run_id?: string | null
           source_stage?: number | null
           status?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "proposal_run_owner"
+            columns: ["source_run_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "stage_runs"
+            referencedColumns: ["id", "user_id"]
+          },
           {
             foreignKeyName: "rule_proposals_accepted_rule_id_fkey"
             columns: ["accepted_rule_id"]
@@ -379,6 +431,7 @@ export type Database = {
           actName: string
           actSub: string
           angle: string
+          archived_at: string | null
           attach: string
           clipStatus: string
           created_at: string
@@ -405,6 +458,7 @@ export type Database = {
           actName: string
           actSub: string
           angle: string
+          archived_at?: string | null
           attach: string
           clipStatus?: string
           created_at?: string
@@ -431,6 +485,7 @@ export type Database = {
           actName?: string
           actSub?: string
           angle?: string
+          archived_at?: string | null
           attach?: string
           clipStatus?: string
           created_at?: string
@@ -457,6 +512,75 @@ export type Database = {
             columns: ["project_id", "user_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      stage_runs: {
+        Row: {
+          approved_at: string | null
+          created_at: string
+          error: string | null
+          id: string
+          input: Json
+          model: string
+          output: Json | null
+          parent_run_ids: string[]
+          project_id: string
+          prompt_version_id: string
+          raw_text: string
+          stage: number
+          status: string
+          usage: Json | null
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          input: Json
+          model: string
+          output?: Json | null
+          parent_run_ids?: string[]
+          project_id: string
+          prompt_version_id: string
+          raw_text?: string
+          stage: number
+          status?: string
+          usage?: Json | null
+          user_id?: string
+        }
+        Update: {
+          approved_at?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          input?: Json
+          model?: string
+          output?: Json | null
+          parent_run_ids?: string[]
+          project_id?: string
+          prompt_version_id?: string
+          raw_text?: string
+          stage?: number
+          status?: string
+          usage?: Json | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stage_runs_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "stage_runs_prompt_version_id_user_id_fkey"
+            columns: ["prompt_version_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "prompt_versions"
             referencedColumns: ["id", "user_id"]
           },
         ]
@@ -618,6 +742,29 @@ export type Database = {
           },
         ]
       }
+      user_preferences: {
+        Row: {
+          active_project_id: string | null
+          user_id: string
+        }
+        Insert: {
+          active_project_id?: string | null
+          user_id: string
+        }
+        Update: {
+          active_project_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_preferences_active_project_id_user_id_fkey"
+            columns: ["active_project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       video_blocks: {
         Row: {
           created_at: string
@@ -692,6 +839,32 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      approve_stage: {
+        Args: { p_id: string }
+        Returns: {
+          approved_at: string | null
+          created_at: string
+          error: string | null
+          id: string
+          input: Json
+          model: string
+          output: Json | null
+          parent_run_ids: string[]
+          project_id: string
+          prompt_version_id: string
+          raw_text: string
+          stage: number
+          status: string
+          usage: Json | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "stage_runs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       complete_upload: {
         Args: { p_id: string; p_thumbnail?: string; p_user: string }
         Returns: {
@@ -714,6 +887,32 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "tries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      new_prompt_version: {
+        Args: {
+          p_name: string
+          p_placeholders: string[]
+          p_slug: string
+          p_stage: number
+          p_text: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          name: string
+          placeholders: string[]
+          slug: string
+          stage: number | null
+          text: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "prompt_versions"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -749,6 +948,32 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      reopen_stage: {
+        Args: { p_id: string }
+        Returns: {
+          approved_at: string | null
+          created_at: string
+          error: string | null
+          id: string
+          input: Json
+          model: string
+          output: Json | null
+          parent_run_ids: string[]
+          project_id: string
+          prompt_version_id: string
+          raw_text: string
+          stage: number
+          status: string
+          usage: Json | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "stage_runs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       rule_matches_shot: {
         Args: { scope: Json; shot: string }
         Returns: boolean
@@ -761,6 +986,7 @@ export type Database = {
           deleted_at: string | null
           id: string
           image: string | null
+          prompt: string
           user_id: string
           view: string
         }

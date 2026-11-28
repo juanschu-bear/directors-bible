@@ -59,3 +59,33 @@ Rule scopes now support `{all?: boolean, shots?: UUID[], locations?: assetUUID[]
 All localized fields are `{de,en,es}`. Twelve seed rule names/categories have been translated in place; English prompt/check wording remains untouched. No mockup translation document was present under `docs/`; de/es translations were supplied from the existing seed categories. Existing translations are preserved by `scripts/import-rule-translations.mjs`. Stages 4/5 will populate proposals; accepting them is a user action, never automatic.
 
 Migration `20261129030001_m2_rules_proposals.sql` applied. Build and unit tests pass. Live database tests verify narrow scope invalidation, old/new scope union, idempotent acceptance, and rejection of cross-user proposal access. Frontend: use `name_i18n[lang]` / `category_i18n[lang]` with legacy string fallback, and connect proposal actions. Reserved UI files remain untouched.
+
+## Section 4 — writing stages, prompt versions and projects
+
+Eleven verbatim course prompts imported for Juan (seven P1–P7 prompts plus short Director Master, Master v2, Character Sheet, Voice Cloning). Original source text is immutable per version; saving creates the next version. Square-bracket placeholders in writing templates must be non-empty; voice performance tags are intentionally not placeholders. Stage 6 adapts the retained 3-panel course template into five separate single-view prompts through an explicit additional instruction.
+
+The official Anthropic TypeScript SDK streams text; default writing model is `claude-sonnet-5-5`, verified against the live Models API. The supplied key is installed locally and as a protected Vercel variable. `ANTHROPIC_WRITING_MODEL` and `ANTHROPIC_SUPERVISOR_MODEL` are configured in all environments and `.env.example`. A live synthetic streaming call succeeded (43 input / 13 output tokens); project writing was tested using injected deterministic fixture responses, not live generated film content.
+
+| Function | File | Parameters | Return |
+| --- | --- | --- | --- |
+| `listProjects` | `lib/projects.ts` | `includeArchived=false` | ProjectRow[] |
+| `getProjectId` | same | `projectId?: UUID` | accessible active project ID; preferences then oldest active project fallback, no fixed title |
+| `createProject` | `lib/project-actions.ts` | `{title,target_length?,language?,aspect_ratio?}` | ProjectRow, selected as active |
+| `renameProject` | same | `projectId,title` | ProjectRow |
+| `archiveProject` | same | `projectId` | archived ProjectRow, no deletion |
+| `selectProject` | same | `projectId` | active project UUID |
+| `listPrompts` | `lib/stages.ts` | `stage?: 1..8` | PromptVersionRow[], slug then version descending |
+| `savePromptVersion` | `lib/stage-actions.ts` | `{slug,name,stage?,text,placeholders?}` | new immutable PromptVersionRow |
+| `listStageRuns` | `lib/stages.ts` | `projectId?` | StageRunRow[] newest first, including history/status/input/output/model/usage |
+| `runStage` | same, server-only | `{projectId?,stage,promptVersionId,values: Record<placeholder,string>}, onEvent, provider?` | draft StageRunRow; provider injection exists for tests |
+| `editStageRun` | `lib/stage-actions.ts` | `runId, output` | validated draft StageRunRow |
+| `approveStage` | same | `runId` | approved StageRunRow, commits downstream data atomically |
+| `reopenStage` | same | `runId` | draft StageRunRow, dependent later stages marked outdated |
+
+`POST /api/stages/run` accepts the run input above and streams SSE JSON events: `started {runId}`, `text {text}`, `complete {run}`, `error {code,runId?,placeholder?}`. Authentication/same-origin required. Empty placeholders are rejected before an Anthropic call. Missing upstream approval also blocks generation. Model output must validate against `lib/stage-contract.ts`; malformed/truncated output cannot become approved production data. Run metadata includes exact prompt version and approved parent run IDs.
+
+Approval is the gate: stages 4/5 create reusable assets plus pending rule proposals; stage 6 stores each view prompt; stage 8 upserts shots and real references, archives omitted shot numbers, preserves attempts/history and marks changed existing shots for recheck. Reopening never deletes data. The active-project preference is per user; existing seed/film data remains intact. Frontend should use project title from `listProjects`, not a hardcoded film title.
+
+Validation: 10 unit tests pass. `scripts/test-stages.mts` executes all eight stages against real Supabase with the injected AI provider, checking approval side effects (assets, five views, proposals, shots), idempotent approvals and downstream invalidation; it removes its isolated test account afterward. Production build passes. Writing streams currently run within the 300-second route budget; jobs/polling durability is delivered in section 6. Long or interrupted writing runs retain history and can be rerun; they do not silently approve partial output.
+
+Sources: [Anthropic TypeScript SDK](https://platform.claude.com/docs/en/api/typescript), [streaming](https://platform.claude.com/docs/en/build-with-claude/streaming), [model IDs](https://platform.claude.com/docs/en/models/overview).

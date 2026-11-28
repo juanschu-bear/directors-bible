@@ -8,7 +8,7 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams
     const format = params.get('format') ?? 'txt'
     if (!['txt','csv'].includes(format)) return Response.json({ error: 'invalid_format' }, { status: 400 })
-    let query = supabase.from('shots').select('*').eq('project_id', await getProjectId(params.get('projectId') ?? undefined)).order('no')
+    let query = supabase.from('shots').select('*').is('archived_at',null).eq('project_id', await getProjectId(params.get('projectId') ?? undefined)).order('no')
     const numbers = format === 'txt' ? parseShotNumbers(params.get('shots')) : null
     if (numbers) query = query.in('no', numbers)
     const { data, error } = await query
