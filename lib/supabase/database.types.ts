@@ -43,24 +43,30 @@ export type Database = {
         Row: {
           asset_id: string
           created_at: string
+          deleted_at: string | null
           id: string
           image: string | null
+          prompt: string
           user_id: string
           view: string
         }
         Insert: {
           asset_id: string
           created_at?: string
+          deleted_at?: string | null
           id?: string
           image?: string | null
+          prompt?: string
           user_id?: string
           view: string
         }
         Update: {
           asset_id?: string
           created_at?: string
+          deleted_at?: string | null
           id?: string
           image?: string | null
+          prompt?: string
           user_id?: string
           view?: string
         }
@@ -77,35 +83,50 @@ export type Database = {
       assets: {
         Row: {
           created_at: string
+          deleted_at: string | null
           description: string
+          description_i18n: Json
           id: string
           kind: string
           name: string
-          project_id: string
+          name_i18n: Json
+          project_id: string | null
           prompt: string
+          seed_key: string | null
           still_status: string
+          used_in_shots: number[]
           user_id: string
         }
         Insert: {
           created_at?: string
+          deleted_at?: string | null
           description?: string
+          description_i18n?: Json
           id?: string
           kind: string
           name: string
-          project_id: string
+          name_i18n?: Json
+          project_id?: string | null
           prompt?: string
+          seed_key?: string | null
           still_status?: string
+          used_in_shots?: number[]
           user_id?: string
         }
         Update: {
           created_at?: string
+          deleted_at?: string | null
           description?: string
+          description_i18n?: Json
           id?: string
           kind?: string
           name?: string
-          project_id?: string
+          name_i18n?: Json
+          project_id?: string | null
           prompt?: string
+          seed_key?: string | null
           still_status?: string
+          used_in_shots?: number[]
           user_id?: string
         }
         Relationships: [
@@ -122,10 +143,12 @@ export type Database = {
         Row: {
           applies_to: Json
           category: string
+          category_i18n: Json
           check_text: string
           created_at: string
           id: string
           name: string
+          name_i18n: Json
           project_id: string
           prompt_text: string
           seed_key: string | null
@@ -136,10 +159,12 @@ export type Database = {
         Insert: {
           applies_to?: Json
           category: string
+          category_i18n?: Json
           check_text: string
           created_at?: string
           id?: string
           name: string
+          name_i18n?: Json
           project_id: string
           prompt_text: string
           seed_key?: string | null
@@ -150,10 +175,12 @@ export type Database = {
         Update: {
           applies_to?: Json
           category?: string
+          category_i18n?: Json
           check_text?: string
           created_at?: string
           id?: string
           name?: string
+          name_i18n?: Json
           project_id?: string
           prompt_text?: string
           seed_key?: string | null
@@ -171,8 +198,42 @@ export type Database = {
           },
         ]
       }
+      project_assets: {
+        Row: {
+          asset_id: string
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          asset_id: string
+          project_id: string
+          user_id?: string
+        }
+        Update: {
+          asset_id?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_assets_asset_id_user_id_fkey"
+            columns: ["asset_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "project_assets_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       projects: {
         Row: {
+          archived_at: string | null
           aspect_ratio: string
           created_at: string
           id: string
@@ -182,6 +243,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          archived_at?: string | null
           aspect_ratio?: string
           created_at?: string
           id?: string
@@ -191,6 +253,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          archived_at?: string | null
           aspect_ratio?: string
           created_at?: string
           id?: string
@@ -201,6 +264,166 @@ export type Database = {
         }
         Relationships: []
       }
+      prompt_versions: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          placeholders: string[]
+          slug: string
+          stage: number | null
+          text: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          placeholders?: string[]
+          slug: string
+          stage?: number | null
+          text: string
+          user_id?: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          placeholders?: string[]
+          slug?: string
+          stage?: number | null
+          text?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      rule_proposals: {
+        Row: {
+          accepted_rule_id: string | null
+          applies_to: Json
+          category: string
+          category_i18n: Json
+          check_text: string
+          created_at: string
+          id: string
+          name: string
+          name_i18n: Json
+          project_id: string
+          prompt_text: string
+          severity: string
+          source_index: number | null
+          source_run_id: string | null
+          source_stage: number | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          accepted_rule_id?: string | null
+          applies_to?: Json
+          category: string
+          category_i18n?: Json
+          check_text: string
+          created_at?: string
+          id?: string
+          name: string
+          name_i18n?: Json
+          project_id: string
+          prompt_text: string
+          severity: string
+          source_index?: number | null
+          source_run_id?: string | null
+          source_stage?: number | null
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          accepted_rule_id?: string | null
+          applies_to?: Json
+          category?: string
+          category_i18n?: Json
+          check_text?: string
+          created_at?: string
+          id?: string
+          name?: string
+          name_i18n?: Json
+          project_id?: string
+          prompt_text?: string
+          severity?: string
+          source_index?: number | null
+          source_run_id?: string | null
+          source_stage?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "proposal_run_owner"
+            columns: ["source_run_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "stage_runs"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "rule_proposals_accepted_rule_id_fkey"
+            columns: ["accepted_rule_id"]
+            isOneToOne: false
+            referencedRelation: "bible_rules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rule_proposals_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      shot_references: {
+        Row: {
+          asset_view_id: string | null
+          id: string
+          original_label: string
+          position: number
+          shot_id: string
+          user_id: string
+        }
+        Insert: {
+          asset_view_id?: string | null
+          id?: string
+          original_label: string
+          position: number
+          shot_id: string
+          user_id?: string
+        }
+        Update: {
+          asset_view_id?: string | null
+          id?: string
+          original_label?: string
+          position?: number
+          shot_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shot_references_asset_view_id_user_id_fkey"
+            columns: ["asset_view_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "asset_views"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "shot_references_shot_id_user_id_fkey"
+            columns: ["shot_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "shots"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       shots: {
         Row: {
           act: number
@@ -208,7 +431,9 @@ export type Database = {
           actName: string
           actSub: string
           angle: string
+          archived_at: string | null
           attach: string
+          clip_review_state: string | null
           clipStatus: string
           created_at: string
           desc: string
@@ -234,7 +459,9 @@ export type Database = {
           actName: string
           actSub: string
           angle: string
+          archived_at?: string | null
           attach: string
+          clip_review_state?: string | null
           clipStatus?: string
           created_at?: string
           desc: string
@@ -260,7 +487,9 @@ export type Database = {
           actName?: string
           actSub?: string
           angle?: string
+          archived_at?: string | null
           attach?: string
+          clip_review_state?: string | null
           clipStatus?: string
           created_at?: string
           desc?: string
@@ -290,11 +519,129 @@ export type Database = {
           },
         ]
       }
+      stage_runs: {
+        Row: {
+          approved_at: string | null
+          created_at: string
+          error: string | null
+          id: string
+          input: Json
+          model: string
+          output: Json | null
+          parent_run_ids: string[]
+          project_id: string
+          prompt_version_id: string
+          raw_text: string
+          stage: number
+          status: string
+          usage: Json | null
+          user_id: string
+        }
+        Insert: {
+          approved_at?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          input: Json
+          model: string
+          output?: Json | null
+          parent_run_ids?: string[]
+          project_id: string
+          prompt_version_id: string
+          raw_text?: string
+          stage: number
+          status?: string
+          usage?: Json | null
+          user_id?: string
+        }
+        Update: {
+          approved_at?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          input?: Json
+          model?: string
+          output?: Json | null
+          parent_run_ids?: string[]
+          project_id?: string
+          prompt_version_id?: string
+          raw_text?: string
+          stage?: number
+          status?: string
+          usage?: Json | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stage_runs_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "stage_runs_prompt_version_id_user_id_fkey"
+            columns: ["prompt_version_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "prompt_versions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      supervisor_runs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          details: Json | null
+          error: string | null
+          id: string
+          result: Json | null
+          status: string
+          try_id: string
+          user_id: string
+          workflow_id: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          details?: Json | null
+          error?: string | null
+          id?: string
+          result?: Json | null
+          status?: string
+          try_id: string
+          user_id: string
+          workflow_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          details?: Json | null
+          error?: string | null
+          id?: string
+          result?: Json | null
+          status?: string
+          try_id?: string
+          user_id?: string
+          workflow_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supervisor_runs_try_id_fkey"
+            columns: ["try_id"]
+            isOneToOne: false
+            referencedRelation: "tries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tries: {
         Row: {
           asset_id: string | null
           asset_view_id: string | null
           block_id: string | null
+          check_details: Json | null
+          check_status: string
           created_at: string
           credits_used: number
           decision: string | null
@@ -312,6 +659,8 @@ export type Database = {
           asset_id?: string | null
           asset_view_id?: string | null
           block_id?: string | null
+          check_details?: Json | null
+          check_status?: string
           created_at?: string
           credits_used?: number
           decision?: string | null
@@ -329,6 +678,8 @@ export type Database = {
           asset_id?: string | null
           asset_view_id?: string | null
           block_id?: string | null
+          check_details?: Json | null
+          check_status?: string
           created_at?: string
           credits_used?: number
           decision?: string | null
@@ -447,6 +798,29 @@ export type Database = {
           },
         ]
       }
+      user_preferences: {
+        Row: {
+          active_project_id: string | null
+          user_id: string
+        }
+        Insert: {
+          active_project_id?: string | null
+          user_id: string
+        }
+        Update: {
+          active_project_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_preferences_active_project_id_user_id_fkey"
+            columns: ["active_project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       video_blocks: {
         Row: {
           created_at: string
@@ -496,12 +870,65 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_rule_proposal: {
+        Args: { p_id: string }
+        Returns: {
+          applies_to: Json
+          category: string
+          category_i18n: Json
+          check_text: string
+          created_at: string
+          id: string
+          name: string
+          name_i18n: Json
+          project_id: string
+          prompt_text: string
+          seed_key: string | null
+          severity: string
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bible_rules"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      approve_stage: {
+        Args: { p_id: string }
+        Returns: {
+          approved_at: string | null
+          created_at: string
+          error: string | null
+          id: string
+          input: Json
+          model: string
+          output: Json | null
+          parent_run_ids: string[]
+          project_id: string
+          prompt_version_id: string
+          raw_text: string
+          stage: number
+          status: string
+          usage: Json | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "stage_runs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       complete_upload: {
         Args: { p_id: string; p_thumbnail?: string; p_user: string }
         Returns: {
           asset_id: string | null
           asset_view_id: string | null
           block_id: string | null
+          check_details: Json | null
+          check_status: string
           created_at: string
           credits_used: number
           decision: string | null
@@ -522,6 +949,36 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      finish_supervisor: {
+        Args: { p_details: Json; p_result: Json; p_run: string }
+        Returns: undefined
+      }
+      new_prompt_version: {
+        Args: {
+          p_name: string
+          p_placeholders: string[]
+          p_slug: string
+          p_stage: number
+          p_text: string
+        }
+        Returns: {
+          created_at: string
+          id: string
+          name: string
+          placeholders: string[]
+          slug: string
+          stage: number | null
+          text: string
+          user_id: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "prompt_versions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       record_manual_image: {
         Args: {
           p_asset_view_id?: string
@@ -533,6 +990,8 @@ export type Database = {
           asset_id: string | null
           asset_view_id: string | null
           block_id: string | null
+          check_details: Json | null
+          check_status: string
           created_at: string
           credits_used: number
           decision: string | null
@@ -549,6 +1008,55 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "tries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      reopen_stage: {
+        Args: { p_id: string }
+        Returns: {
+          approved_at: string | null
+          created_at: string
+          error: string | null
+          id: string
+          input: Json
+          model: string
+          output: Json | null
+          parent_run_ids: string[]
+          project_id: string
+          prompt_version_id: string
+          raw_text: string
+          stage: number
+          status: string
+          usage: Json | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "stage_runs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      rule_matches_shot: {
+        Args: { scope: Json; shot: string }
+        Returns: boolean
+      }
+      set_view_from_try: {
+        Args: { p_try: string; p_view: string }
+        Returns: {
+          asset_id: string
+          created_at: string
+          deleted_at: string | null
+          id: string
+          image: string | null
+          prompt: string
+          user_id: string
+          view: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "asset_views"
           isOneToOne: true
           isSetofReturn: false
         }

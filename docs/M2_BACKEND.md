@@ -19,3 +19,92 @@ Environment: `SUPABASE_SERVICE_ROLE_KEY` is now required **server-only** and has
 Official references: [signed uploads](https://supabase.com/docs/reference/javascript/storage-from-createsigneduploadurl), [resumable/presigned uploads](https://supabase.com/docs/guides/storage/uploads/resumable-uploads), [Sharp resizing](https://sharp.pixelplumbing.com/api-resize/).
 
 Validation for section 1: production build passed; 7 unit tests passed; live Supabase/Chromium integration passed including a 6.7 MB signed TUS upload, thumbnail dimensions, repeat completion returning the same try, oversize rejection, closed signup and tenant isolation. The maximum 500 MiB transfer has not been bandwidth-tested. No generation credits were spent.
+
+## Section 2 — reusable world and character library
+
+Imported into Juan's project: 19 world assets, 8 characters, 18 private preview images with stored thumbnails, and 72 ordered references covering all 31 shots. Six additional placeholder assets preserve unknown legacy labels (`Pic_2`, `Pic_3_new`, `pic_8_new`, `Pic_5`, `pic_6_new`, `Pic_7`): no source file establishes their picture mapping, so they deliberately have no image. Original `shots.attach` text is retained for existing UI/exports. `Man (3-panel sheet)` is a separate missing view of Juan, not a duplicate character. Import script: `node --env-file=.env.local --env-file=.env.juan-login scripts/import-world.mjs`; repeat runs preserve user edits/images. Every character gets the five standard view rows through a database trigger, including characters created via existing `createAsset`.
+
+| Function | File | Parameters | Return |
+| --- | --- | --- | --- |
+| `listAssets` | `lib/assets.ts` | `projectId?: UUID` | assets linked through `project_assets`, with `views[].signedUrl` |
+| `listLibraryAssets` | `lib/assets.ts` | `kind?: 'location'\|'character'\|'prop'` | all current-user non-archived assets with views |
+| `listShotReferences` | `lib/assets.ts` | `shotId: UUID` | ordered references with `original_label`, nested view/asset and `signedUrl` |
+| `createLibraryAsset` | `lib/asset-actions.ts` | `{kind,name,name_i18n?:{de,en,es},description?,prompt?}` | created project-independent AssetRow |
+| `updateAsset` | same | `assetId, {name?,description?,prompt?,name_i18n?,description_i18n?,used_in_shots?}` | updated AssetRow |
+| `deleteAsset` | same | `assetId` | `{id}`; archives asset, preserves tries/history |
+| `deleteView` | same | `viewId` | `{id}`; clears/archives view, preserves tries/history |
+| `setViewImage` | same | `viewId, tryId` | AssetViewRow; accepts own still try, reactivates view, sets asset to review |
+| `linkAsset` | same | `projectId, assetId` | ProjectAssetRow (idempotent) |
+| `unlinkAsset` | same | `projectId, assetId` | void; asset remains in user library |
+| `setShotReference` | same | `{shotId,viewId,position,originalLabel}` | ShotReferenceRow; upserts ordered slot |
+
+Read functions are server-only; mutations are Server Actions with validation and RLS. Existing `createAssetView` reuses a standard view instead of failing on duplicates. Missing labels can be resolved with `setShotReference`. Deletion is archival so production history is not destroyed. `name_i18n`/`description_i18n` carry the supplied de/en/es names and descriptions. New migration: `20261129020001_m2_world_library.sql`.
+
+Validation: confirmed eight characters each with all five standard view rows, 18 imported view images, 72 reference rows across all 31 shots. Integration additionally exercises cross-project linking and cross-user rejection, standard-view initialization, assigning a shot try to a view and RLS on the new tables. Supabase SSR creation now explicitly awaits request-time connection to avoid Next.js 16's asynchronous auth initialization entering prerendering.
+
+## Section 3 — rules, localization and proposals
+
+Rule scopes now support `{all?: boolean, shots?: UUID[], locations?: assetUUID[], characters?: assetUUID[]}`. Referenced asset views determine location/character applicability. A rule mutation invalidates only matching shots; changing its scope invalidates the union of old and new scope, so stills approved under removed constraints are also reviewed. Inactive/draft rules do not invalidate unrelated shots. Parent deletion remains safe.
+
+| Function | File | Parameters | Return |
+| --- | --- | --- | --- |
+| `createRule` | `lib/rule-actions.ts` | `{projectId?,name,category,severity,prompt_text,check_text,applies_to,name_i18n?,category_i18n?,status?}` | BibleRuleRow (approved by default) |
+| `updateRule` | `lib/actions.ts` | `id, patch` | BibleRuleRow; now also accepts i18n fields and explicit shot scopes |
+| `deleteRule` | `lib/rule-actions.ts` | `ruleId` | `{id}`, invalidates previously matching stills |
+| `listProposals` | `lib/rules.ts` | `projectId?, status='pending'` | RuleProposalRow[] newest first |
+| `acceptProposal` | `lib/rule-actions.ts` | `proposalId` | approved BibleRuleRow; atomic and idempotent |
+| `editProposal` | same | `proposalId, partialRuleFields` | updated pending RuleProposalRow |
+| `rejectProposal` | same | `proposalId` | rejected RuleProposalRow |
+
+All localized fields are `{de,en,es}`. Twelve seed rule names/categories have been translated in place; English prompt/check wording remains untouched. No mockup translation document was present under `docs/`; de/es translations were supplied from the existing seed categories. Existing translations are preserved by `scripts/import-rule-translations.mjs`. Stages 4/5 will populate proposals; accepting them is a user action, never automatic.
+
+Migration `20261129030001_m2_rules_proposals.sql` applied. Build and unit tests pass. Live database tests verify narrow scope invalidation, old/new scope union, idempotent acceptance, and rejection of cross-user proposal access. Frontend: use `name_i18n[lang]` / `category_i18n[lang]` with legacy string fallback, and connect proposal actions. Reserved UI files remain untouched.
+
+## Section 4 — writing stages, prompt versions and projects
+
+Eleven verbatim course prompts imported for Juan (seven P1–P7 prompts plus short Director Master, Master v2, Character Sheet, Voice Cloning). Original source text is immutable per version; saving creates the next version. Square-bracket placeholders in writing templates must be non-empty; voice performance tags are intentionally not placeholders. Stage 6 adapts the retained 3-panel course template into five separate single-view prompts through an explicit additional instruction.
+
+The official Anthropic TypeScript SDK streams text; default writing model is `claude-sonnet-5-5`, verified against the live Models API. The supplied key is installed locally and as a protected Vercel variable. `ANTHROPIC_WRITING_MODEL` and `ANTHROPIC_SUPERVISOR_MODEL` are configured in all environments and `.env.example`. A live synthetic streaming call succeeded (43 input / 13 output tokens); project writing was tested using injected deterministic fixture responses, not live generated film content.
+
+| Function | File | Parameters | Return |
+| --- | --- | --- | --- |
+| `listProjects` | `lib/projects.ts` | `includeArchived=false` | ProjectRow[] |
+| `getProjectId` | same | `projectId?: UUID` | accessible active project ID; preferences then oldest active project fallback, no fixed title |
+| `createProject` | `lib/project-actions.ts` | `{title,target_length?,language?,aspect_ratio?}` | ProjectRow, selected as active |
+| `renameProject` | same | `projectId,title` | ProjectRow |
+| `archiveProject` | same | `projectId` | archived ProjectRow, no deletion |
+| `selectProject` | same | `projectId` | active project UUID |
+| `listPrompts` | `lib/stages.ts` | `stage?: 1..8` | PromptVersionRow[], slug then version descending |
+| `savePromptVersion` | `lib/stage-actions.ts` | `{slug,name,stage?,text,placeholders?}` | new immutable PromptVersionRow |
+| `listStageRuns` | `lib/stages.ts` | `projectId?` | StageRunRow[] newest first, including history/status/input/output/model/usage |
+| `runStage` | same, server-only | `{projectId?,stage,promptVersionId,values: Record<placeholder,string>}, onEvent, provider?` | draft StageRunRow; provider injection exists for tests |
+| `editStageRun` | `lib/stage-actions.ts` | `runId, output` | validated draft StageRunRow |
+| `approveStage` | same | `runId` | approved StageRunRow, commits downstream data atomically |
+| `reopenStage` | same | `runId` | draft StageRunRow, dependent later stages marked outdated |
+
+`POST /api/stages/run` accepts the run input above and streams SSE JSON events: `started {runId}`, `text {text}`, `complete {run}`, `error {code,runId?,placeholder?}`. Authentication/same-origin required. Empty placeholders are rejected before an Anthropic call. Missing upstream approval also blocks generation. Model output must validate against `lib/stage-contract.ts`; malformed/truncated output cannot become approved production data. Run metadata includes exact prompt version and approved parent run IDs.
+
+Approval is the gate: stages 4/5 create reusable assets plus pending rule proposals; stage 6 stores each view prompt; stage 8 upserts shots and real references, archives omitted shot numbers, preserves attempts/history and marks changed existing shots for recheck. Reopening never deletes data. The active-project preference is per user; existing seed/film data remains intact. Frontend should use project title from `listProjects`, not a hardcoded film title.
+
+Validation: 10 unit tests pass. `scripts/test-stages.mts` executes all eight stages against real Supabase with the injected AI provider, checking approval side effects (assets, five views, proposals, shots), idempotent approvals and downstream invalidation; it removes its isolated test account afterward. Production build passes. Writing streams currently run within the 300-second route budget; jobs/polling durability is delivered in section 6. Long or interrupted writing runs retain history and can be rerun; they do not silently approve partial output.
+
+Sources: [Anthropic TypeScript SDK](https://platform.claude.com/docs/en/api/typescript), [streaming](https://platform.claude.com/docs/en/build-with-claude/streaming), [model IDs](https://platform.claude.com/docs/en/models/overview).
+
+## Part 5 — Supervisor (delivered)
+
+Uploads enqueue a durable Vercel Workflow; check history survives browser navigation. Claude receives the candidate and named reference images, applicable approved rules and shot framing. Missing/unclear blockers fail; likeness is advisory. Results follow spec section 6 exactly in `tries.supervisor_result`; per-frame results, model usage and cut times are in `check_details`. `pass` waits in `pruefung`, never auto-approves. Failed checks remain rerunnable. Existing uploads are not silently billed/rechecked in bulk.
+
+Clips use ffmpeg for start/middle/end, every planned boundary and detected scene changes (threshold .3, tolerance .3 seconds). Frames are individually checked. Processing uses local ffmpeg during development and isolated Vercel Sandbox in deployment, with only a short-lived object URL. This avoids loading 500 MB into Vercel function memory or its temporary disk. Durable workflow steps are not automatically retried for paid Claude checks. A failed dispatch retains the uploaded try and records `dispatch_failed`.
+
+| Function / endpoint | Parameters | Return |
+|---|---|---|
+| `rerunCheck`, `lib/supervisor-actions.ts` | `tryId: UUID` | queued/existing active SupervisorRun |
+| `readCheckResults`, `lib/supervisor.ts` (server) | `tryId: UUID` | newest-first SupervisorRun[] with status/result/details/error |
+| `POST /api/supervisor` | `{tryId}` | 202 + run |
+| `GET /api/supervisor?tryId=…` | try UUID | run history |
+
+Frontend: poll history while pending/running; display failed checks and allow rerun. Still failures set `stillStatus=korrigieren`. To preserve the existing clip enum, clip failures use **`clip_review_state=korrigieren`** while `clipStatus=pruefung`; render that new field. Asset failures set `still_status=korrigieren`. User approval is always separate. For bound external images, create a shot try before checking composition; reference images alone do not represent a shot candidate.
+
+Validation: 12 unit tests pass; TypeScript and production build pass. Real clip compute and full workflow dispatch are still being verified during remaining production work. Vercel Sandbox access/quota and a compatible ffmpeg install are required. Development: `FFMPEG_PATH` optionally overrides `ffmpeg` in PATH. A clip with over 80 distinct sample points is explicitly rejected instead of silently skipping cuts.
+
+Sources: [Anthropic vision](https://platform.claude.com/docs/en/build-with-claude/vision), [Vercel Workflow Next.js integration](https://workflow-sdk.dev/docs/getting-started/next), [Vercel Sandbox SDK](https://vercel.com/docs/sandbox/sdk/javascript), [ffmpeg filters](https://ffmpeg.org/ffmpeg-filters.html).

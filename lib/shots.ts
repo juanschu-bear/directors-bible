@@ -38,7 +38,7 @@ export type ShotSummary = ShotRecord & { latestTry: TryRecord | null; thumbnailU
 export async function listShots(projectId?: string): Promise<ShotSummary[]> {
   const { supabase } = await requireUser()
   const id = await getProjectId(projectId)
-  const { data, error } = await supabase.from('shots').select('*, tries(*), stills:tries(*)').eq('project_id', id).eq('stills.kind', 'still').order('no')
+  const { data, error } = await supabase.from('shots').select('*, tries(*), stills:tries(*)').eq('project_id', id).is('archived_at',null).eq('stills.kind', 'still').order('no')
     .order('created_at', { referencedTable: 'tries', ascending: false })
     .order('id', { referencedTable: 'tries', ascending: false }).limit(1, { referencedTable: 'tries' })
     .order('created_at', { referencedTable: 'stills', ascending: false })
@@ -54,7 +54,7 @@ export async function getShot(no: number, projectId?: string): Promise<(ShotReco
   z.number().int().positive().parse(no)
   const { supabase } = await requireUser()
   const id = await getProjectId(projectId)
-  const { data, error } = await supabase.from('shots').select('*, tries(*)').eq('project_id', id).eq('no', no)
+  const { data, error } = await supabase.from('shots').select('*, tries(*)').eq('project_id', id).is('archived_at',null).eq('no', no)
     .order('created_at', { referencedTable: 'tries', ascending: false }).order('id', { referencedTable: 'tries', ascending: false }).maybeSingle()
   if (error) throw error
   if (!data) return null

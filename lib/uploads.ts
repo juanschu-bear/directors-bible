@@ -1,3 +1,4 @@
+import {enqueueCheck} from './supervisor'
 import 'server-only'
 import { requireUser } from './auth'
 import { MEDIA_BUCKET, signedMediaUrl } from './media'
@@ -25,6 +26,7 @@ export async function uploadManualImage(file: File, target: { shotId?: string; a
     if (cleanupError) console.error('Upload rollback failed', { path, code: cleanupError.name })
     throw error
   }
+  await enqueueCheck(data.id,userId).catch(()=>console.error("supervisor_dispatch_failed"))
   // A signing failure must not turn a committed upload into an apparent failed write.
   const signedUrl = await signedMediaUrl(path).catch(() => null)
   return { ...data, signedUrl }
