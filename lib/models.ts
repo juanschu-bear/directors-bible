@@ -13,3 +13,7 @@ export const videoModels = [
   { id: 'wan3.0-video', name: 'wan3.0-video', min: 2, range: '2–30 s', maxRes: '1080p' },
   { id: 'veo-3.1', name: 'Veo 3.1', min: 4, range: '4 / 6 / 8 s', maxRes: '4k' },
 ] as const
+
+// Server read API for the live catalog. Constants above are deprecated compatibility
+// exports until Claude replaces synchronous selectors in the reserved frontend files.
+export { listModels } from './production'

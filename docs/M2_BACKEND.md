@@ -108,3 +108,30 @@ Frontend: poll history while pending/running; display failed checks and allow re
 Validation: 12 unit tests pass; TypeScript and production build pass. Real clip compute and full workflow dispatch are still being verified during remaining production work. Vercel Sandbox access/quota and a compatible ffmpeg install are required. Development: `FFMPEG_PATH` optionally overrides `ffmpeg` in PATH. A clip with over 80 distinct sample points is explicitly rejected instead of silently skipping cuts.
 
 Sources: [Anthropic vision](https://platform.claude.com/docs/en/build-with-claude/vision), [Vercel Workflow Next.js integration](https://workflow-sdk.dev/docs/getting-started/next), [Vercel Sandbox SDK](https://vercel.com/docs/sandbox/sdk/javascript), [ffmpeg filters](https://ffmpeg.org/ffmpeg-filters.html).
+
+## Part 6 — Buzzy connection and durable production
+
+OAuth uses Buzzy's published protected-resource and authorization-server metadata, S256 PKCE, one-use ten-minute state bound to the signed-in user, resource indicators and issuer validation. Client-ID metadata documents are supported by the live server; dynamic registration is the fallback. Tokens use AES-256-GCM with the user ID as authenticated data, server-only storage and a refresh lock. Refresh failure requires reconnect. Disconnect removes local credentials and pending authorization states (Buzzy does not advertise a revocation endpoint).
+
+Durable jobs use **Vercel Workflow** (`sleep` between polls, persisted steps), and **Vercel Sandbox** for large-media transfer and ffmpeg. This keeps polling beyond function lifetimes and avoids Vercel request/disk limits. Submission is claimed in SQL before the external request; ambiguous submission is never automatically repeated. Images may have up to three budgeted attempts; clips exactly one. Every image retry requires another atomic monthly credit reservation. Default monthly limit is **0**, until Juan sets a limit. Credits are recorded per attempt and try; uncertain/failed external tasks retain their reservation pending reconciliation, rather than pretending the provider refunded them.
+
+| Function (server action unless noted) | Parameters | Return |
+|---|---|---|
+| `syncModelCatalog`, `lib/production-actions.ts` | none | synced ModelRow[] |
+| `listModels`, `lib/models.ts` / `lib/production.ts` (server read) | `kind?: 'image'\|'clip'` | catalog rows with spec/prices/raw/synced_at |
+| `quoteGeneration`, `lib/production-actions.ts` | `{projectId, shotId? OR assetViewId? OR blockId?, model, prompt, resolution, aspectRatio, duration?, references?: StoragePath[], maxAttempts?:1..3}` | quoted Job + `maximumCredits`; expires after ten minutes |
+| `startGeneration`, same | `jobId, confirmedMaximumCredits` | queued Job + workflow_id; only after showing the quote and explicit user action |
+| `quoteCharacterViews`, same | `{projectId,assetId,model,resolution,aspectRatio,references?,maxAttempts?}` | five quotes + summed maximumCredits; uses approved stage-6 prompts; confirm/start each quote |
+| `setMonthlyCreditLimit`, same | `projectId, limit:number` | updated Project |
+| `listJobs`, `lib/production.ts` (server read) | `projectId?` | newest jobs with tries |
+| `creditLedger`, same | `projectId?` | `{entries,limit,used}`; UTC month, spent + reserved |
+
+HTTP: `POST /api/buzzy/connect` → `{url}` (navigate user there); callback → `{status:'connected'}`; `GET /api/buzzy/status` → status/expires_at only; `POST /api/buzzy/disconnect`. No browser-readable tokens. `GET /api/production?view=models|credits|jobs&projectId=…`; `POST /api/production` actions `quote`, `start`, `character`, `syncModels`, `limit`, with the function fields above.
+
+**Frontend handoff:** replace synchronous `imageModels`/`videoModels` with `await listModels()`. Legacy constants remain solely so the reserved existing frontend compiles; no production quote uses them. Display the maximum cost including requested image retries before start, and explain reconnect/needs_juan states.
+
+**External verification limits:** Buzzy metadata was live-verified, but Juan has not connected this app yet. Tool output schemas and CDN hosts must be checked after connection. The adapter deliberately rejects unknown response shapes and unverified prices rather than inventing costs. Its normalized model shape is defined by `modelSpec` in `lib/buzzy/contracts.ts`; the actual `list_model` output may require a mapping before generation can run. Buzzy's written third-party permission is still pending; metadata itself contains no third-party restriction. Variant A uses Anthropic's MCP connector, defaults all tools off and enables only the requested tool from the five-tool allowlist. The connector API does **not** expose an enforceable one-call limit: the prompt requests exactly one and the response is audited; multiple tool calls become `needs_juan`, but that audit cannot undo external spend. This constraint must be resolved before treating unattended generation as cost-guaranteed.
+
+Environment: `BUZZY_TOKEN_ENCRYPTION_KEY` (32-byte base64, sensitive), `BUZZY_MEDIA_HOSTS` (verified CDN suffix allowlist), optional `APP_URL` (stable HTTPS origin; otherwise deployment origin), plus Anthropic/Supabase settings. Encryption key is configured in local and all Vercel environments, never committed. Prices older than 24 hours cannot quote. Unknown provider task schemas likewise fail closed. OAuth, live generation, refresh rotation and real credit accuracy remain unverified until Buzzy login.
+
+Sources: [Buzzy resource metadata](https://mcp.buzzy.now/.well-known/oauth-protected-resource/mcp), [Buzzy OAuth metadata](https://api.buzzy.now/.well-known/oauth-authorization-server), [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization), [Anthropic MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector).
