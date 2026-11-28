@@ -29,7 +29,8 @@ export async function requestReset(lang: string, form: FormData) {
     const h = await headers()
     const origin = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`
     const supabase = await createClient()
-    await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/${l}/account` })
+    // The mail link returns to the confirm route, which creates the session and then opens the account page.
+    await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/api/auth/confirm?next=/${l}/account` })
   }
   // Same answer whether or not the account exists.
   redirect(`/${l}/reset?state=sent`)
