@@ -25,7 +25,7 @@ export async function proxy(request: NextRequest) {
     if (!locale) {
       redirectUrl = request.nextUrl.clone()
       redirectUrl.pathname = `/${getLocale(request)}${pathname}`
-    } else if (!claims && pathname !== `/${locale}/login`) {
+    } else if (!claims && pathname !== `/${locale}/login` && pathname !== `/${locale}/reset`) {
       redirectUrl = new URL(`/${locale}/login`, request.url)
     }
   }

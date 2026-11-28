@@ -10,7 +10,10 @@
     "board": "Board",
     "bible": "Story Bible",
     "world": "Welt",
-    "video": "Video"
+    "video": "Video",
+    "guide": "Anleitung",
+    "export": "Export",
+    "write": "Schreiben"
   },
   "board": {
     "shots": "Shots",
@@ -68,10 +71,23 @@
     "sideTitle": "Vorschläge für neue Regeln",
     "sideEmpty": "Noch keine Vorschläge. Sie entstehen, sobald die Stufen Orte und Figuren in der Plattform laufen. Du entscheidest dann, was in die Bible kommt.",
     "recheck": "Wenn du eine Regel änderst, werden alle betroffenen Stills als \"Neu prüfen\" markiert.",
-    "editSoon": "Regeln ändern und neue anlegen kommt als Nächstes in die Oberfläche.",
+    "editSoon": "Eine neue Regel gilt zuerst für alle Shots.",
     "statusApproved": "Freigegeben",
     "statusDraft": "Entwurf",
-    "statusInactive": "Inaktiv"
+    "statusInactive": "Inaktiv",
+    "edit": "Regel bearbeiten",
+    "save": "Speichern",
+    "fName": "Name",
+    "fCategory": "Kategorie",
+    "fSeverity": "Gewicht",
+    "fStatus": "Status",
+    "newRule": "Neue Regel",
+    "create": "Regel anlegen",
+    "delete": "Regel löschen",
+    "proposals": "{n} Vorschläge warten auf dich",
+    "accept": "Übernehmen",
+    "reject": "Verwerfen",
+    "fromStage": "Aus Stufe {n}"
   },
   "shot": {
     "act": "Akt {n}",
@@ -120,11 +136,11 @@
     "nextTitle": "Nächster Schritt",
     "nextText": "Kopiere den Prompt, erzeuge das Bild in Buzzy mit den angehängten Bildern in dieser Reihenfolge. Das Ablegen hier folgt mit dem Bildspeicher.",
     "dropTitle": "Bilder hierher ziehen",
-    "dropSub": "oder auswählen oder aus der Zwischenablage einfügen. PNG, JPEG oder WebP, bis 4 MB.",
+    "dropSub": "oder auswählen oder aus der Zwischenablage einfügen. PNG, JPEG oder WebP, bis 30 MB.",
     "choose": "Bilder auswählen",
     "uploading": "Wird hochgeladen …",
     "uploadError": "Das Bild konnte nicht gespeichert werden: {x}",
-    "tooBig": "Die Datei ist größer als 4 MB.",
+    "tooBig": "Die Datei ist größer als 30 MB.",
     "try": "Versuch {n}",
     "noTriesYet": "Noch kein Versuch. Leg dein erstes Bild ab.",
     "approve": "Still freigeben",
@@ -134,11 +150,28 @@
     "notes": "Notizen",
     "saveNotes": "Notizen speichern",
     "srcManual": "Von Hand abgelegt",
-    "checkSoon": "Die automatische Prüfung gegen die Story Bible ist noch nicht gebaut.",
+    "checkSoon": "Jedes neue Bild wird automatisch geprüft. Die Freigabe bleibt bei dir.",
     "nextUpload": "Kopiere den Prompt, erzeuge das Bild in Buzzy und leg es unter Stills und Versuche ab.",
     "nextDecide": "Sieh dir den neuesten Versuch an und gib das Still frei oder setz es auf Korrigieren.",
     "nextClip": "Das Still ist freigegeben. Der Clip entsteht auf der Seite Video.",
-    "tryCount": "Versuche: {n}"
+    "tryCount": "Versuche: {n}",
+    "clipDrop": "Fertigen Clip hierher ziehen",
+    "clipSub": "MP4, MOV oder WebM, bis 500 MB.",
+    "clipChoose": "Clip auswählen",
+    "clipTooBig": "Die Datei ist größer als 500 MB.",
+    "clipTry": "Clip {n}",
+    "checkTitle": "Prüfung gegen die Story Bible",
+    "checkRunning": "Die Prüfung läuft …",
+    "checkFailed": "Die Prüfung ist fehlgeschlagen: {x}",
+    "checkNone": "Noch nicht geprüft.",
+    "rerun": "Neu prüfen",
+    "verdictPass": "Bestanden",
+    "verdictFix": "Nicht bestanden",
+    "rPass": "Bestanden",
+    "rFail": "Nicht bestanden",
+    "rUnclear": "Unklar",
+    "promptFix": "Vorschlag für den nächsten Versuch",
+    "refMissing": "Bild fehlt noch"
   },
   "world": {
     "lead": "Orte, Figuren und Gegenstände des Films. Jedes Element ist einmal festgelegt und wird in jedem Shot wiederverwendet.",
@@ -158,7 +191,25 @@
     "usedIn": "Gebraucht in Shot {x}",
     "viewsOf": "{n} von 5 Ansichten",
     "missingView": "fehlt",
-    "preview": "Die Bilder hier sind verkleinerte Vorschauen. Die Originale kommen mit dem Bildspeicher."
+    "preview": "Die Bilder hier sind verkleinerte Vorschauen. Die Originale kommen mit dem Bildspeicher.",
+    "library": "Deine Bibliothek",
+    "libraryLead": "Orte, Figuren und Gegenstände deines Films. Jede Figur hat 5 Ansichten. Leg pro Ansicht ein Bild ab.",
+    "newTitle": "Neu anlegen",
+    "kind": "Art",
+    "kLocation": "Ort",
+    "kCharacter": "Figur",
+    "kProp": "Gegenstand",
+    "name": "Name",
+    "description": "Beschreibung",
+    "descHint": "Aussehen, Kleidung, Besonderheiten. Dieser Text bleibt, wie du ihn schreibst.",
+    "create": "Anlegen",
+    "empty": "Noch nichts angelegt.",
+    "image": "Bild",
+    "viewUpload": "Bild ablegen",
+    "reference": "Referenzen aus dem Shot-Plan",
+    "referenceLead": "Diese Vorschauen stammen aus der Vorbereitung. Sie wandern in die Bibliothek, sobald der Import läuft.",
+    "delete": "Entfernen",
+    "usedShots": "Gebraucht in Shot {x}"
   },
   "video": {
     "title": "Video",
@@ -196,5 +247,230 @@
     "submit": "Anmelden",
     "error": "Anmeldung fehlgeschlagen. Bitte prüfe deine Zugangsdaten.",
     "logout": "Abmelden"
+  },
+  "guide": {
+    "title": "Anleitung",
+    "punch": "Die Director's Bible ist dein Script-Supervisor am Set. Sie vergisst keine Regel und sagt dir sofort, wenn ein Bild nicht passt.",
+    "p1": "Ohne sie sieht der Tisch in Shot 12 anders aus als in Shot 3. Mit ihr steht jede Regel einmal fest, und jedes Bild wird dagegen geprüft, bevor Credits ins Video gehen.",
+    "p2": "Heute legst du Bilder und Clips aus Buzzy hier ab. Sobald die Buzzy-Verbindung steht, erzeugt die Plattform sie selbst und du gibst nur noch frei.",
+    "rClaude": "Die Plattform schreibt und prüft",
+    "rYou": "Du entscheidest",
+    "rBuzzy": "Buzzy erzeugt",
+    "sPlatform": "Plattform",
+    "sYou": "Du",
+    "sBuzzy": "Buzzy",
+    "live": "Läuft",
+    "soon": "In Arbeit",
+    "open": "Öffnen",
+    "stages": [
+      {
+        "no": "0",
+        "title": "Projekt",
+        "text": "Name, Länge und Sprache des Films.",
+        "who": [
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "1",
+        "title": "Idee und Richtungen",
+        "text": "Aus deiner Idee entstehen 5 Richtungen. Du wählst 1.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "2",
+        "title": "Treatment",
+        "text": "Die Geschichte wird ausgeschrieben. Du gibst sie frei.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "3",
+        "title": "Script",
+        "text": "Szenen mit Bildbeschreibung und Sprechzeilen.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "4",
+        "title": "Orte",
+        "text": "Jeder Ort wird beschrieben und als Bild angelegt.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "5",
+        "title": "Figuren und Gegenstände",
+        "text": "Deine Bibliothek. Einmal angelegt, in jedem Film wiederverwendbar.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "6",
+        "title": "Figurenblätter",
+        "text": "5 Ansichten pro Figur, damit sie in jedem Shot gleich aussieht.",
+        "who": [
+          "buzzy",
+          "platform"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "7",
+        "title": "Story Bible",
+        "text": "Die festen Regeln des Films. Du kannst jede ändern.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": "bible",
+        "live": true
+      },
+      {
+        "no": "8",
+        "title": "Shot-Plan",
+        "text": "Alle Shots in Reihenfolge, mit Prompt und Bildern pro Shot.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": "",
+        "live": true
+      },
+      {
+        "no": "9",
+        "title": "Stills und Prüfung",
+        "text": "Pro Shot ein Still. Jeder Versuch bleibt sichtbar, du gibst genau 1 frei.",
+        "who": [
+          "buzzy",
+          "platform",
+          "you"
+        ],
+        "href": "shots/1",
+        "live": true
+      },
+      {
+        "no": "10",
+        "title": "Video",
+        "text": "Der Film in Blöcken mit Schnitten. Ein Clip startet nur auf deinen Klick.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "video",
+        "live": true
+      },
+      {
+        "no": "11",
+        "title": "Export",
+        "text": "Auszug für ausgewählte Shots und die ganze Tabelle.",
+        "who": [
+          "you"
+        ],
+        "href": "export",
+        "live": true
+      }
+    ]
+  },
+  "export": {
+    "title": "Export",
+    "lead": "Der Shot-Planner-Auszug für ausgewählte Shots als Text zum Kopieren, und die ganze Shot-Tabelle als Datei.",
+    "from": "Von Shot",
+    "to": "Bis Shot",
+    "show": "Auszug anzeigen",
+    "excerpt": "Auszug: Shots {a} bis {b}",
+    "copy": "Auszug kopieren",
+    "copied": "Kopiert",
+    "txt": "Als Textdatei laden",
+    "csvTitle": "Ganze Shot-Tabelle",
+    "csvNote": "Alle {n} Shots mit Prompts, Status und Notizen. Lässt sich in Excel und Numbers öffnen.",
+    "csv": "CSV laden"
+  },
+  "account": {
+    "title": "Konto",
+    "newPw": "Neues Passwort",
+    "repeat": "Passwort wiederholen",
+    "rule": "Mindestens 10 Zeichen, höchstens 72.",
+    "save": "Passwort speichern",
+    "saved": "Dein neues Passwort ist gespeichert.",
+    "mismatch": "Die beiden Eingaben sind nicht gleich.",
+    "invalid": "Das Passwort erfüllt die Regel nicht oder konnte nicht gespeichert werden.",
+    "signedInAs": "Angemeldet als {x}",
+    "forgot": "Passwort vergessen?",
+    "resetTitle": "Passwort zurücksetzen",
+    "resetLead": "Gib deine E-Mail ein. Du bekommst einen Link, über den du ein neues Passwort setzt.",
+    "send": "Link senden",
+    "sent": "Wenn es ein Konto mit dieser E-Mail gibt, ist der Link unterwegs. Schau auch im Spam nach.",
+    "backLogin": "Zurück zur Anmeldung",
+    "linkError": "Der Link ist abgelaufen oder ungültig. Fordere einen neuen an.",
+    "projects": "Projekte",
+    "active": "Aktiv",
+    "select": "Auswählen",
+    "newProject": "Neues Projekt",
+    "pTitle": "Titel",
+    "pCreate": "Projekt anlegen"
+  },
+  "write": {
+    "title": "Schreiben",
+    "lead": "Aus deiner Idee wird Schritt für Schritt ein Shot-Plan. Die Plattform schreibt, du gibst frei. Erst eine freigegebene Stufe öffnet die nächste.",
+    "stages": [
+      "Idee und Richtungen",
+      "Treatment",
+      "Script",
+      "Orte",
+      "Figuren und Gegenstände",
+      "Figurenblätter",
+      "Lückenanalyse",
+      "Shot-Plan"
+    ],
+    "sNone": "Offen",
+    "sDraft": "Entwurf",
+    "sApproved": "Freigegeben",
+    "sOutdated": "Veraltet",
+    "sFailed": "Fehlgeschlagen",
+    "sRunning": "Läuft",
+    "locked": "Gib zuerst die Stufen davor frei: {x}",
+    "template": "Vorlage",
+    "run": "Schreiben lassen",
+    "rerun": "Neu schreiben lassen",
+    "running": "Schreibt …",
+    "approve": "Stufe freigeben",
+    "reopen": "Wieder öffnen",
+    "result": "Ergebnis",
+    "directions": "5 Richtungen",
+    "recommended": "Empfehlung",
+    "noPrompt": "Für diese Stufe gibt es noch keine Vorlage.",
+    "errMissing": "Dieses Feld fehlt: {x}",
+    "errUpstream": "Gib zuerst die Stufen davor frei.",
+    "errFailed": "Das Schreiben ist fehlgeschlagen. Versuch es noch einmal.",
+    "history": "{n} frühere Fassungen",
+    "counts": "Enthält: {x}"
   }
 }

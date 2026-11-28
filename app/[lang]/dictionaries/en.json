@@ -10,7 +10,10 @@
     "board": "Board",
     "bible": "Story Bible",
     "world": "World",
-    "video": "Video"
+    "video": "Video",
+    "guide": "Guide",
+    "export": "Export",
+    "write": "Write"
   },
   "board": {
     "shots": "shots",
@@ -68,10 +71,23 @@
     "sideTitle": "Proposals for new rules",
     "sideEmpty": "No proposals yet. They appear once the Locations and Characters stages run in the platform. You then decide what enters the Bible.",
     "recheck": "If you change a rule, all affected stills are marked \"Check again\".",
-    "editSoon": "Editing and adding rules comes to the interface next.",
+    "editSoon": "A new rule first applies to all shots.",
     "statusApproved": "Approved",
     "statusDraft": "Draft",
-    "statusInactive": "Inactive"
+    "statusInactive": "Inactive",
+    "edit": "Edit rule",
+    "save": "Save",
+    "fName": "Name",
+    "fCategory": "Category",
+    "fSeverity": "Severity",
+    "fStatus": "Status",
+    "newRule": "New rule",
+    "create": "Create rule",
+    "delete": "Delete rule",
+    "proposals": "{n} proposals are waiting for you",
+    "accept": "Accept",
+    "reject": "Reject",
+    "fromStage": "From stage {n}"
   },
   "shot": {
     "act": "Act {n}",
@@ -120,11 +136,11 @@
     "nextTitle": "Next step",
     "nextText": "Copy the prompt and generate the image in Buzzy with the attached images in this order. Adding it here follows with the image storage.",
     "dropTitle": "Drag images here",
-    "dropSub": "or choose them or paste from the clipboard. PNG, JPEG or WebP, up to 4 MB.",
+    "dropSub": "or choose them or paste from the clipboard. PNG, JPEG or WebP, up to 30 MB.",
     "choose": "Choose images",
     "uploading": "Uploading …",
     "uploadError": "The image could not be saved: {x}",
-    "tooBig": "The file is larger than 4 MB.",
+    "tooBig": "The file is larger than 30 MB.",
     "try": "Attempt {n}",
     "noTriesYet": "No attempt yet. Add your first image.",
     "approve": "Approve still",
@@ -134,11 +150,28 @@
     "notes": "Notes",
     "saveNotes": "Save notes",
     "srcManual": "Added by hand",
-    "checkSoon": "The automatic check against the Story Bible is not built yet.",
+    "checkSoon": "Every new image is checked automatically. Approval stays with you.",
     "nextUpload": "Copy the prompt, generate the image in Buzzy and add it under Stills and attempts.",
     "nextDecide": "Look at the latest attempt and approve the still or set it to fix.",
     "nextClip": "The still is approved. The clip is made on the Video page.",
-    "tryCount": "Attempts: {n}"
+    "tryCount": "Attempts: {n}",
+    "clipDrop": "Drag the finished clip here",
+    "clipSub": "MP4, MOV or WebM, up to 500 MB.",
+    "clipChoose": "Choose clip",
+    "clipTooBig": "The file is larger than 500 MB.",
+    "clipTry": "Clip {n}",
+    "checkTitle": "Check against the Story Bible",
+    "checkRunning": "The check is running …",
+    "checkFailed": "The check failed: {x}",
+    "checkNone": "Not checked yet.",
+    "rerun": "Check again",
+    "verdictPass": "Passed",
+    "verdictFix": "Not passed",
+    "rPass": "Passed",
+    "rFail": "Not passed",
+    "rUnclear": "Unclear",
+    "promptFix": "Suggestion for the next attempt",
+    "refMissing": "Image still missing"
   },
   "world": {
     "lead": "Locations, characters and props of the film. Every element is defined once and reused in every shot.",
@@ -158,7 +191,25 @@
     "usedIn": "Used in shot {x}",
     "viewsOf": "{n} of 5 views",
     "missingView": "missing",
-    "preview": "The images here are downscaled previews. The originals arrive with the image storage."
+    "preview": "The images here are downscaled previews. The originals arrive with the image storage.",
+    "library": "Your library",
+    "libraryLead": "Locations, characters and props of your film. Every character has 5 views. Add one image per view.",
+    "newTitle": "Create new",
+    "kind": "Type",
+    "kLocation": "Location",
+    "kCharacter": "Character",
+    "kProp": "Prop",
+    "name": "Name",
+    "description": "Description",
+    "descHint": "Looks, clothing, special features. This text stays as you write it.",
+    "create": "Create",
+    "empty": "Nothing created yet.",
+    "image": "Image",
+    "viewUpload": "Add image",
+    "reference": "References from the shot plan",
+    "referenceLead": "These previews come from the preparation. They move into the library once the import runs.",
+    "delete": "Remove",
+    "usedShots": "Used in shot {x}"
   },
   "video": {
     "title": "Video",
@@ -196,5 +247,230 @@
     "submit": "Sign in",
     "error": "Sign-in failed. Please check your credentials.",
     "logout": "Sign out"
+  },
+  "guide": {
+    "title": "Guide",
+    "punch": "Director's Bible is your script supervisor on set. It never forgets a rule and tells you at once when an image doesn't fit.",
+    "p1": "Without it the table in shot 12 looks different from shot 3. With it every rule is set once, and every image is checked against it before credits go into video.",
+    "p2": "Today you add images and clips from Buzzy here. Once the Buzzy connection is in place, the platform generates them itself and you only approve.",
+    "rClaude": "The platform writes and checks",
+    "rYou": "You decide",
+    "rBuzzy": "Buzzy generates",
+    "sPlatform": "Platform",
+    "sYou": "You",
+    "sBuzzy": "Buzzy",
+    "live": "Live",
+    "soon": "In progress",
+    "open": "Open",
+    "stages": [
+      {
+        "no": "0",
+        "title": "Project",
+        "text": "Name, length and language of the film.",
+        "who": [
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "1",
+        "title": "Idea and directions",
+        "text": "Your idea becomes 5 directions. You pick 1.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "2",
+        "title": "Treatment",
+        "text": "The story is written out. You approve it.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "3",
+        "title": "Script",
+        "text": "Scenes with image description and spoken lines.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "4",
+        "title": "Locations",
+        "text": "Every location is described and created as an image.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "5",
+        "title": "Characters and props",
+        "text": "Your library. Created once, reusable in every film.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "6",
+        "title": "Character sheets",
+        "text": "5 views per character so they look the same in every shot.",
+        "who": [
+          "buzzy",
+          "platform"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "7",
+        "title": "Story Bible",
+        "text": "The fixed rules of the film. You can change each one.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": "bible",
+        "live": true
+      },
+      {
+        "no": "8",
+        "title": "Shot plan",
+        "text": "All shots in order, with prompt and images per shot.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": "",
+        "live": true
+      },
+      {
+        "no": "9",
+        "title": "Stills and check",
+        "text": "One still per shot. Every attempt stays visible, you approve exactly 1.",
+        "who": [
+          "buzzy",
+          "platform",
+          "you"
+        ],
+        "href": "shots/1",
+        "live": true
+      },
+      {
+        "no": "10",
+        "title": "Video",
+        "text": "The film in blocks with cuts. A clip starts only on your click.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "video",
+        "live": true
+      },
+      {
+        "no": "11",
+        "title": "Export",
+        "text": "Excerpt for selected shots and the full table.",
+        "who": [
+          "you"
+        ],
+        "href": "export",
+        "live": true
+      }
+    ]
+  },
+  "export": {
+    "title": "Export",
+    "lead": "The shot planner excerpt for selected shots as text to copy, and the full shot table as a file.",
+    "from": "From shot",
+    "to": "To shot",
+    "show": "Show excerpt",
+    "excerpt": "Excerpt: Shots {a} to {b}",
+    "copy": "Copy excerpt",
+    "copied": "Copied",
+    "txt": "Download as text file",
+    "csvTitle": "Full shot table",
+    "csvNote": "All {n} shots with prompts, status and notes. Opens in Excel and Numbers.",
+    "csv": "Download CSV"
+  },
+  "account": {
+    "title": "Account",
+    "newPw": "New password",
+    "repeat": "Repeat password",
+    "rule": "At least 10 characters, at most 72.",
+    "save": "Save password",
+    "saved": "Your new password is saved.",
+    "mismatch": "The two entries don't match.",
+    "invalid": "The password doesn't meet the rule or could not be saved.",
+    "signedInAs": "Signed in as {x}",
+    "forgot": "Forgot password?",
+    "resetTitle": "Reset password",
+    "resetLead": "Enter your email. You get a link to set a new password.",
+    "send": "Send link",
+    "sent": "If an account with this email exists, the link is on its way. Check spam too.",
+    "backLogin": "Back to sign in",
+    "linkError": "The link has expired or is invalid. Request a new one.",
+    "projects": "Projects",
+    "active": "Active",
+    "select": "Select",
+    "newProject": "New project",
+    "pTitle": "Title",
+    "pCreate": "Create project"
+  },
+  "write": {
+    "title": "Write",
+    "lead": "Step by step your idea becomes a shot plan. The platform writes, you approve. Only an approved stage opens the next one.",
+    "stages": [
+      "Idea and directions",
+      "Treatment",
+      "Script",
+      "Locations",
+      "Characters and props",
+      "Character sheets",
+      "Gap analysis",
+      "Shot plan"
+    ],
+    "sNone": "Open",
+    "sDraft": "Draft",
+    "sApproved": "Approved",
+    "sOutdated": "Outdated",
+    "sFailed": "Failed",
+    "sRunning": "Running",
+    "locked": "Approve the earlier stages first: {x}",
+    "template": "Template",
+    "run": "Write it",
+    "rerun": "Write it again",
+    "running": "Writing …",
+    "approve": "Approve stage",
+    "reopen": "Reopen",
+    "result": "Result",
+    "directions": "5 directions",
+    "recommended": "Recommended",
+    "noPrompt": "There is no template for this stage yet.",
+    "errMissing": "This field is missing: {x}",
+    "errUpstream": "Approve the earlier stages first.",
+    "errFailed": "Writing failed. Try again.",
+    "history": "{n} earlier versions",
+    "counts": "Contains: {x}"
   }
 }

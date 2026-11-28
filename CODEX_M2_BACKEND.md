@@ -61,3 +61,7 @@ Goal: the whole platform from the spec works end to end. Juan wants to produce h
 - Unit tests and the integration test extended to all of the above (Buzzy and Claude calls behind an interface with a recorded fake for tests).
 - In the pull request: what is built, the function contract for the frontend (name, file, parameters, return), environment variables, what you could not verify and why.
 - Buzzy's written answer on third-party use of the MCP (spec D17) is still pending; note in the pull request anything in Buzzy's responses that limits this use.
+
+## 10. Password reset mail (small, do this first)
+- Claude built the pages: `/[lang]/reset` (request), `/api/auth/confirm` (verifyOtp with `token_hash`, then redirect to `next`), `/[lang]/account` (set a new password with `updateUser`). See `app/[lang]/account/actions.ts`.
+- Configure the hosted Supabase project following https://supabase.com/docs/guides/auth/passwords: reset mail template linking to `/api/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/de/account` on the app's URL, Site URL and redirect URLs for production and the Vercel preview domains, and a custom SMTP sender (the built-in service sends 2 mails per hour). Templates in de, en, es if the service allows it. Add the flow to the integration test.

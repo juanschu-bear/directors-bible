@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getDictionary, getLocale } from '../dictionaries'
 import { createClient } from '@/lib/supabase/server'
@@ -7,7 +8,8 @@ export const instant = false
 
 export default async function LoginPage({ searchParams }: PageProps<'/[lang]/login'>) {
   const lang = await getLocale()
-  const t = (await getDictionary()).login
+  const dict = await getDictionary()
+  const t = dict.login
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()
   if (data?.claims?.sub) redirect(`/${lang}`)
@@ -27,6 +29,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/[lang]/log
             <div className="field"><label htmlFor="password">{t.password}</label><input className="input" id="password" name="password" type="password" autoComplete="current-password" required maxLength={1024} /></div>
             <button className="btn primary" type="submit">{t.submit}</button>
           </form>
+          <Link href={`/${lang}/reset`} className="note">{dict.account.forgot}</Link>
         </div>
       </div>
     </section>

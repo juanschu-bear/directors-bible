@@ -38,9 +38,12 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             <nav className="nav" aria-label={dict.shell.screens}>
               {signedIn && (<>
               <Link href={`/${lang}`}>{dict.nav.board}</Link>
+              <Link href={`/${lang}/write`}>{dict.nav.write}</Link>
               <Link href={`/${lang}/bible`}>{dict.nav.bible}</Link>
               <Link href={`/${lang}/world`}>{dict.nav.world}</Link>
               <Link href={`/${lang}/video`}>{dict.nav.video}</Link>
+              <Link href={`/${lang}/export`}>{dict.nav.export}</Link>
+              <Link href={`/${lang}/guide`}>{dict.nav.guide}</Link>
             </>)}
             </nav>
             <span className="lang" role="group" aria-label={dict.shell.language}>
@@ -51,6 +54,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             {/* Plain links so the switch works without JavaScript. With no cookie the system setting decides. */}
             <a className="theme only-light" href={`/theme?to=dark&back=/${lang}`}>{dict.shell.toDark}</a>
             <a className="theme only-dark" href={`/theme?to=light&back=/${lang}`}>{dict.shell.toLight}</a>
+            {signedIn && <Link className="theme" href={`/${lang}/account`}>{dict.account.title}</Link>}
             {signedIn && <form action={logout.bind(null, lang)}><button className="theme" type="submit" style={{ background: 'none', cursor: 'pointer', font: 'inherit', fontSize: '.9rem', fontWeight: 550 }}>{dict.login.logout}</button></form>}
           </div>
         </header>

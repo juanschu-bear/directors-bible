@@ -5,7 +5,11 @@ import { getShot, listShots, formatSeconds } from '@/lib/shots'
 import { imageModels, videoModels } from '@/lib/models'
 import { CopyButton } from '@/components/CopyButton'
 import { UploadDrop } from '@/components/UploadDrop'
-import { setStillStatus, saveNotes } from './actions'
+import { setStillStatus, saveNotes, recheck } from './actions'
+import { listShotReferences } from '@/lib/assets'
+import { readCheckResults } from '@/lib/supervisor'
+import { loc } from '@/lib/loc'
+import { AutoRefresh } from '@/components/AutoRefresh'
 
 export const instant = false
 
@@ -22,6 +26,13 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const [shot, shots] = await Promise.all([getShot(num), listShots()])
   if (!shot) notFound()
   const tries = shot.tries.filter((x) => x.kind === 'still')
+  const clips = shot.tries.filter((x) => x.kind === 'clip')
+  const refRows = await listShotReferences(shot.id)
+  const checkRuns = tries[0] ? await readCheckResults(tries[0].id) : []
+  const checkRun = checkRuns[0]
+  const checking = checkRun?.status === 'pending' || checkRun?.status === 'running'
+  type Verdict = { verdict?: string; checks?: { ruleId: string; result: string; note: string }[]; promptFix?: string }
+  const resLabel: Record<string, [string, string, string]> = { pass: ['pass', '✓', t.rPass], fail: ['fail', '✕', t.rFail], unclear: ['unclear', '?', t.rUnclear] }
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const sp = await searchParams
   const im = imageModels.find((m) => m.id === sp.im) ?? imageModels[0]
@@ -31,7 +42,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const nf = new Intl.NumberFormat(lang)
   const n = shot.prompt.length
   const pct = Math.min(100, Math.round((n / im.maxPrompt) * 100))
-  const refs = shot.attach.split(',').map((x) => x.trim()).filter(Boolean)
+  const refs = refRows.length > 0 ? refRows.map((r) => r.original_label) : shot.attach.split(',').map((x) => x.trim()).filter(Boolean)
   const refPct = Math.min(100, Math.round((refs.length / im.maxRefs) * 100))
   const short = shot.dur < vm.min
   const dur = formatSeconds(shot.dur, lang)
@@ -108,8 +119,14 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
                     <span>{t.order}</span>
                   </div>
                   <div className="refs">
-                    {refs.map((r, i) => (
-                      <div className="ref" key={r} style={{ gridTemplateColumns: 'auto 1fr' }}><span className="no">{i + 1}</span><div><h3>{r}</h3></div></div>
+                    {refRows.length > 0 ? refRows.map((r) => (
+                      <div className="ref" key={r.id} style={r.signedUrl ? undefined : { gridTemplateColumns: '34px minmax(0,1fr)' }}>
+                        <span className="no">{r.position}</span>
+                        {r.signedUrl && <img src={r.signedUrl} alt="" />}
+                        <div><h3>{r.asset_views?.assets ? loc(r.asset_views.assets.name_i18n, lang, r.asset_views.assets.name) : r.original_label}</h3><p>{r.original_label}{!r.signedUrl && ` · ${t.refMissing}`}</p></div>
+                      </div>
+                    )) : refs.map((r, i) => (
+                      <div className="ref" key={r} style={{ gridTemplateColumns: '34px minmax(0,1fr)' }}><span className="no">{i + 1}</span><div><h3>{r}</h3></div></div>
                     ))}
                   </div>
                 </>
@@ -118,6 +135,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
 
             <article className="panel block" id="shot-versuche">
               <div className="top2"><h2>{t.tries}</h2><span className={`chip s-${shot.stillStatus}`}>{dict.still[shot.stillStatus]}</span></div>
+              {checking && <AutoRefresh />}
               {shot.needs_recheck && tries.length > 0 && <div className="lock"><span>{t.recheck}</span></div>}
               <UploadDrop target={{ shotId: shot.id }} labels={{ title: t.dropTitle, sub: t.dropSub, choose: t.choose, uploading: t.uploading, error: t.uploadError, tooBig: t.tooBig }} />
               {tries.length === 0 && <p className="note">{t.noTriesYet}</p>}
@@ -127,6 +145,30 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
                   <div>
                     <h3>{fill(t.try, { n: tries.length - i })}</h3>
                     <p className="note">{df.format(new Date(x.created_at))} · {x.source === 'manual' ? t.srcManual : x.source}</p>
+                    {i === 0 && (() => {
+                      const v = (x.supervisor_result ?? checkRun?.result ?? null) as Verdict | null
+                      return (
+                        <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
+                          <div className="note">{t.checkTitle}</div>
+                          {checking ? <p className="note">{t.checkRunning}</p>
+                            : checkRun?.status === 'failed' ? <p className="note" style={{ color: 'var(--coral)' }}>{fill(t.checkFailed, { x: checkRun.error ?? '' })}</p>
+                            : !v ? <p className="note">{t.checkNone}</p>
+                            : (
+                              <>
+                                <div><span className={`chip s-${v.verdict === 'pass' ? 'frei' : 'korrigieren'}`}>{v.verdict === 'pass' ? t.verdictPass : t.verdictFix}</span></div>
+                                <div className="attlist">
+                                  {(v.checks ?? []).map((c, k) => {
+                                    const [cls, icon, label] = resLabel[c.result] ?? ['na', '–', c.result]
+                                    return <div className={`ci ${cls}`} key={k}><span className="ic">{icon}</span><div><h3>{c.ruleId} · {label}</h3><p>{c.note}</p></div></div>
+                                  })}
+                                </div>
+                                {v.promptFix && <div><div className="note">{t.promptFix}</div><div className="promptbox" style={{ marginTop: 6 }}>{v.promptFix}</div></div>}
+                              </>
+                            )}
+                          {!checking && <form action={recheck.bind(null, x.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{t.rerun}</button></form>}
+                        </div>
+                      )
+                    })()}
                     {i === 0 && (
                       <div className="row" style={{ marginTop: 12 }}>
                         {shot.stillStatus !== 'frei' && <form action={setStillStatus.bind(null, shot.id, 'frei')}><button className="btn primary" type="submit">{t.approve}</button></form>}
@@ -144,7 +186,18 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
             <article className="panel block" id="shot-clip">
               <div className="top2"><h2>{t.clip}</h2><span className={`chip s-${shot.clipStatus}`}>{shot.stillStatus === 'frei' ? dict.clip[shot.clipStatus] : t.locked}</span></div>
               {shot.stillStatus === 'frei'
-                ? <div className="row"><Link className="btn primary" href={`/${lang}/video`}>{dict.nav.video}</Link></div>
+                ? (
+                  <>
+                    <div className="row"><Link className="btn primary" href={`/${lang}/video`}>{dict.nav.video}</Link></div>
+                    <UploadDrop kind="clip" target={{ shotId: shot.id }} labels={{ title: t.clipDrop, sub: t.clipSub, choose: t.clipChoose, uploading: t.uploading, error: t.uploadError, tooBig: t.clipTooBig }} />
+                    {clips.map((x, i) => (
+                      <div className="att" key={x.id}>
+                        {x.signedUrl ? <video src={x.signedUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 10 }}></video> : <div className="ph"></div>}
+                        <div><h3>{fill(t.clipTry, { n: clips.length - i })}</h3><p className="note">{df.format(new Date(x.created_at))}</p></div>
+                      </div>
+                    ))}
+                  </>
+                )
                 : <div className="lock"><span>{t.lockNote}</span></div>}
               <div>
                 <div className="note" style={{ marginBottom: 8 }}>{t.videoModel}</div>

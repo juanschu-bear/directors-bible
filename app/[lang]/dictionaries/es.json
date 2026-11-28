@@ -10,7 +10,10 @@
     "board": "Tablero",
     "bible": "Story Bible",
     "world": "Mundo",
-    "video": "Vídeo"
+    "video": "Vídeo",
+    "guide": "Guía",
+    "export": "Exportación",
+    "write": "Escribir"
   },
   "board": {
     "shots": "shots",
@@ -68,10 +71,23 @@
     "sideTitle": "Propuestas de reglas nuevas",
     "sideEmpty": "Todavía no hay propuestas. Aparecen cuando las etapas Localizaciones y Personajes funcionen en la plataforma. Entonces decides qué entra en la Bible.",
     "recheck": "Si cambias una regla, todos los stills afectados se marcan como \"Revisar de nuevo\".",
-    "editSoon": "Editar y añadir reglas llegará a la interfaz a continuación.",
+    "editSoon": "Una regla nueva se aplica primero a todos los shots.",
     "statusApproved": "Aprobado",
     "statusDraft": "Borrador",
-    "statusInactive": "Inactiva"
+    "statusInactive": "Inactiva",
+    "edit": "Editar regla",
+    "save": "Guardar",
+    "fName": "Nombre",
+    "fCategory": "Categoría",
+    "fSeverity": "Peso",
+    "fStatus": "Estado",
+    "newRule": "Regla nueva",
+    "create": "Crear regla",
+    "delete": "Eliminar regla",
+    "proposals": "{n} propuestas te esperan",
+    "accept": "Aceptar",
+    "reject": "Descartar",
+    "fromStage": "De la etapa {n}"
   },
   "shot": {
     "act": "Acto {n}",
@@ -120,11 +136,11 @@
     "nextTitle": "Siguiente paso",
     "nextText": "Copia el prompt y genera la imagen en Buzzy con las imágenes adjuntas en este orden. Añadirla aquí llegará con el almacenamiento de imágenes.",
     "dropTitle": "Arrastra imágenes aquí",
-    "dropSub": "o selecciónalas o pégalas desde el portapapeles. PNG, JPEG o WebP, hasta 4 MB.",
+    "dropSub": "o selecciónalas o pégalas desde el portapapeles. PNG, JPEG o WebP, hasta 30 MB.",
     "choose": "Elegir imágenes",
     "uploading": "Subiendo …",
     "uploadError": "No se pudo guardar la imagen: {x}",
-    "tooBig": "El archivo supera los 4 MB.",
+    "tooBig": "El archivo supera los 30 MB.",
     "try": "Intento {n}",
     "noTriesYet": "Todavía no hay intentos. Añade tu primera imagen.",
     "approve": "Aprobar still",
@@ -134,11 +150,28 @@
     "notes": "Notas",
     "saveNotes": "Guardar notas",
     "srcManual": "Añadido a mano",
-    "checkSoon": "La revisión automática con la Story Bible aún no está construida.",
+    "checkSoon": "Cada imagen nueva se revisa automáticamente. La aprobación sigue siendo tuya.",
     "nextUpload": "Copia el prompt, genera la imagen en Buzzy y añádela en Stills e intentos.",
     "nextDecide": "Mira el último intento y aprueba el still o márcalo para corregir.",
     "nextClip": "El still está aprobado. El clip se crea en la página Vídeo.",
-    "tryCount": "Intentos: {n}"
+    "tryCount": "Intentos: {n}",
+    "clipDrop": "Arrastra aquí el clip terminado",
+    "clipSub": "MP4, MOV o WebM, hasta 500 MB.",
+    "clipChoose": "Elegir clip",
+    "clipTooBig": "El archivo supera los 500 MB.",
+    "clipTry": "Clip {n}",
+    "checkTitle": "Revisión con la Story Bible",
+    "checkRunning": "La revisión está en curso …",
+    "checkFailed": "La revisión falló: {x}",
+    "checkNone": "Aún sin revisar.",
+    "rerun": "Revisar de nuevo",
+    "verdictPass": "Aprobado",
+    "verdictFix": "No aprobado",
+    "rPass": "Aprobado",
+    "rFail": "No aprobado",
+    "rUnclear": "Dudoso",
+    "promptFix": "Sugerencia para el próximo intento",
+    "refMissing": "Falta la imagen"
   },
   "world": {
     "lead": "Localizaciones, personajes y objetos de la película. Cada elemento se define una vez y se reutiliza en cada shot.",
@@ -158,7 +191,25 @@
     "usedIn": "Se usa en el shot {x}",
     "viewsOf": "{n} de 5 vistas",
     "missingView": "falta",
-    "preview": "Las imágenes son vistas previas reducidas. Los originales llegarán con el almacenamiento de imágenes."
+    "preview": "Las imágenes son vistas previas reducidas. Los originales llegarán con el almacenamiento de imágenes.",
+    "library": "Tu biblioteca",
+    "libraryLead": "Localizaciones, personajes y objetos de tu película. Cada personaje tiene 5 vistas. Añade una imagen por vista.",
+    "newTitle": "Crear nuevo",
+    "kind": "Tipo",
+    "kLocation": "Localización",
+    "kCharacter": "Personaje",
+    "kProp": "Objeto",
+    "name": "Nombre",
+    "description": "Descripción",
+    "descHint": "Aspecto, ropa, rasgos especiales. Este texto se queda como lo escribes.",
+    "create": "Crear",
+    "empty": "Todavía no hay nada.",
+    "image": "Imagen",
+    "viewUpload": "Añadir imagen",
+    "reference": "Referencias del plan de shots",
+    "referenceLead": "Estas vistas previas vienen de la preparación. Pasarán a la biblioteca cuando se ejecute la importación.",
+    "delete": "Quitar",
+    "usedShots": "Se usa en el shot {x}"
   },
   "video": {
     "title": "Vídeo",
@@ -196,5 +247,230 @@
     "submit": "Iniciar sesión",
     "error": "No se pudo iniciar sesión. Comprueba tus credenciales.",
     "logout": "Cerrar sesión"
+  },
+  "guide": {
+    "title": "Guía",
+    "punch": "Director's Bible es tu supervisor de guion en el set. No olvida ninguna regla y te avisa al instante cuando una imagen no encaja.",
+    "p1": "Sin ella, la mesa del shot 12 se ve distinta a la del shot 3. Con ella cada regla queda fijada una vez y cada imagen se revisa antes de gastar créditos en vídeo.",
+    "p2": "Hoy añades aquí imágenes y clips de Buzzy. Cuando la conexión con Buzzy esté lista, la plataforma los generará y tú solo aprobarás.",
+    "rClaude": "La plataforma escribe y revisa",
+    "rYou": "Tú decides",
+    "rBuzzy": "Buzzy genera",
+    "sPlatform": "Plataforma",
+    "sYou": "Tú",
+    "sBuzzy": "Buzzy",
+    "live": "Activo",
+    "soon": "En curso",
+    "open": "Abrir",
+    "stages": [
+      {
+        "no": "0",
+        "title": "Proyecto",
+        "text": "Nombre, duración e idioma de la película.",
+        "who": [
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "1",
+        "title": "Idea y direcciones",
+        "text": "Tu idea se convierte en 5 direcciones. Eliges 1.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "2",
+        "title": "Tratamiento",
+        "text": "La historia se desarrolla. Tú la apruebas.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "3",
+        "title": "Guion",
+        "text": "Escenas con descripción de imagen y líneas habladas.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": null,
+        "live": false
+      },
+      {
+        "no": "4",
+        "title": "Localizaciones",
+        "text": "Cada localización se describe y se crea como imagen.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "5",
+        "title": "Personajes y objetos",
+        "text": "Tu biblioteca. Se crea una vez y se reutiliza en cada película.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "6",
+        "title": "Fichas de personaje",
+        "text": "5 vistas por personaje para que se vea igual en cada shot.",
+        "who": [
+          "buzzy",
+          "platform"
+        ],
+        "href": "world",
+        "live": true
+      },
+      {
+        "no": "7",
+        "title": "Story Bible",
+        "text": "Las reglas fijas de la película. Puedes cambiar cada una.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": "bible",
+        "live": true
+      },
+      {
+        "no": "8",
+        "title": "Plan de shots",
+        "text": "Todos los shots en orden, con prompt e imágenes por shot.",
+        "who": [
+          "platform",
+          "you"
+        ],
+        "href": "",
+        "live": true
+      },
+      {
+        "no": "9",
+        "title": "Stills y revisión",
+        "text": "Un still por shot. Cada intento queda visible y apruebas exactamente 1.",
+        "who": [
+          "buzzy",
+          "platform",
+          "you"
+        ],
+        "href": "shots/1",
+        "live": true
+      },
+      {
+        "no": "10",
+        "title": "Vídeo",
+        "text": "La película en bloques con cortes. Un clip solo empieza con tu clic.",
+        "who": [
+          "platform",
+          "buzzy",
+          "you"
+        ],
+        "href": "video",
+        "live": true
+      },
+      {
+        "no": "11",
+        "title": "Exportación",
+        "text": "Extracto de los shots elegidos y la tabla completa.",
+        "who": [
+          "you"
+        ],
+        "href": "export",
+        "live": true
+      }
+    ]
+  },
+  "export": {
+    "title": "Exportación",
+    "lead": "El extracto del plan de shots para los shots elegidos como texto para copiar, y la tabla completa como archivo.",
+    "from": "Desde el shot",
+    "to": "Hasta el shot",
+    "show": "Mostrar extracto",
+    "excerpt": "Extracto: shots {a} a {b}",
+    "copy": "Copiar extracto",
+    "copied": "Copiado",
+    "txt": "Descargar como texto",
+    "csvTitle": "Tabla completa de shots",
+    "csvNote": "Los {n} shots con prompts, estado y notas. Se abre en Excel y Numbers.",
+    "csv": "Descargar CSV"
+  },
+  "account": {
+    "title": "Cuenta",
+    "newPw": "Contraseña nueva",
+    "repeat": "Repite la contraseña",
+    "rule": "Mínimo 10 caracteres, máximo 72.",
+    "save": "Guardar contraseña",
+    "saved": "Tu contraseña nueva está guardada.",
+    "mismatch": "Las dos entradas no coinciden.",
+    "invalid": "La contraseña no cumple la regla o no se pudo guardar.",
+    "signedInAs": "Sesión iniciada como {x}",
+    "forgot": "¿Olvidaste la contraseña?",
+    "resetTitle": "Restablecer contraseña",
+    "resetLead": "Introduce tu correo. Recibirás un enlace para poner una contraseña nueva.",
+    "send": "Enviar enlace",
+    "sent": "Si existe una cuenta con este correo, el enlace está en camino. Mira también en spam.",
+    "backLogin": "Volver a iniciar sesión",
+    "linkError": "El enlace caducó o no es válido. Solicita uno nuevo.",
+    "projects": "Proyectos",
+    "active": "Activo",
+    "select": "Seleccionar",
+    "newProject": "Proyecto nuevo",
+    "pTitle": "Título",
+    "pCreate": "Crear proyecto"
+  },
+  "write": {
+    "title": "Escribir",
+    "lead": "Paso a paso tu idea se convierte en un plan de shots. La plataforma escribe y tú apruebas. Solo una etapa aprobada abre la siguiente.",
+    "stages": [
+      "Idea y direcciones",
+      "Tratamiento",
+      "Guion",
+      "Localizaciones",
+      "Personajes y objetos",
+      "Fichas de personaje",
+      "Análisis de carencias",
+      "Plan de shots"
+    ],
+    "sNone": "Pendiente",
+    "sDraft": "Borrador",
+    "sApproved": "Aprobado",
+    "sOutdated": "Obsoleto",
+    "sFailed": "Fallido",
+    "sRunning": "En curso",
+    "locked": "Aprueba primero las etapas anteriores: {x}",
+    "template": "Plantilla",
+    "run": "Escribir",
+    "rerun": "Escribir de nuevo",
+    "running": "Escribiendo …",
+    "approve": "Aprobar etapa",
+    "reopen": "Reabrir",
+    "result": "Resultado",
+    "directions": "5 direcciones",
+    "recommended": "Recomendada",
+    "noPrompt": "Todavía no hay plantilla para esta etapa.",
+    "errMissing": "Falta este campo: {x}",
+    "errUpstream": "Aprueba primero las etapas anteriores.",
+    "errFailed": "La escritura falló. Inténtalo de nuevo.",
+    "history": "{n} versiones anteriores",
+    "counts": "Contiene: {x}"
   }
 }
