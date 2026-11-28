@@ -294,6 +294,7 @@ export type Database = {
         Row: {
           asset_id: string | null
           asset_view_id: string | null
+          block_id: string | null
           created_at: string
           credits_used: number
           decision: string | null
@@ -304,11 +305,13 @@ export type Database = {
           shot_id: string | null
           source: string
           supervisor_result: Json | null
+          thumbnail_path: string | null
           user_id: string
         }
         Insert: {
           asset_id?: string | null
           asset_view_id?: string | null
+          block_id?: string | null
           created_at?: string
           credits_used?: number
           decision?: string | null
@@ -319,11 +322,13 @@ export type Database = {
           shot_id?: string | null
           source: string
           supervisor_result?: Json | null
+          thumbnail_path?: string | null
           user_id?: string
         }
         Update: {
           asset_id?: string | null
           asset_view_id?: string | null
+          block_id?: string | null
           created_at?: string
           credits_used?: number
           decision?: string | null
@@ -334,6 +339,7 @@ export type Database = {
           shot_id?: string | null
           source?: string
           supervisor_result?: Json | null
+          thumbnail_path?: string | null
           user_id?: string
         }
         Relationships: [
@@ -352,10 +358,135 @@ export type Database = {
             referencedColumns: ["id", "asset_id", "user_id"]
           },
           {
+            foreignKeyName: "tries_block_owner"
+            columns: ["block_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "video_blocks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
             foreignKeyName: "tries_shot_id_user_id_fkey"
             columns: ["shot_id", "user_id"]
             isOneToOne: false
             referencedRelation: "shots"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      upload_intents: {
+        Row: {
+          asset_view_id: string | null
+          block_id: string | null
+          byte_size: number
+          content_type: string
+          created_at: string
+          expires_at: string
+          id: string
+          kind: string
+          path: string
+          shot_id: string | null
+          try_id: string | null
+          user_id: string
+        }
+        Insert: {
+          asset_view_id?: string | null
+          block_id?: string | null
+          byte_size: number
+          content_type: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind: string
+          path: string
+          shot_id?: string | null
+          try_id?: string | null
+          user_id?: string
+        }
+        Update: {
+          asset_view_id?: string | null
+          block_id?: string | null
+          byte_size?: number
+          content_type?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          kind?: string
+          path?: string
+          shot_id?: string | null
+          try_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upload_intents_asset_view_id_fkey"
+            columns: ["asset_view_id"]
+            isOneToOne: false
+            referencedRelation: "asset_views"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "upload_intents_block_id_user_id_fkey"
+            columns: ["block_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "video_blocks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "upload_intents_shot_id_user_id_fkey"
+            columns: ["shot_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "shots"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "upload_intents_try_id_fkey"
+            columns: ["try_id"]
+            isOneToOne: false
+            referencedRelation: "tries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      video_blocks: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          project_id: string
+          prompt: string
+          shot_from: number
+          shot_to: number
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          position: number
+          project_id: string
+          prompt?: string
+          shot_from: number
+          shot_to: number
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          project_id?: string
+          prompt?: string
+          shot_from?: number
+          shot_to?: number
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_blocks_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id", "user_id"]
           },
         ]
@@ -365,16 +496,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      record_manual_image: {
-        Args: {
-          p_asset_view_id?: string
-          p_path: string
-          p_prompt?: string
-          p_shot_id?: string
-        }
+      complete_upload: {
+        Args: { p_id: string; p_thumbnail?: string; p_user: string }
         Returns: {
           asset_id: string | null
           asset_view_id: string | null
+          block_id: string | null
           created_at: string
           credits_used: number
           decision: string | null
@@ -385,6 +512,38 @@ export type Database = {
           shot_id: string | null
           source: string
           supervisor_result: Json | null
+          thumbnail_path: string | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      record_manual_image: {
+        Args: {
+          p_asset_view_id?: string
+          p_path: string
+          p_prompt?: string
+          p_shot_id?: string
+        }
+        Returns: {
+          asset_id: string | null
+          asset_view_id: string | null
+          block_id: string | null
+          created_at: string
+          credits_used: number
+          decision: string | null
+          file_path: string
+          id: string
+          kind: string
+          prompt_used: string
+          shot_id: string | null
+          source: string
+          supervisor_result: Json | null
+          thumbnail_path: string | null
           user_id: string
         }
         SetofOptions: {

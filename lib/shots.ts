@@ -46,7 +46,7 @@ export async function listShots(projectId?: string): Promise<ShotSummary[]> {
   if (error) throw error
   return Promise.all(data.map(async ({ tries, stills, ...shot }) => ({
     ...shot, latestTry: tries[0] ?? null,
-    thumbnailUrl: stills[0] ? await signedMediaUrl(stills[0].file_path) : null,
+    thumbnailUrl: stills[0] ? await signedMediaUrl(stills[0].thumbnail_path ?? stills[0].file_path) : null,
   }))) as Promise<ShotSummary[]>
 }
 
