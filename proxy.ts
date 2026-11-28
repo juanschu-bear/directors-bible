@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { match } from '@formatjs/intl-localematcher'
 import Negotiator from 'negotiator'
+import { refreshSession } from './lib/supabase/proxy'
 
 const locales = ['de', 'en', 'es']
 const defaultLocale = 'de'
@@ -15,16 +16,26 @@ function getLocale(request: NextRequest) {
   }
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
-  const pathnameHasLocale = locales.some(
-    (locale) => pathname.startsWith(`/${locale}/`) || pathname === `/${locale}`
-  )
-  if (pathnameHasLocale) return
-
-  const locale = getLocale(request)
-  request.nextUrl.pathname = `/${locale}${pathname}`
-  return NextResponse.redirect(request.nextUrl)
+  const { response, claims } = await refreshSession(request)
+  const locale = locales.find((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`))
+  let redirectUrl: URL | undefined
+  if (!pathname.startsWith('/api/')) {
+    if (!locale) {
+      redirectUrl = request.nextUrl.clone()
+      redirectUrl.pathname = `/${getLocale(request)}${pathname}`
+    } else if (!claims && pathname !== `/${locale}/login`) {
+      redirectUrl = new URL(`/${locale}/login`, request.url)
+    }
+  }
+  if (redirectUrl) {
+    const redirect = NextResponse.redirect(redirectUrl)
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie))
+    redirect.headers.set('Cache-Control', 'private, no-store')
+    return redirect
+  }
+  return response
 }
 
 export const config = {

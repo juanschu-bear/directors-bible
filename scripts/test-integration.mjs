@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { createClient } from '@supabase/supabase-js'
+import { chromium } from '@playwright/test'
+const url=process.env.NEXT_PUBLIC_SUPABASE_URL
+assert.equal(url,'https://hlhxsuvtfyctyjdcyvaw.supabase.co','Test only the dedicated directors-bible project')
+const run=`m1_integration_${Date.now()}_${crypto.randomUUID().slice(0,8)}`
+console.log(`Project directors-bible (hlhxsuvtfyctyjdcyvaw); run ${run}`)
+const admin=createClient(url,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
+const client=()=>createClient(url,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}})
+const check=({data,error})=>{if(error)throw error;return data}
+const users=[]; const paths=[]; let browser
+const base=process.env.TEST_BASE_URL ?? 'http://localhost:3000'
+const password=crypto.randomUUID()+'aA!'
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')
+try {
+  const anon=client()
+  assert.ok((await anon.auth.signUp({email:`${run}@example.com`,password})).error,'Public sign-up must be closed')
+  for(const suffix of ['a','b']) {
+    const email=`${run}_${suffix}@example.com`
+    const {user}=check(await admin.auth.admin.createUser({email,password,email_confirm:true}))
+    users.push(user)
+  }
+  const seed=()=>{
+    const r=spawnSync(process.execPath,['scripts/import-seed.mjs'],{env:{...process.env,IMPORT_USER_ID:users[0].id},encoding:'utf8'})
+    assert.equal(r.status,0,r.stderr);console.log(r.stdout.trim())
+  }
+  seed()
+  const a=client(),b=client()
+  check(await a.auth.signInWithPassword({email:users[0].email,password}))
+  check(await b.auth.signInWithPassword({email:users[1].email,password}))
+  const project=check(await a.from('projects').select('*').single())
+  const shots=check(await a.from('shots').select('*').order('no'))
+  assert.equal(shots.length,31)
+  assert.equal(check(await a.from('bible_rules').select('*')).length,12)
+  check(await a.from('shots').update({notes:'=HYPERLINK("https://example.com")',stillStatus:'frei'}).eq('id',shots[0].id))
+  const renameRule=check(await a.from('bible_rules').select('id').limit(1).single())
+  check(await a.from('bible_rules').update({name:'Edited rule name'}).eq('id',renameRule.id))
+  seed()
+  assert.equal(check(await a.from('bible_rules').select('id')).length,12)
+  assert.equal(check(await a.from('shots').select('notes,stillStatus').eq('id',shots[0].id).single()).stillStatus,'frei')
+  const rule=check(await a.from('bible_rules').select('id').limit(1).single())
+  check(await a.from('bible_rules').update({check_text:'Integration recheck test'}).eq('id',rule.id))
+  assert.equal(check(await a.from('shots').select('needs_recheck').eq('id',shots[0].id).single()).needs_recheck,true)
+  const asset=check(await a.from('assets').insert({project_id:project.id,kind:'character',name:'Temporary integration asset'}).select().single())
+  const view=check(await a.from('asset_views').insert({asset_id:asset.id,view:'front'}).select().single())
+  const foreignAsset=await b.from('assets').insert({project_id:project.id,kind:'prop',name:'Forbidden'})
+  assert.ok(foreignAsset.error,'Cross-owner foreign key rejected')
+  browser=await chromium.launch({headless:true})
+  const context=await browser.newContext({javaScriptEnabled:false})
+  const page=await context.newPage()
+  page.setDefaultTimeout(15000)
+  page.setDefaultNavigationTimeout(15000)
+  for(const [lang,label] of [['de','Anmelden'],['en','Sign in'],['es','Iniciar sesión']]) {
+    await page.goto(`${base}/${lang}/login`)
+    assert.equal(await page.locator('h1').textContent(),label)
+  }
+  const unauth=await context.request.get(`${base}/api/shots`)
+  assert.equal(unauth.status(),401)
+  await page.goto(`${base}/de`)
+  assert.match(page.url(),/\/de\/login$/)
+  await page.locator('#email').fill(users[0].email)
+  await page.locator('#password').fill(password)
+  await Promise.all([page.waitForURL(`${base}/de`),page.getByRole('button',{name:'Anmelden',exact:true}).click()])
+  console.log('PASS login in all three languages, password submit without JavaScript, protected pages/API')
+  // Force the session metadata to expire, exercising refresh through proxy with real refresh tokens.
+  const authCookies=(await context.cookies()).filter(c=>c.name.includes('-auth-token')).sort((x,y)=>x.name.localeCompare(y.name))
+  const encoded=authCookies.map(c=>c.value).join('')
+  assert.ok(encoded.startsWith('base64-'))
+  const session=JSON.parse(Buffer.from(encoded.slice(7),'base64url').toString())
+  session.expires_at=1
+  const expired='base64-'+Buffer.from(JSON.stringify(session)).toString('base64url')
+  const cookieName=authCookies[0].name.replace(/\.\d+$/,'')
+  await context.clearCookies({name:new RegExp(cookieName)})
+  const chunks=expired.match(/.{1,3000}/g)
+  await context.addCookies(chunks.map((value,i)=>({name:chunks.length===1?cookieName:`${cookieName}.${i}`,value,url:base})))
+  const list=await context.request.get(`${base}/api/shots`)
+  assert.equal(list.status(),200,await list.text())
+  assert.equal((await list.json()).length,31)
+  const refreshed=(await context.cookies()).filter(c=>c.name.includes('-auth-token')).sort((x,y)=>x.name.localeCompare(y.name)).map(c=>c.value).join('')
+  assert.ok(JSON.parse(Buffer.from(refreshed.slice(7),'base64url').toString()).expires_at>1)
+  console.log('PASS expired session refreshed and response cookies persisted')
+  const upload=async(target)=>{
+    const r=await context.request.post(`${base}/api/uploads`,{headers:{origin:base},multipart:{...target,file:{name:'test.png',mimeType:'image/png',buffer:png}}})
+    assert.equal(r.status(),201,await r.text())
+    const attempt=await r.json();paths.push(attempt.file_path);return attempt
+  }
+  const attempt=await upload({shotId:shots[0].id})
+  assert.equal(attempt.source,'manual');assert.equal(attempt.prompt_used,shots[0].prompt)
+  assert.equal((await fetch(attempt.signedUrl)).status,200)
+  const detail=await (await context.request.get(`${base}/api/shots?no=1`)).json()
+  assert.equal(detail.stillStatus,'pruefung');assert.equal(detail.tries.length,1)
+  assert.equal(detail.tries[0].id,attempt.id)
+  const listAfter=await (await context.request.get(`${base}/api/shots`)).json()
+  assert.ok(listAfter[0].thumbnailUrl);assert.equal(listAfter[0].latestTry.id,attempt.id)
+  await upload({assetViewId:view.id})
+  assert.equal(check(await a.from('assets').select('still_status').eq('id',asset.id).single()).still_status,'pruefung')
+  assert.ok(check(await a.from('asset_views').select('image').eq('id',view.id).single()).image)
+  const bad=await context.request.post(`${base}/api/uploads`,{headers:{origin:base},multipart:{shotId:shots[0].id,file:{name:'fake.png',mimeType:'image/png',buffer:Buffer.from('<svg/>')}}})
+  assert.equal(bad.status(),400)
+  const csrf=await context.request.post(`${base}/api/uploads`,{headers:{origin:'https://evil.example'},multipart:{shotId:shots[0].id,file:{name:'test.png',mimeType:'image/png',buffer:png}}})
+  assert.equal(csrf.status(),403)
+  for(const table of ['projects','shots','bible_rules','assets','asset_views','tries']) {
+    assert.equal(check(await b.from(table).select('*')).length,0,`RLS ${table}`)
+    const anonymous=await anon.from(table).select('*'); assert.ok(anonymous.error || anonymous.data.length===0)
+  }
+  assert.ok((await b.storage.from('production-media').createSignedUrl(attempt.file_path,60)).error)
+  const forbidden=await b.storage.from('production-media').upload(`${users[0].id}/forbidden.png`,png,{contentType:'image/png'})
+  assert.ok(forbidden.error)
+  const publicUrl=a.storage.from('production-media').getPublicUrl(attempt.file_path).data.publicUrl
+  assert.notEqual((await fetch(publicUrl)).status,200)
+  const text=await context.request.get(`${base}/api/exports?format=txt&shots=1,2,3,4`)
+  assert.equal(text.status(),200)
+  assert.equal(((await text.text()).match(/^Shot \d/gm)??[]).length,4)
+  const csv=await context.request.get(`${base}/api/exports?format=csv`)
+  assert.equal(csv.status(),200);assert.ok((await csv.text()).includes("'=HYPERLINK"))
+  assert.equal((await context.request.get(`${base}/api/exports?shots=1,999`)).status(),404)
+  assert.equal((await context.request.get(`${base}/api/exports?shots=1-4`)).status(),400)
+  console.log('PASS 31 shots/12 rules, repeatable import, shot and asset uploads, private URLs, six-table RLS, foreign keys, invalid uploads, CSRF, rule invalidation, text/CSV exports')
+} catch(error) {
+  console.error('INTEGRATION FAILURE',error); throw error
+} finally {
+  if(browser) await browser.close()
+  if(paths.length) check(await admin.storage.from('production-media').remove(paths))
+  for(const user of users) {
+    // Delete any object whose metadata commit succeeded but whose HTTP assertion failed.
+    const {data:objects}=await admin.storage.from('production-media').list(user.id)
+    if(objects?.length) check(await admin.storage.from('production-media').remove(objects.map(o=>`${user.id}/${o.name}`)))
+    check(await admin.auth.admin.deleteUser(user.id))
+  }
+  console.log('Temporary test users, rows and media removed')
+}

@@ -1,0 +1,11 @@
+{
+  "login": {
+    "title": "Sign in",
+    "description": "Private access for Juan.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "error": "Sign-in failed. Please check your credentials.",
+    "logout": "Sign out"
+  }
+}

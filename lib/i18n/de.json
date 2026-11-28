@@ -1,0 +1,11 @@
+{
+  "login": {
+    "title": "Anmelden",
+    "description": "Privater Zugang für Juan.",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "error": "Anmeldung fehlgeschlagen. Bitte prüfe deine Zugangsdaten.",
+    "logout": "Abmelden"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "login": {
+    "title": "Iniciar sesión",
+    "description": "Acceso privado para Juan.",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "submit": "Iniciar sesión",
+    "error": "No se pudo iniciar sesión. Comprueba tus credenciales.",
+    "logout": "Cerrar sesión"
+  }
+}
