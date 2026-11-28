@@ -7,7 +7,8 @@
     "footer": "Status: foundation. The shots come from the shot plan of The Long Table."
   },
   "nav": {
-    "board": "Board"
+    "board": "Board",
+    "bible": "Story Bible"
   },
   "board": {
     "shots": "shots",
@@ -49,5 +50,65 @@
     "prompt": "Ready for clip",
     "offen": "Waiting for still"
   },
-  "selected": " selected"
+  "selected": " selected",
+  "bible": {
+    "lead": "The fixed rules of the film. Every prompt is built from them, and every image is checked against them.",
+    "all": "All {n}",
+    "blocker": "Blocker",
+    "warning": "Warning",
+    "inPrompt": "What the prompt says",
+    "inCheck": "What the check asks",
+    "applies": "Applies to: {x}",
+    "sideTitle": "Proposals for new rules",
+    "sideEmpty": "No proposals yet. They appear once the Locations and Characters stages run in the platform. You then decide what enters the Bible.",
+    "recheck": "If you change a rule, all affected stills are marked \"Check again\".",
+    "editSoon": "Editing and adding rules works once the database is in place."
+  },
+  "shot": {
+    "act": "Act {n}",
+    "open": "Open shot {n}",
+    "whatHappens": "What happens in the image",
+    "purpose": "What the shot is for",
+    "camera": "Camera",
+    "angle": "Angle",
+    "length": "Length",
+    "voiceover": "Voiceover",
+    "help": "What happens here?",
+    "helpDesc": "This is what the shot should show. The values come from the shot plan.",
+    "imagePrompt": "Image prompt",
+    "copy": "Copy prompt",
+    "copied": "Copied",
+    "chars": "{n} of {max} characters ({model})",
+    "imageModel": "Image model",
+    "imgModelDesc": "{refs} images, up to {res}, prompt up to {max} characters",
+    "helpPrompt": "The prompt comes from the shot plan. The number shows whether it fits the model you picked. Tap a model to select it.",
+    "attached": "Attached images",
+    "attachedCount": "{n} of {max} images ({model})",
+    "order": "The number is the order in Buzzy",
+    "noRefs": "This shot needs no reference images.",
+    "tooMany": "Too many images for this model.",
+    "tries": "Stills and attempts",
+    "noTries": "No attempt yet. Adding images is enabled once the image storage is in place.",
+    "helpTries": "Each image is 1 attempt. The check compares it with the Story Bible and the shot plan. You see all attempts side by side and approve exactly 1 still.",
+    "clip": "Clip",
+    "locked": "Locked",
+    "lockNote": "Only after the still is approved. The approved still becomes the start frame of the clip.",
+    "videoModel": "Video model",
+    "fits": "The shot needs {dur}. {model} can generate that directly.",
+    "tooShort": "The shot needs {dur}. {model} generates at least {min}.",
+    "keep": "Keep {x}",
+    "cut": "Trim {x}",
+    "twoWays": "2 ways: generate {min} and trim in the edit, or combine this shot with neighbouring shots in the same place into 1 clip with cuts.",
+    "clipCost": "A clip starts only when you start it yourself. You see the cost first.",
+    "sideTitle": "Status of shot {n}",
+    "sDesc": "Description",
+    "sDone": "done",
+    "sStill": "Still",
+    "sApproval": "Approval",
+    "sOpen": "open",
+    "sLocked": "locked",
+    "sCount": "Images: {n}",
+    "nextTitle": "Next step",
+    "nextText": "Copy the prompt and generate the image in Buzzy with the attached images in this order. Adding it here follows with the image storage."
+  }
 }

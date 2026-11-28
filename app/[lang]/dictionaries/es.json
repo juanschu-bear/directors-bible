@@ -7,7 +7,8 @@
     "footer": "Estado: estructura base. Los shots vienen del plan de shots de The Long Table."
   },
   "nav": {
-    "board": "Tablero"
+    "board": "Tablero",
+    "bible": "Story Bible"
   },
   "board": {
     "shots": "shots",
@@ -49,5 +50,65 @@
     "prompt": "Listo para clip",
     "offen": "Espera el still"
   },
-  "selected": " elegido"
+  "selected": " elegido",
+  "bible": {
+    "lead": "Las reglas fijas de la película. Cada prompt se construye con ellas y cada imagen se revisa según ellas.",
+    "all": "Todas {n}",
+    "blocker": "Bloqueante",
+    "warning": "Advertencia",
+    "inPrompt": "Qué dice el prompt",
+    "inCheck": "Qué pregunta la revisión",
+    "applies": "Se aplica a: {x}",
+    "sideTitle": "Propuestas de reglas nuevas",
+    "sideEmpty": "Todavía no hay propuestas. Aparecen cuando las etapas Localizaciones y Personajes funcionen en la plataforma. Entonces decides qué entra en la Bible.",
+    "recheck": "Si cambias una regla, todos los stills afectados se marcan como \"Revisar de nuevo\".",
+    "editSoon": "Editar y añadir reglas será posible cuando la base de datos esté lista."
+  },
+  "shot": {
+    "act": "Acto {n}",
+    "open": "Abrir shot {n}",
+    "whatHappens": "Qué ocurre en la imagen",
+    "purpose": "Para qué sirve el shot",
+    "camera": "Cámara",
+    "angle": "Ángulo",
+    "length": "Duración",
+    "voiceover": "Voz en off",
+    "help": "¿Qué ocurre aquí?",
+    "helpDesc": "Aquí está lo que el shot debe mostrar. Los valores vienen del plan de shots.",
+    "imagePrompt": "Prompt de imagen",
+    "copy": "Copiar prompt",
+    "copied": "Copiado",
+    "chars": "{n} de {max} caracteres ({model})",
+    "imageModel": "Modelo de imagen",
+    "imgModelDesc": "{refs} imágenes, hasta {res}, prompt de hasta {max} caracteres",
+    "helpPrompt": "El prompt viene del plan de shots. El número muestra si cabe en el modelo elegido. Toca un modelo para elegirlo.",
+    "attached": "Imágenes adjuntas",
+    "attachedCount": "{n} de {max} imágenes ({model})",
+    "order": "El número es el orden en Buzzy",
+    "noRefs": "Este shot no necesita imágenes de referencia.",
+    "tooMany": "Demasiadas imágenes para este modelo.",
+    "tries": "Stills e intentos",
+    "noTries": "Todavía no hay intentos. Podrás añadir imágenes cuando el almacenamiento esté listo.",
+    "helpTries": "Cada imagen es 1 intento. La revisión la compara con la Story Bible y el plan de shots. Ves todos los intentos lado a lado y apruebas exactamente 1 still.",
+    "clip": "Clip",
+    "locked": "Bloqueado",
+    "lockNote": "Solo después de aprobar el still. El still aprobado será el fotograma inicial del clip.",
+    "videoModel": "Modelo de vídeo",
+    "fits": "El shot necesita {dur}. {model} puede generarlo directamente.",
+    "tooShort": "El shot necesita {dur}. {model} genera como mínimo {min}.",
+    "keep": "Conservar {x}",
+    "cut": "Recortar {x}",
+    "twoWays": "2 caminos: generar {min} y recortar en la edición, o combinar este shot con los shots vecinos del mismo lugar en 1 clip con cortes.",
+    "clipCost": "Un clip solo empieza cuando tú lo inicias. Antes ves el coste.",
+    "sideTitle": "Estado del shot {n}",
+    "sDesc": "Descripción",
+    "sDone": "listo",
+    "sStill": "Still",
+    "sApproval": "Aprobación",
+    "sOpen": "pendiente",
+    "sLocked": "bloqueado",
+    "sCount": "Imágenes: {n}",
+    "nextTitle": "Siguiente paso",
+    "nextText": "Copia el prompt y genera la imagen en Buzzy con las imágenes adjuntas en este orden. Añadirla aquí llegará con el almacenamiento de imágenes."
+  }
 }

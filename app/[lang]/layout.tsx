@@ -33,6 +33,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s Bible</Link>
             <nav className="nav" aria-label={dict.shell.screens}>
               <Link href={`/${lang}`}>{dict.nav.board}</Link>
+              <Link href={`/${lang}/bible`}>{dict.nav.bible}</Link>
             </nav>
             <span className="lang" role="group" aria-label={dict.shell.language}>
               {locales.map((l) => (

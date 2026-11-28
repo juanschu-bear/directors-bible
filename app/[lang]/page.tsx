@@ -1,4 +1,5 @@
 import { getDictionary, getLocale } from './dictionaries'
+import Link from 'next/link'
 import { shots, totalDuration, formatSeconds } from '@/lib/shots'
 
 export default async function BoardPage() {
@@ -74,6 +75,7 @@ export default async function BoardPage() {
                 <div className="shots">
                   {list.map((s) => (
                     <article className="panel shot" key={s.no}>
+                      <Link className="cover" href={`/${lang}/shots/${s.no}`} aria-label={dict.shot.open.replace('{n}', String(s.no))}></Link>
                       <div className="pic empty">
                         <span>{t.noStill}</span>
                         <span className="n" style={{ position: 'absolute', left: 10, top: 10, background: 'var(--bg)', color: 'var(--ink)', padding: '0 9px', minWidth: 34, height: 34, borderRadius: 9, display: 'grid', placeItems: 'center', font: '700 .98rem var(--display)' }}>{s.no}</span>
@@ -91,7 +93,7 @@ export default async function BoardPage() {
                   {list.map((s) => (
                     <div className="r" key={s.no}>
                       <span className="no">{s.no}</span>
-                      <span className="t">{s.desc}</span>
+                      <Link className="t" href={`/${lang}/shots/${s.no}`} style={{ textDecoration: 'none' }}>{s.desc}</Link>
                       <span className="z s">{s.size}</span>
                       <span className="z d">{formatSeconds(s.dur, lang)}</span>
                       <span className={`chip s-${s.stillStatus}`}>{dict.still[s.stillStatus]}</span>

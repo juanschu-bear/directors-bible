@@ -7,7 +7,8 @@
     "footer": "Stand: Grundgerüst. Die Shots stammen aus dem Shot-Plan von The Long Table."
   },
   "nav": {
-    "board": "Board"
+    "board": "Board",
+    "bible": "Story Bible"
   },
   "board": {
     "shots": "Shots",
@@ -49,5 +50,65 @@
     "prompt": "Bereit für Clip",
     "offen": "Wartet auf Still"
   },
-  "selected": " gewählt"
+  "selected": " gewählt",
+  "bible": {
+    "lead": "Die festen Regeln des Films. Jeder Prompt wird aus ihnen gebaut, und jedes Bild wird gegen sie geprüft.",
+    "all": "Alle {n}",
+    "blocker": "Blocker",
+    "warning": "Warnung",
+    "inPrompt": "Das steht im Prompt",
+    "inCheck": "Das fragt die Prüfung",
+    "applies": "Gilt für: {x}",
+    "sideTitle": "Vorschläge für neue Regeln",
+    "sideEmpty": "Noch keine Vorschläge. Sie entstehen, sobald die Stufen Orte und Figuren in der Plattform laufen. Du entscheidest dann, was in die Bible kommt.",
+    "recheck": "Wenn du eine Regel änderst, werden alle betroffenen Stills als \"Neu prüfen\" markiert.",
+    "editSoon": "Regeln ändern und neue anlegen geht, sobald die Datenbank steht."
+  },
+  "shot": {
+    "act": "Akt {n}",
+    "open": "Shot {n} öffnen",
+    "whatHappens": "Was im Bild passiert",
+    "purpose": "Wozu der Shot da ist",
+    "camera": "Kamera",
+    "angle": "Winkel",
+    "length": "Länge",
+    "voiceover": "Voiceover",
+    "help": "Was passiert hier?",
+    "helpDesc": "Hier steht, was der Shot zeigen soll. Die Werte kommen aus dem Shot-Plan.",
+    "imagePrompt": "Bildprompt",
+    "copy": "Prompt kopieren",
+    "copied": "Kopiert",
+    "chars": "{n} von {max} Zeichen ({model})",
+    "imageModel": "Bildmodell",
+    "imgModelDesc": "{refs} Bilder, bis {res}, Prompt bis {max} Zeichen",
+    "helpPrompt": "Der Prompt kommt aus dem Shot-Plan. Die Zahl zeigt, ob er in das Modell passt, das du gewählt hast. Tippe ein Modell an, um es zu wählen.",
+    "attached": "Angehängte Bilder",
+    "attachedCount": "{n} von {max} Bildern ({model})",
+    "order": "Die Nummer ist die Reihenfolge in Buzzy",
+    "noRefs": "Dieser Shot braucht keine Referenzbilder.",
+    "tooMany": "Zu viele Bilder für dieses Modell.",
+    "tries": "Stills und Versuche",
+    "noTries": "Noch kein Versuch. Das Ablegen von Bildern wird freigeschaltet, sobald der Bildspeicher steht.",
+    "helpTries": "Jedes Bild ist 1 Versuch. Die Prüfung vergleicht es mit der Story Bible und dem Shot-Plan. Du siehst alle Versuche nebeneinander und gibst genau 1 Still frei.",
+    "clip": "Clip",
+    "locked": "Gesperrt",
+    "lockNote": "Erst nach der Freigabe des Stills. Das freigegebene Still wird das Startbild des Clips.",
+    "videoModel": "Videomodell",
+    "fits": "Der Shot braucht {dur}. {model} kann das direkt erzeugen.",
+    "tooShort": "Der Shot braucht {dur}. {model} erzeugt mindestens {min}.",
+    "keep": "{x} behalten",
+    "cut": "{x} kürzen",
+    "twoWays": "2 Wege: {min} erzeugen und im Schnitt kürzen, oder diesen Shot mit den Nachbar-Shots am selben Ort in 1 Clip mit Schnitten kombinieren.",
+    "clipCost": "Ein Clip startet nur, wenn du ihn selbst startest. Die Kosten siehst du vorher.",
+    "sideTitle": "Stand von Shot {n}",
+    "sDesc": "Beschreibung",
+    "sDone": "fertig",
+    "sStill": "Still",
+    "sApproval": "Freigabe",
+    "sOpen": "offen",
+    "sLocked": "gesperrt",
+    "sCount": "Bilder: {n}",
+    "nextTitle": "Nächster Schritt",
+    "nextText": "Kopiere den Prompt, erzeuge das Bild in Buzzy mit den angehängten Bildern in dieser Reihenfolge. Das Ablegen hier folgt mit dem Bildspeicher."
+  }
 }

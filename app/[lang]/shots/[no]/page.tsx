@@ -1,0 +1,165 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { getDictionary, getLocale } from '../../dictionaries'
+import { shots, formatSeconds } from '@/lib/shots'
+import { imageModels, videoModels } from '@/lib/models'
+import { CopyButton } from '@/components/CopyButton'
+
+export const instant = false
+
+const fill = (s: string, v: Record<string, string | number>) =>
+  Object.entries(v).reduce((acc, [k, x]) => acc.replace(`{${k}}`, String(x)), s)
+
+export default async function ShotPage({ params, searchParams }: PageProps<'/[lang]/shots/[no]'>) {
+  const lang = await getLocale()
+  const dict = await getDictionary()
+  const t = dict.shot
+  const { no } = await params
+  const shot = shots.find((s) => String(s.no) === no)
+  if (!shot) notFound()
+  const sp = await searchParams
+  const im = imageModels.find((m) => m.id === sp.im) ?? imageModels[0]
+  const vm = videoModels.find((m) => m.id === sp.vm) ?? videoModels[0]
+  const base = `/${lang}/shots/${shot.no}`
+  const href = (imId: string, vmId: string, hash: string) => `${base}?im=${imId}&vm=${vmId}#${hash}`
+  const nf = new Intl.NumberFormat(lang)
+  const n = shot.prompt.length
+  const pct = Math.min(100, Math.round((n / im.maxPrompt) * 100))
+  const refs = shot.attach.split(',').map((x) => x.trim()).filter(Boolean)
+  const refPct = Math.min(100, Math.round((refs.length / im.maxRefs) * 100))
+  const short = shot.dur < vm.min
+  const dur = formatSeconds(shot.dur, lang)
+  const min = formatSeconds(vm.min, lang)
+
+  return (
+    <section className="screen" id="shot">
+      <div className="banner">
+        <img className="only-light" src="/banners/b_light_shot.jpg" alt="" />
+        <img className="only-dark" src="/banners/b_dark_shot.jpg" alt="" />
+      </div>
+      <div className="wrap">
+        <div className="crumbs">
+          <Link href={`/${lang}`}>{dict.nav.board}</Link><span>/</span>
+          <span>{fill(t.act, { n: shot.act })}, {shot.actSub}</span><span>/</span><span>Shot {shot.no}</span>
+        </div>
+        <div className="head">
+          <div>
+            <h1>Shot {shot.no}</h1>
+            <div className="sub">
+              <span><b>{shot.size}</b></span><span>{dur}</span><span>{shot.angle}</span>
+              <span className={`chip s-${shot.stillStatus}`}>{dict.still[shot.stillStatus]}</span>
+            </div>
+          </div>
+          <div className="pager">
+            {shot.no > 1 && <Link className="btn ghost" href={`/${lang}/shots/${shot.no - 1}`}>Shot {shot.no - 1}</Link>}
+            {shot.no < shots.length && <Link className="btn ghost" href={`/${lang}/shots/${shot.no + 1}`}>Shot {shot.no + 1}</Link>}
+          </div>
+        </div>
+
+        <div className="shotgrid">
+          <div className="stack">
+            <article className="panel block" id="shot-bild">
+              <div className="top2"><h2>{t.whatHappens}</h2></div>
+              <p>{shot.desc}</p>
+              <p className="note">{shot.action}</p>
+              <dl className="facts">
+                <div><dt>{t.purpose}</dt><dd>{shot.purpose}</dd></div>
+                <div><dt>{t.camera}</dt><dd>{shot.move}</dd></div>
+                <div><dt>{t.angle}</dt><dd>{shot.angle}</dd></div>
+                <div><dt>{t.length}</dt><dd>{dur}</dd></div>
+              </dl>
+              {shot.vo && <div><div className="note">{t.voiceover}</div><p>{shot.vo}</p></div>}
+              <details className="help"><summary>{t.help}</summary><p>{t.helpDesc}</p></details>
+            </article>
+
+            <article className="panel block" id="shot-prompt">
+              <div className="top2"><h2>{t.imagePrompt}</h2><div className="actions"><CopyButton text={shot.prompt} label={t.copy} done={t.copied} /></div></div>
+              <div className="promptbox">{shot.prompt}</div>
+              <div className="countrow">
+                <span>{fill(t.chars, { n: nf.format(n), max: nf.format(im.maxPrompt), model: im.name })}</span>
+                <div className="meter" role="img" aria-label={`${pct} %`}><i style={{ width: `${pct}%` }}></i></div>
+              </div>
+              <div>
+                <div className="note" style={{ marginBottom: 8 }}>{t.imageModel}</div>
+                <div className="models">
+                  {imageModels.map((m) => (
+                    <Link key={m.id} className={`model${m.id === im.id ? ' on' : ''}`} href={href(m.id, vm.id, 'shot-prompt')} scroll={false} style={{ textDecoration: 'none' }}>
+                      <b>{m.name}</b><span>{fill(t.imgModelDesc, { refs: m.maxRefs, res: m.maxRes, max: nf.format(m.maxPrompt) })}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+              <details className="help"><summary>{t.help}</summary><p>{t.helpPrompt}</p></details>
+            </article>
+
+            <article className="panel block" id="shot-bilder">
+              <div className="top2"><h2>{t.attached}</h2>{refs.length > im.maxRefs && <span className="chip s-korrigieren">{t.tooMany}</span>}</div>
+              {refs.length === 0 ? <p className="note">{t.noRefs}</p> : (
+                <>
+                  <div className="countrow">
+                    <span>{fill(t.attachedCount, { n: refs.length, max: im.maxRefs, model: im.name })}</span>
+                    <div className="meter" role="img" aria-label={`${refs.length} / ${im.maxRefs}`}><i style={{ width: `${refPct}%` }}></i></div>
+                    <span>{t.order}</span>
+                  </div>
+                  <div className="refs">
+                    {refs.map((r, i) => (
+                      <div className="ref" key={r} style={{ gridTemplateColumns: 'auto 1fr' }}><span className="no">{i + 1}</span><div><h3>{r}</h3></div></div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </article>
+
+            <article className="panel block" id="shot-versuche">
+              <div className="top2"><h2>{t.tries}</h2></div>
+              <p className="note">{t.noTries}</p>
+              <details className="help"><summary>{t.help}</summary><p>{t.helpTries}</p></details>
+            </article>
+
+            <article className="panel block" id="shot-clip">
+              <div className="top2"><h2>{t.clip}</h2><span className="chip s-offen">{t.locked}</span></div>
+              <div className="lock"><span>{t.lockNote}</span></div>
+              <div>
+                <div className="note" style={{ marginBottom: 8 }}>{t.videoModel}</div>
+                <div className="models">
+                  {videoModels.map((m) => (
+                    <Link key={m.id} className={`model${m.id === vm.id ? ' on' : ''}`} href={href(im.id, m.id, 'shot-clip')} scroll={false} style={{ textDecoration: 'none' }}>
+                      <b>{m.name}</b><span>{m.range}, {m.maxRes}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <div className="note" style={{ marginBottom: 8 }}>{fill(short ? t.tooShort : t.fits, { dur, model: vm.name, min })}</div>
+                {short && (
+                  <>
+                    <div className="trim" role="img" aria-label={`${min}: ${dur}`}>
+                      <div className="keep" style={{ flex: shot.dur }}>{fill(t.keep, { x: dur })}</div>
+                      <div className="cut" style={{ flex: vm.min - shot.dur }}>{fill(t.cut, { x: formatSeconds(vm.min - shot.dur, lang) })}</div>
+                    </div>
+                    <p className="note" style={{ marginTop: 8 }}>{fill(t.twoWays, { min })}</p>
+                  </>
+                )}
+                <p className="note" style={{ marginTop: 8 }}>{t.clipCost}</p>
+              </div>
+            </article>
+          </div>
+          <aside className="sidepanel">
+            <div className="panel sp">
+              <h3>{fill(t.sideTitle, { n: shot.no })}</h3>
+              <ol className="steps">
+                <li className="done"><a href="#shot-bild"><span className="d2">✓</span><span className="sl">{t.sDesc}</span><span className="sr">{t.sDone}</span></a></li>
+                <li className="done"><a href="#shot-prompt"><span className="d2">✓</span><span className="sl">{t.imagePrompt}</span><span className="sr">{t.sDone}</span></a></li>
+                <li className="done"><a href="#shot-bilder"><span className="d2">✓</span><span className="sl">{t.attached}</span><span className="sr">{fill(t.sCount, { n: refs.length })}</span></a></li>
+                <li><a href="#shot-versuche"><span className="d2">4</span><span className="sl">{t.sStill}</span><span className="sr">{t.sOpen}</span></a></li>
+                <li><a href="#shot-versuche"><span className="d2">5</span><span className="sl">{t.sApproval}</span><span className="sr">{t.sOpen}</span></a></li>
+                <li><a href="#shot-clip"><span className="d2">6</span><span className="sl">{t.clip}</span><span className="sr">{t.sLocked}</span></a></li>
+              </ol>
+            </div>
+            <div className="panel sp"><h3>{t.nextTitle}</h3><p className="note">{t.nextText}</p></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  )
+}
