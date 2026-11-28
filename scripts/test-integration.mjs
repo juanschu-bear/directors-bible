@@ -167,6 +167,16 @@ try {
   const exportDir=await mkdtemp(join(tmpdir(),'db-export-test-'));try{await writeFile(join(exportDir,'project.zip'),await zip.body());const checkZip=spawnSync('unzip',['-t',join(exportDir,'project.zip')],{encoding:'utf8'});assert.equal(checkZip.status,0,checkZip.stderr);assert.ok(checkZip.stdout.includes(`media/still/${attempt.id}.png`));assert.ok(checkZip.stdout.includes('rules.json'))}finally{await rm(exportDir,{recursive:true,force:true})}
   for(const lang of ['de','en','es'])assert.equal((await context.request.get(`${base}/api/buzzy/connect?lang=${lang}`)).status(),200)
   console.log('PASS PDF, XLSX, streamed ZIP with approved media and localized Buzzy connection page')
+  const recovery=check(await admin.auth.admin.generateLink({type:'recovery',email:users[0].email,options:{redirectTo:`${base}/api/auth/confirm?next=/es/account`}}))
+  const resetContext=await browser.newContext({javaScriptEnabled:false}),resetPage=await resetContext.newPage()
+  await resetPage.goto(`${base}/api/auth/confirm?token_hash=${encodeURIComponent(recovery.properties.hashed_token)}&type=recovery&next=/es/account`)
+  assert.ok(resetPage.url().endsWith('/es/account'))
+  const changedPassword=crypto.randomUUID()+'aA!';await resetPage.locator('input[name="password"]').fill(changedPassword);await resetPage.locator('input[name="repeat"]').fill(changedPassword)
+  await resetPage.locator('form').filter({has:resetPage.locator('input[name="repeat"]')}).locator('button[type="submit"]').click();await resetPage.waitForURL('**/es/account?state=saved')
+  check(await client().auth.signInWithPassword({email:users[0].email,password:changedPassword}));assert.ok((await client().auth.signInWithPassword({email:users[0].email,password})).error)
+  const reused=await resetContext.request.get(`${base}/api/auth/confirm?token_hash=${encodeURIComponent(recovery.properties.hashed_token)}&type=recovery&next=/es/account`);assert.ok(reused.url().includes('/es/reset?state=link'))
+  await resetContext.close();console.log('PASS recovery token exchange, Spanish account password change without JavaScript, old password rejected, one-use token; no email sent')
+
   assert.equal((await context.request.get(`${base}/api/exports?shots=1,999`)).status(),404)
   assert.equal((await context.request.get(`${base}/api/exports?shots=1-4`)).status(),400)
   console.log('PASS 31 shots/12 rules, repeatable import, shot and asset uploads, private URLs, six-table RLS, foreign keys, invalid uploads, CSRF, rule invalidation, text/CSV exports')

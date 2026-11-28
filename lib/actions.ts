@@ -17,7 +17,13 @@ const rulePatch = editableRule
 function refresh() { revalidatePath('/[lang]', 'layout') }
 export async function updateShot(id: string, patch: z.infer<typeof shotPatch>) {
   const { supabase } = await requireUser()
-  const { data, error } = await supabase.from('shots').update(shotPatch.parse(patch)).eq('id', uuid.parse(id)).select('*').single()
+  const parsed=shotPatch.parse(patch);uuid.parse(id)
+  if(parsed.stillStatus==='frei'||parsed.stillStatus==='korrigieren'){
+    const {data:latest,error:le}=await supabase.from('tries').select('id').eq('shot_id',id).eq('kind','still').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1).maybeSingle();if(le)throw le
+    if(latest){const {error:de}=await supabase.rpc('decide_try',{p_try:latest.id,p_decision:parsed.stillStatus==='frei'?'approved':'rejected'});if(de)throw de}
+    else if(parsed.stillStatus==='frei')throw new Error('no_still_to_approve')
+  }
+  const { data, error } = await supabase.from('shots').update(parsed).eq('id', id).select('*').single()
   if (error) throw error
   refresh(); return data
 }

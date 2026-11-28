@@ -1,6 +1,6 @@
-# M2 backend delivery
+# M2 backend delivery — follow-up PR #4
 
-Branch `backend-m2`, based on `frontend-m1`; target `frontend-m1`. Supabase project: **directors-bible (hlhxsuvtfyctyjdcyvaw)**. Each section is committed and pushed independently. All eight implementation sections are pushed. Real Buzzy OAuth/tool-schema/price verification remains pending Juan’s connection; this is not yet a claim of end-to-end live Buzzy production.
+Branch `backend-m2`, based on `frontend-m1`; target `frontend-m1`. Supabase project: **directors-bible (hlhxsuvtfyctyjdcyvaw)**. PR #2 was merged after the first delivery; this follow-up PR contains the remaining changes. The current `frontend-m1` (through `14f3fac`) is merged into this branch without replacing Claude’s work. Each section was committed and pushed independently. All eight implementation sections are pushed. Real Buzzy OAuth/tool-schema/price verification remains pending Juan’s connection; this is not yet a claim of end-to-end live Buzzy production.
 
 ## Section 1 — direct media uploads
 
@@ -14,7 +14,7 @@ Completion independently verifies target ownership, expiry, storage size/type an
 
 Environment: `SUPABASE_SERVICE_ROLE_KEY` is now required **server-only** and has been installed as a protected variable in Vercel Preview/Production (encrypted in Development). No server credential is returned to the browser. Supabase global and bucket limits are 500 MiB. Migration: `20261129010001_m2_direct_uploads.sql`.
 
-**Claude handoff:** `components/UploadDrop.tsx` still has its own 4 MiB precheck; replace it with imported `IMAGE_LIMIT` from `lib/direct-upload-validation.ts`, and update the existing upload size texts in de/en/es to 30 MiB. The reserved frontend files were not edited. The helper itself already supports the new limit. Add a clip input/drop calling `uploadClip` (500 MiB).
+**Claude handoff:** the original 4 MiB frontend precheck has since been updated by Claude. The backend helper supports 30 MiB images and 500 MiB clips. Continue wiring the production/video controls described in parts 6–8.
 
 Official references: [signed uploads](https://supabase.com/docs/reference/javascript/storage-from-createsigneduploadurl), [resumable/presigned uploads](https://supabase.com/docs/guides/storage/uploads/resumable-uploads), [Sharp resizing](https://sharp.pixelplumbing.com/api-resize/).
 
@@ -56,7 +56,7 @@ Rule scopes now support `{all?: boolean, shots?: UUID[], locations?: assetUUID[]
 | `editProposal` | same | `proposalId, partialRuleFields` | updated pending RuleProposalRow |
 | `rejectProposal` | same | `proposalId` | rejected RuleProposalRow |
 
-All localized fields are `{de,en,es}`. Twelve seed rule names/categories have been translated in place; English prompt/check wording remains untouched. No mockup translation document was present under `docs/`; de/es translations were supplied from the existing seed categories. Existing translations are preserved by `scripts/import-rule-translations.mjs`. Stages 4/5 will populate proposals; accepting them is a user action, never automatic.
+All localized fields are `{de,en,es}`. Twelve seed rule names/categories have been translated in place; English prompt/check wording remains untouched. No mockup translation document was present under `docs/`; de/es translations were supplied from the existing seed categories. Existing translations are preserved by `scripts/import-rule-translations.mjs`. Stages 4/5 populate proposals; accepting them is a user action, never automatic.
 
 Migration `20261129030001_m2_rules_proposals.sql` applied. Build and unit tests pass. Live database tests verify narrow scope invalidation, old/new scope union, idempotent acceptance, and rejection of cross-user proposal access. Frontend: use `name_i18n[lang]` / `category_i18n[lang]` with legacy string fallback, and connect proposal actions. Reserved UI files remain untouched.
 
@@ -105,7 +105,7 @@ Clips use ffmpeg for start/middle/end, every planned boundary and detected scene
 
 Frontend: poll history while pending/running; display failed checks and allow rerun. Still failures set `stillStatus=korrigieren`. To preserve the existing clip enum, clip failures use **`clip_review_state=korrigieren`** while `clipStatus=pruefung`; render that new field. Asset failures set `still_status=korrigieren`. User approval is always separate. For bound external images, create a shot try before checking composition; reference images alone do not represent a shot candidate.
 
-Validation: 12 unit tests pass; TypeScript and production build pass. Real clip compute and full workflow dispatch are still being verified during remaining production work. Vercel Sandbox access/quota and a compatible ffmpeg install are required. Development: `FFMPEG_PATH` optionally overrides `ffmpeg` in PATH. A clip with over 80 distinct sample points is explicitly rejected instead of silently skipping cuts.
+Validation: 12 unit tests pass; TypeScript and production build pass. Real local clip compute, workflow dispatch and Vercel Sandbox access have been verified (details below). Vercel Sandbox access/quota and a compatible ffmpeg install are required. Development: `FFMPEG_PATH` optionally overrides `ffmpeg` in PATH. A clip with over 80 distinct sample points is explicitly rejected instead of silently skipping cuts.
 
 Sources: [Anthropic vision](https://platform.claude.com/docs/en/build-with-claude/vision), [Vercel Workflow Next.js integration](https://workflow-sdk.dev/docs/getting-started/next), [Vercel Sandbox SDK](https://vercel.com/docs/sandbox/sdk/javascript), [ffmpeg filters](https://ffmpeg.org/ffmpeg-filters.html).
 
@@ -157,7 +157,7 @@ The nine original `data/blocks.json` blocks are imported without overwriting edi
 
 Final cut requires an explicitly approved clip for every active shot, with a verified sufficient duration from its clip check. Single-shot clips take precedence over approved blocks. ffmpeg trims in film order, hard-cuts, normalizes to 1080p/24fps/H.264 + stereo AAC, preserves source audio and inserts silence for silent sources. It stores a private MP4 and EDL CSV. No partial film is silently exported if a shot is missing. Block reordering affects the work queue; final film order remains shot number.
 
-Validation: real local ffmpeg test generated a two-color clip, detected the actual 1.5-second cut, extracted deduplicated start/middle/end/planned frames and assembled two trimmed segments into a playable 1080p MP4 with audio. Unit tests cover discrete duration rounding, oversized blocks, prompt forms and EDL offsets. The full 31-shot cut awaits real approved clips. Sandbox render timeout is five minutes; failed renders are shown explicitly. Deployment access to Sandbox still needs verification.
+Validation: real local ffmpeg test generated a two-color clip, detected the actual 1.5-second cut, extracted deduplicated start/middle/end/planned frames and assembled two trimmed segments into a playable 1080p MP4 with audio. Unit tests cover discrete duration rounding, oversized blocks, prompt forms and EDL offsets. The full 31-shot cut awaits real approved clips. Sandbox render timeout is five minutes; failed renders are shown explicitly. Vercel Sandbox access and ffmpeg installation/execution were verified separately.
 
 ## Part 8 — Exports
 
@@ -184,3 +184,14 @@ Sources: [pdf-lib](https://pdf-lib.js.org/docs/api/classes/pdfdocument), [ExcelJ
 - Rule/reference edits increment a shot review revision; an old in-flight check cannot clear a newer recheck requirement. Unique approved-try indexes prevent concurrent double selections.
 
 Latest HTTP integration passed: all three login languages, refresh, >4 MiB TUS, PDF, XLSX, ZIP containing an approved image, private storage, CSRF and tenant isolation. Reserved frontend files remain unchanged.
+
+
+## Added task: password-reset mail and current integration
+
+Claude added section 10 to the task while working on the frontend. Hosted Supabase now has the production Site URL, production/branch-preview/local callback allowlist and a token-hash recovery template through `/api/auth/confirm`. Supabase exposes one recovery template; it includes German, English and Spanish text and preserves the requested locale through `.RedirectTo`. `scripts/configure-auth-mail.mjs` applies this configuration reproducibly without printing credentials. Custom SMTP is **not configured** because host/port/user/password/sender are not yet supplied; the existing Supabase default mail limits still apply. No email was sent by the tests.
+
+The browser integration verifies a generated one-time recovery token, Spanish account redirect, password change without JavaScript, old password rejection and rejection of the reused token. The permanent Juan password was not changed by these tests.
+
+The existing frontend's `updateShot(..., {stillStatus:'frei'})` now also approves its latest still try, so its approved images are included in ZIP exports; marking it for correction rejects that try. New production controls should call `decideTry(tryId, decision)` to choose a particular attempt. Buzzy's connection GET now redirects missing sessions to the locale login rather than showing raw unauthorized JSON.
+
+Dependency review: a compatible Zod override removes the six high-severity transitive findings introduced through Sandbox/Workflow. `npm audit` still reports 21 moderate transitive findings (minimatch/uuid chains); npm proposes major downgrades that would change runtime APIs. Those have not been forced. Build, unit tests and live-database/media tests pass with the compatible override.
