@@ -41,7 +41,9 @@ export default async function ExportPage({ searchParams }: PageProps<'/[lang]/ex
               <div className="top2">
                 <h2>{t.excerpt.replace('{a}', String(a)).replace('{b}', String(b))}</h2>
                 <div className="actions">
-                  <a className="btn ghost" href={`/api/exports?format=txt&shots=${numbers}`}>{t.txt}</a>
+                  {/* File download from an API route, so a plain link is correct here. */}
+                  {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+                  <a className="btn ghost" href={`/api/exports?format=txt&shots=${numbers}`} download>{t.txt}</a>
                   <CopyButton text={text} label={t.copy} done={t.copied} />
                 </div>
               </div>
@@ -52,7 +54,8 @@ export default async function ExportPage({ searchParams }: PageProps<'/[lang]/ex
             <div className="panel sp">
               <h3>{t.csvTitle}</h3>
               <p className="note">{t.csvNote.replace('{n}', String(shots.length))}</p>
-              <a className="btn primary" href="/api/exports?format=csv">{t.csv}</a>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a className="btn primary" href="/api/exports?format=csv" download>{t.csv}</a>
             </div>
           </aside>
         </div>
