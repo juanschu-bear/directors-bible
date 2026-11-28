@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getDictionary, getLocale } from '../../dictionaries'
-import { shots, formatSeconds } from '@/lib/shots'
+import { getShot, listShots, formatSeconds } from '@/lib/shots'
 import { imageModels, videoModels } from '@/lib/models'
 import { CopyButton } from '@/components/CopyButton'
+import { UploadDrop } from '@/components/UploadDrop'
+import { setStillStatus, saveNotes } from './actions'
 
 export const instant = false
 
@@ -15,8 +17,12 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const dict = await getDictionary()
   const t = dict.shot
   const { no } = await params
-  const shot = shots.find((s) => String(s.no) === no)
+  const num = Number(no)
+  if (!Number.isInteger(num) || num < 1) notFound()
+  const [shot, shots] = await Promise.all([getShot(num), listShots()])
   if (!shot) notFound()
+  const tries = shot.tries.filter((x) => x.kind === 'still')
+  const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const sp = await searchParams
   const im = imageModels.find((m) => m.id === sp.im) ?? imageModels[0]
   const vm = videoModels.find((m) => m.id === sp.vm) ?? videoModels[0]
@@ -111,14 +117,35 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
             </article>
 
             <article className="panel block" id="shot-versuche">
-              <div className="top2"><h2>{t.tries}</h2></div>
-              <p className="note">{t.noTries}</p>
+              <div className="top2"><h2>{t.tries}</h2><span className={`chip s-${shot.stillStatus}`}>{dict.still[shot.stillStatus]}</span></div>
+              {shot.needs_recheck && tries.length > 0 && <div className="lock"><span>{t.recheck}</span></div>}
+              <UploadDrop target={{ shotId: shot.id }} labels={{ title: t.dropTitle, sub: t.dropSub, choose: t.choose, uploading: t.uploading, error: t.uploadError, tooBig: t.tooBig }} />
+              {tries.length === 0 && <p className="note">{t.noTriesYet}</p>}
+              {tries.map((x, i) => (
+                <div className="att" key={x.id}>
+                  {x.signedUrl ? <a href={x.signedUrl} target="_blank" rel="noreferrer"><img src={x.signedUrl} alt="" /></a> : <div className="ph"></div>}
+                  <div>
+                    <h3>{fill(t.try, { n: tries.length - i })}</h3>
+                    <p className="note">{df.format(new Date(x.created_at))} · {x.source === 'manual' ? t.srcManual : x.source}</p>
+                    {i === 0 && (
+                      <div className="row" style={{ marginTop: 12 }}>
+                        {shot.stillStatus !== 'frei' && <form action={setStillStatus.bind(null, shot.id, 'frei')}><button className="btn primary" type="submit">{t.approve}</button></form>}
+                        {shot.stillStatus !== 'korrigieren' && <form action={setStillStatus.bind(null, shot.id, 'korrigieren')}><button className="btn ghost" type="submit">{t.needsFix}</button></form>}
+                        {shot.stillStatus !== 'pruefung' && <form action={setStillStatus.bind(null, shot.id, 'pruefung')}><button className="btn ghost" type="submit">{t.reopen}</button></form>}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+              <p className="note">{t.checkSoon}</p>
               <details className="help"><summary>{t.help}</summary><p>{t.helpTries}</p></details>
             </article>
 
             <article className="panel block" id="shot-clip">
-              <div className="top2"><h2>{t.clip}</h2><span className="chip s-offen">{t.locked}</span></div>
-              <div className="lock"><span>{t.lockNote}</span></div>
+              <div className="top2"><h2>{t.clip}</h2><span className={`chip s-${shot.clipStatus}`}>{shot.stillStatus === 'frei' ? dict.clip[shot.clipStatus] : t.locked}</span></div>
+              {shot.stillStatus === 'frei'
+                ? <div className="row"><Link className="btn primary" href={`/${lang}/video`}>{dict.nav.video}</Link></div>
+                : <div className="lock"><span>{t.lockNote}</span></div>}
               <div>
                 <div className="note" style={{ marginBottom: 8 }}>{t.videoModel}</div>
                 <div className="models">
@@ -151,12 +178,19 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
                 <li className="done"><a href="#shot-bild"><span className="d2">✓</span><span className="sl">{t.sDesc}</span><span className="sr">{t.sDone}</span></a></li>
                 <li className="done"><a href="#shot-prompt"><span className="d2">✓</span><span className="sl">{t.imagePrompt}</span><span className="sr">{t.sDone}</span></a></li>
                 <li className="done"><a href="#shot-bilder"><span className="d2">✓</span><span className="sl">{t.attached}</span><span className="sr">{fill(t.sCount, { n: refs.length })}</span></a></li>
-                <li><a href="#shot-versuche"><span className="d2">4</span><span className="sl">{t.sStill}</span><span className="sr">{t.sOpen}</span></a></li>
-                <li><a href="#shot-versuche"><span className="d2">5</span><span className="sl">{t.sApproval}</span><span className="sr">{t.sOpen}</span></a></li>
-                <li><a href="#shot-clip"><span className="d2">6</span><span className="sl">{t.clip}</span><span className="sr">{t.sLocked}</span></a></li>
+                <li className={tries.length > 0 ? 'done' : undefined}><a href="#shot-versuche"><span className="d2">{tries.length > 0 ? '✓' : 4}</span><span className="sl">{t.sStill}</span><span className="sr">{fill(t.tryCount, { n: tries.length })}</span></a></li>
+                <li className={shot.stillStatus === 'frei' ? 'done' : shot.stillStatus === 'korrigieren' ? 'bad' : undefined}><a href="#shot-versuche"><span className="d2">{shot.stillStatus === 'frei' ? '✓' : 5}</span><span className="sl">{t.sApproval}</span><span className="sr">{dict.still[shot.stillStatus]}</span></a></li>
+                <li><a href="#shot-clip"><span className="d2">6</span><span className="sl">{t.clip}</span><span className="sr">{shot.stillStatus === 'frei' ? dict.clip[shot.clipStatus] : t.sLocked}</span></a></li>
               </ol>
             </div>
-            <div className="panel sp"><h3>{t.nextTitle}</h3><p className="note">{t.nextText}</p></div>
+            <div className="panel sp"><h3>{t.nextTitle}</h3><p className="note">{shot.stillStatus === 'frei' ? t.nextClip : tries.length > 0 ? t.nextDecide : t.nextUpload}</p></div>
+            <div className="panel sp">
+              <h3>{t.notes}</h3>
+              <form action={saveNotes.bind(null, shot.id)} style={{ display: 'grid', gap: 10 }}>
+                <textarea className="notes" name="notes" aria-label={t.notes} defaultValue={shot.notes} maxLength={20000}></textarea>
+                <button className="btn ghost" type="submit">{t.saveNotes}</button>
+              </form>
+            </div>
           </aside>
         </div>
       </div>

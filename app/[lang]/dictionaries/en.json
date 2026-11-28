@@ -4,7 +4,7 @@
     "language": "Language",
     "toDark": "Dark version",
     "toLight": "Light version",
-    "footer": "Status: foundation. The shots come from the shot plan of The Long Table."
+    "footer": "The Long Table. The data comes from your database."
   },
   "nav": {
     "board": "Board",
@@ -25,7 +25,11 @@
     "clips": "Clips",
     "noStill": "No still yet",
     "statusStills": "Status of all {n} stills",
-    "statusClips": "Status of all {n} clips"
+    "statusClips": "Status of all {n} clips",
+    "nextNone": "No still has been added yet. Open shot 1, copy the prompt and add your first image.",
+    "nextCheck": "{n} stills are waiting for your decision.",
+    "openShot": "Open shot {n}",
+    "recheck": "Recheck"
   },
   "steps": [
     "Idea",
@@ -64,7 +68,10 @@
     "sideTitle": "Proposals for new rules",
     "sideEmpty": "No proposals yet. They appear once the Locations and Characters stages run in the platform. You then decide what enters the Bible.",
     "recheck": "If you change a rule, all affected stills are marked \"Check again\".",
-    "editSoon": "Editing and adding rules works once the database is in place."
+    "editSoon": "Editing and adding rules comes to the interface next.",
+    "statusApproved": "Approved",
+    "statusDraft": "Draft",
+    "statusInactive": "Inactive"
   },
   "shot": {
     "act": "Act {n}",
@@ -111,7 +118,27 @@
     "sLocked": "locked",
     "sCount": "Images: {n}",
     "nextTitle": "Next step",
-    "nextText": "Copy the prompt and generate the image in Buzzy with the attached images in this order. Adding it here follows with the image storage."
+    "nextText": "Copy the prompt and generate the image in Buzzy with the attached images in this order. Adding it here follows with the image storage.",
+    "dropTitle": "Drag images here",
+    "dropSub": "or choose them or paste from the clipboard. PNG, JPEG or WebP, up to 4 MB.",
+    "choose": "Choose images",
+    "uploading": "Uploading …",
+    "uploadError": "The image could not be saved: {x}",
+    "tooBig": "The file is larger than 4 MB.",
+    "try": "Attempt {n}",
+    "noTriesYet": "No attempt yet. Add your first image.",
+    "approve": "Approve still",
+    "needsFix": "Needs a fix",
+    "reopen": "Back to check",
+    "recheck": "Recheck: A Story Bible rule was changed.",
+    "notes": "Notes",
+    "saveNotes": "Save notes",
+    "srcManual": "Added by hand",
+    "checkSoon": "The automatic check against the Story Bible is not built yet.",
+    "nextUpload": "Copy the prompt, generate the image in Buzzy and add it under Stills and attempts.",
+    "nextDecide": "Look at the latest attempt and approve the still or set it to fix.",
+    "nextClip": "The still is approved. The clip is made on the Video page.",
+    "tryCount": "Attempts: {n}"
   },
   "world": {
     "lead": "Locations, characters and props of the film. Every element is defined once and reused in every shot.",
@@ -160,5 +187,14 @@
     "how4": "If it asks about starting frames: \"Neither, use as visual references\".",
     "auto": "Once the Buzzy connection is in place, the platform starts the blocks itself. A clip starts only on your click, with the cost shown first.",
     "promptSrc": "Template: {name}"
+  },
+  "login": {
+    "title": "Sign in",
+    "description": "Private access for Juan.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "error": "Sign-in failed. Please check your credentials.",
+    "logout": "Sign out"
   }
 }

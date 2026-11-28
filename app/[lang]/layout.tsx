@@ -4,6 +4,8 @@ import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { getDictionary, getLocale, locales } from './dictionaries'
+import { createClient } from '@/lib/supabase/server'
+import { logout } from './login/actions'
 import '../globals.css'
 
 const display = localFont({ src: '../fonts/bricolage.woff2', variable: '--font-display', weight: '200 800', display: 'swap' })
@@ -23,6 +25,8 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
   const lang = await getLocale()
   const dict = await getDictionary()
   const theme = (await cookies()).get('theme')?.value
+  const { data: auth } = await (await createClient()).auth.getClaims()
+  const signedIn = Boolean(auth?.claims?.sub)
   const fixed = theme === 'dark' || theme === 'light' ? theme : undefined
 
   return (
@@ -32,10 +36,12 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
           <div className="wrap">
             <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s Bible</Link>
             <nav className="nav" aria-label={dict.shell.screens}>
+              {signedIn && (<>
               <Link href={`/${lang}`}>{dict.nav.board}</Link>
               <Link href={`/${lang}/bible`}>{dict.nav.bible}</Link>
               <Link href={`/${lang}/world`}>{dict.nav.world}</Link>
               <Link href={`/${lang}/video`}>{dict.nav.video}</Link>
+            </>)}
             </nav>
             <span className="lang" role="group" aria-label={dict.shell.language}>
               {locales.map((l) => (
@@ -45,6 +51,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             {/* Plain links so the switch works without JavaScript. With no cookie the system setting decides. */}
             <a className="theme only-light" href={`/theme?to=dark&back=/${lang}`}>{dict.shell.toDark}</a>
             <a className="theme only-dark" href={`/theme?to=light&back=/${lang}`}>{dict.shell.toLight}</a>
+            {signedIn && <form action={logout.bind(null, lang)}><button className="theme" type="submit" style={{ background: 'none', cursor: 'pointer', font: 'inherit', fontSize: '.9rem', fontWeight: 550 }}>{dict.login.logout}</button></form>}
           </div>
         </header>
         <main>{children}</main>

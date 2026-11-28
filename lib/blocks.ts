@@ -1,6 +1,6 @@
 import ranges from '@/data/blocks.json'
 import master from '@/data/master_prompt.json'
-import { shots, type Shot } from '@/lib/shots'
+import type { Shot } from '@/lib/shots'
 
 export type Block = {
   no: number
@@ -14,7 +14,8 @@ export type Block = {
 }
 
 // Block plan for the video stage. Seed from the first full pass (2026-11-28); editable once the database exists.
-export const blocks: Block[] = (ranges as number[][]).map(([from, to], i) => {
+export function planBlocks(shots: Shot[]): Block[] {
+  return (ranges as number[][]).map(([from, to], i) => {
   const list = shots.filter((s) => s.no >= from && s.no <= to)
   let t = 0
   const cuts = list.map((s) => {
@@ -28,17 +29,18 @@ export const blocks: Block[] = (ranges as number[][]).map(([from, to], i) => {
     refs: all.filter((r) => !r.includes('to create')),
     missing: all.filter((r) => r.includes('to create')).map((r) => r.replace(/\s*\(to create\)/, '')),
   }
-})
+  })
+}
 
 export const masterPrompt = master
 
 const f1 = (n: number) => n.toFixed(1)
 
 // The prompt text goes to the video agent, so it is always English, whatever the interface language.
-export function blockPrompt(block: Block, modelLine: string) {
+export function blockPrompt(block: Block, modelLine: string, shotCount: number) {
   const first = block.shots[0]
   let out = master.text + '\n\n\nATTACHED SHOT PLANNER EXCERPT (source of truth)\n'
-  out += `The Long Table: Shot Planner. Excerpt: Shots ${block.from} to ${block.to} of ${shots.length}. Act ${first.act}: ${first.actSub}. Total ${f1(block.total)} s. Format 16:9.\n`
+  out += `The Long Table: Shot Planner. Excerpt: Shots ${block.from} to ${block.to} of ${shotCount}. Act ${first.act}: ${first.actSub}. Total ${f1(block.total)} s. Format 16:9.\n`
   for (const s of block.shots) {
     out += `\nShot ${s.no}\nSize: ${s.size}\nAngle: ${s.angle}\nCamera movement: ${s.move}\nDuration: ${f1(s.dur)} s\nImage and action: ${s.desc} ${s.action}\nNarrative purpose: ${s.purpose}\nReference images: ${s.attach}\nDialogue: ${s.vo ?? 'No dialogue'}\n`
   }

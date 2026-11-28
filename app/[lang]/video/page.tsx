@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { getDictionary, getLocale } from '../dictionaries'
-import { blocks, blockPrompt, masterPrompt } from '@/lib/blocks'
-import { formatSeconds, totalDuration } from '@/lib/shots'
+import { planBlocks, blockPrompt, masterPrompt } from '@/lib/blocks'
+import { formatSeconds, listShots } from '@/lib/shots'
 import { videoModels } from '@/lib/models'
 import { CopyButton } from '@/components/CopyButton'
 
@@ -16,6 +16,9 @@ const CREDITS_PER_SECOND_DRAFT = 35
 export default async function VideoPage({ searchParams }: PageProps<'/[lang]/video'>) {
   const lang = await getLocale()
   const dict = await getDictionary()
+  const shots = await listShots()
+  const blocks = planBlocks(shots)
+  const totalDuration = shots.reduce((sum, s) => sum + s.dur, 0)
   const t = dict.video
   const sp = await searchParams
   const vm = videoModels.find((m) => m.id === sp.vm) ?? videoModels[0]
@@ -57,7 +60,7 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
             </article>
 
             {blocks.map((b) => {
-              const text = blockPrompt(b, modelLine)
+              const text = blockPrompt(b, modelLine, shots.length)
               const lines = b.shots.filter((s) => s.vo)
               return (
                 <article className="panel block" key={b.no} id={`block-${b.no}`}>

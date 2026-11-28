@@ -1,8 +1,14 @@
 import { getDictionary, getLocale } from './dictionaries'
 import Link from 'next/link'
-import { shots, totalDuration, formatSeconds } from '@/lib/shots'
+import { listShots, formatSeconds } from '@/lib/shots'
+
+export const instant = false
 
 export default async function BoardPage() {
+  const shots = await listShots()
+  const totalDuration = shots.reduce((sum, shot) => sum + shot.dur, 0)
+  const waiting = shots.filter((s) => s.stillStatus === 'pruefung')
+  const anyStill = shots.some((s) => s.thumbnailUrl)
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.board
@@ -10,7 +16,6 @@ export default async function BoardPage() {
   const stillOrder = ['frei', 'pruefung', 'korrigieren', 'prompt', 'offen'] as const
   const clipOrder = ['frei', 'pruefung', 'prompt', 'offen'] as const
   const acts = [...new Set(shots.map((s) => s.act))]
-  // Until stills exist, the first open stage is the check stage (stage 8).
   const current = 7
 
   return (
@@ -32,7 +37,8 @@ export default async function BoardPage() {
           </div>
           <div className="panel next">
             <h3>{t.next}</h3>
-            <p>{t.nextEmpty}</p>
+            <p>{waiting.length > 0 ? t.nextCheck.replace('{n}', String(waiting.length)) : anyStill ? '' : t.nextNone}</p>
+            <div className="row"><Link className="btn primary" href={`/${lang}/shots/${(waiting[0] ?? shots[0]).no}`}>{t.openShot.replace('{n}', String((waiting[0] ?? shots[0]).no))}</Link></div>
           </div>
         </div>
 
@@ -76,14 +82,18 @@ export default async function BoardPage() {
                   {list.map((s) => (
                     <article className="panel shot" key={s.no}>
                       <Link className="cover" href={`/${lang}/shots/${s.no}`} aria-label={dict.shot.open.replace('{n}', String(s.no))}></Link>
-                      <div className="pic empty">
+                      {s.thumbnailUrl ? (
+                        <div className="pic"><img src={s.thumbnailUrl} alt="" /><span className="n">{s.no}</span></div>
+                      ) : (
+                        <div className="pic empty">
                         <span>{t.noStill}</span>
                         <span className="n" style={{ position: 'absolute', left: 10, top: 10, background: 'var(--bg)', color: 'var(--ink)', padding: '0 9px', minWidth: 34, height: 34, borderRadius: 9, display: 'grid', placeItems: 'center', font: '700 .98rem var(--display)' }}>{s.no}</span>
                       </div>
+                      )}
                       <div className="body">
                         <p className="desc">{s.desc}</p>
                         <div className="meta"><span>{s.size} · {formatSeconds(s.dur, lang)}</span><span className={`chip s-${s.stillStatus}`}>{dict.still[s.stillStatus]}</span></div>
-                        <div className="clipline"><span className={`chip s-${s.clipStatus}`}>{dict.clip[s.clipStatus]}</span></div>
+                        <div className="clipline"><span className={`chip s-${s.clipStatus}`}>{dict.clip[s.clipStatus]}</span>{s.needs_recheck && s.thumbnailUrl && <span className="chip s-korrigieren">{t.recheck}</span>}</div>
                       </div>
                     </article>
                   ))}

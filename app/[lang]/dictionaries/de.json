@@ -4,7 +4,7 @@
     "language": "Sprache",
     "toDark": "Dunkle Fassung",
     "toLight": "Helle Fassung",
-    "footer": "Stand: Grundgerüst. Die Shots stammen aus dem Shot-Plan von The Long Table."
+    "footer": "The Long Table. Die Daten kommen aus deiner Datenbank."
   },
   "nav": {
     "board": "Board",
@@ -25,7 +25,11 @@
     "clips": "Clips",
     "noStill": "Noch kein Still",
     "statusStills": "Status aller {n} Stills",
-    "statusClips": "Status aller {n} Clips"
+    "statusClips": "Status aller {n} Clips",
+    "nextNone": "Noch ist kein Still abgelegt. Öffne Shot 1, kopiere den Prompt und leg dein erstes Bild ab.",
+    "nextCheck": "{n} Stills warten auf deine Entscheidung.",
+    "openShot": "Shot {n} öffnen",
+    "recheck": "Neu prüfen"
   },
   "steps": [
     "Idee",
@@ -64,7 +68,10 @@
     "sideTitle": "Vorschläge für neue Regeln",
     "sideEmpty": "Noch keine Vorschläge. Sie entstehen, sobald die Stufen Orte und Figuren in der Plattform laufen. Du entscheidest dann, was in die Bible kommt.",
     "recheck": "Wenn du eine Regel änderst, werden alle betroffenen Stills als \"Neu prüfen\" markiert.",
-    "editSoon": "Regeln ändern und neue anlegen geht, sobald die Datenbank steht."
+    "editSoon": "Regeln ändern und neue anlegen kommt als Nächstes in die Oberfläche.",
+    "statusApproved": "Freigegeben",
+    "statusDraft": "Entwurf",
+    "statusInactive": "Inaktiv"
   },
   "shot": {
     "act": "Akt {n}",
@@ -111,7 +118,27 @@
     "sLocked": "gesperrt",
     "sCount": "Bilder: {n}",
     "nextTitle": "Nächster Schritt",
-    "nextText": "Kopiere den Prompt, erzeuge das Bild in Buzzy mit den angehängten Bildern in dieser Reihenfolge. Das Ablegen hier folgt mit dem Bildspeicher."
+    "nextText": "Kopiere den Prompt, erzeuge das Bild in Buzzy mit den angehängten Bildern in dieser Reihenfolge. Das Ablegen hier folgt mit dem Bildspeicher.",
+    "dropTitle": "Bilder hierher ziehen",
+    "dropSub": "oder auswählen oder aus der Zwischenablage einfügen. PNG, JPEG oder WebP, bis 4 MB.",
+    "choose": "Bilder auswählen",
+    "uploading": "Wird hochgeladen …",
+    "uploadError": "Das Bild konnte nicht gespeichert werden: {x}",
+    "tooBig": "Die Datei ist größer als 4 MB.",
+    "try": "Versuch {n}",
+    "noTriesYet": "Noch kein Versuch. Leg dein erstes Bild ab.",
+    "approve": "Still freigeben",
+    "needsFix": "Korrigieren",
+    "reopen": "Zurück auf Prüfung",
+    "recheck": "Neu prüfen: Eine Regel der Story Bible wurde geändert.",
+    "notes": "Notizen",
+    "saveNotes": "Notizen speichern",
+    "srcManual": "Von Hand abgelegt",
+    "checkSoon": "Die automatische Prüfung gegen die Story Bible ist noch nicht gebaut.",
+    "nextUpload": "Kopiere den Prompt, erzeuge das Bild in Buzzy und leg es unter Stills und Versuche ab.",
+    "nextDecide": "Sieh dir den neuesten Versuch an und gib das Still frei oder setz es auf Korrigieren.",
+    "nextClip": "Das Still ist freigegeben. Der Clip entsteht auf der Seite Video.",
+    "tryCount": "Versuche: {n}"
   },
   "world": {
     "lead": "Orte, Figuren und Gegenstände des Films. Jedes Element ist einmal festgelegt und wird in jedem Shot wiederverwendet.",
@@ -160,5 +187,14 @@
     "how4": "Fragt er nach Startbildern: \"Neither, use as visual references\".",
     "auto": "Sobald die Buzzy-Verbindung steht, startet die Plattform die Blöcke selbst. Ein Clip startet nur auf deinen Klick, mit Kosten vorab.",
     "promptSrc": "Vorlage: {name}"
+  },
+  "login": {
+    "title": "Anmelden",
+    "description": "Privater Zugang für Juan.",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "error": "Anmeldung fehlgeschlagen. Bitte prüfe deine Zugangsdaten.",
+    "logout": "Abmelden"
   }
 }

@@ -1,7 +1,9 @@
-import data from '@/data/rules.json'
-
-type L = { de: string; en: string; es: string }
-export type Rule = { id: string; cat: L; title: L; severity: 'blocker' | 'warnung'; promptText: string; checkText: string; applies: L }
-
-// Seed rules from the approved Story Bible. Replaced by the database in M1 backend.
-export const rules = data as Rule[]
+import 'server-only'
+import { requireUser } from './auth'
+import { getProjectId } from './projects'
+export async function listRules(projectId?: string) {
+  const { supabase } = await requireUser()
+  const { data, error } = await supabase.from('bible_rules').select('*').eq('project_id', await getProjectId(projectId)).order('category')
+  if (error) throw error
+  return data
+}

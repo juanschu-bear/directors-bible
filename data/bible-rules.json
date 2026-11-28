@@ -1,0 +1,134 @@
+[
+  {
+    "category": "Terrace",
+    "name": "Terrace",
+    "prompt_text": "Pale limestone terrace on a cliff above the sea. It is not at water level",
+    "check_text": "Pale limestone terrace on a cliff above the sea. It is not at water level",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "Pier",
+    "name": "Pier",
+    "prompt_text": "Separate modern teak pier below, with limestone steps and an olive tree",
+    "check_text": "Separate modern teak pier below, with limestone steps and an olive tree",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "Table",
+    "name": "Table",
+    "prompt_text": "Pale oak long table with a heavy block base",
+    "check_text": "Pale oak long table with a heavy block base",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "Chairs",
+    "name": "Chairs",
+    "prompt_text": "Woven armchairs: pale oak frame, woven cord back, grey linen cushion",
+    "check_text": "Woven armchairs: pale oak frame, woven cord back, grey linen cushion",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "Lanterns",
+    "name": "Lanterns",
+    "prompt_text": "Brass, hand-sized",
+    "check_text": "Brass, hand-sized",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "Place settings",
+    "name": "Place settings",
+    "prompt_text": "Sand-colored ceramic",
+    "check_text": "Sand-colored ceramic",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "Architecture",
+    "name": "Architecture",
+    "prompt_text": "Timber pavilions with large glass walls, terraced cliffside resort",
+    "check_text": "Timber pavilions with large glass walls, terraced cliffside resort",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "Sea",
+    "name": "Sea",
+    "prompt_text": "Calm",
+    "check_text": "Calm",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "People",
+    "name": "People",
+    "prompt_text": "Groomed, high-quality clothing, luxury resort look. Nothing rustic or disheveled",
+    "check_text": "Groomed, high-quality clothing, luxury resort look. Nothing rustic or disheveled",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "Likeness",
+    "name": "Likeness",
+    "prompt_text": "Juan (Man, the builder) must match the approved character views",
+    "check_text": "Juan (Man, the builder) must match the approved character views",
+    "severity": "warning",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "Count",
+    "name": "Count",
+    "prompt_text": "No extra people beyond the shot's \"People in frame\" value",
+    "check_text": "No extra people beyond the shot's \"People in frame\" value",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  },
+  {
+    "category": "Format",
+    "name": "Format",
+    "prompt_text": "Photorealistic cinematic still, 16:9",
+    "check_text": "Photorealistic cinematic still, 16:9",
+    "severity": "blocker",
+    "applies_to": {
+      "all": true
+    },
+    "status": "approved"
+  }
+]
