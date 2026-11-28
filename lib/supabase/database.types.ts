@@ -433,6 +433,7 @@ export type Database = {
           angle: string
           archived_at: string | null
           attach: string
+          clip_review_state: string | null
           clipStatus: string
           created_at: string
           desc: string
@@ -460,6 +461,7 @@ export type Database = {
           angle: string
           archived_at?: string | null
           attach: string
+          clip_review_state?: string | null
           clipStatus?: string
           created_at?: string
           desc: string
@@ -487,6 +489,7 @@ export type Database = {
           angle?: string
           archived_at?: string | null
           attach?: string
+          clip_review_state?: string | null
           clipStatus?: string
           created_at?: string
           desc?: string
@@ -585,11 +588,60 @@ export type Database = {
           },
         ]
       }
+      supervisor_runs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          details: Json | null
+          error: string | null
+          id: string
+          result: Json | null
+          status: string
+          try_id: string
+          user_id: string
+          workflow_id: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          details?: Json | null
+          error?: string | null
+          id?: string
+          result?: Json | null
+          status?: string
+          try_id: string
+          user_id: string
+          workflow_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          details?: Json | null
+          error?: string | null
+          id?: string
+          result?: Json | null
+          status?: string
+          try_id?: string
+          user_id?: string
+          workflow_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supervisor_runs_try_id_fkey"
+            columns: ["try_id"]
+            isOneToOne: false
+            referencedRelation: "tries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tries: {
         Row: {
           asset_id: string | null
           asset_view_id: string | null
           block_id: string | null
+          check_details: Json | null
+          check_status: string
           created_at: string
           credits_used: number
           decision: string | null
@@ -607,6 +659,8 @@ export type Database = {
           asset_id?: string | null
           asset_view_id?: string | null
           block_id?: string | null
+          check_details?: Json | null
+          check_status?: string
           created_at?: string
           credits_used?: number
           decision?: string | null
@@ -624,6 +678,8 @@ export type Database = {
           asset_id?: string | null
           asset_view_id?: string | null
           block_id?: string | null
+          check_details?: Json | null
+          check_status?: string
           created_at?: string
           credits_used?: number
           decision?: string | null
@@ -871,6 +927,8 @@ export type Database = {
           asset_id: string | null
           asset_view_id: string | null
           block_id: string | null
+          check_details: Json | null
+          check_status: string
           created_at: string
           credits_used: number
           decision: string | null
@@ -890,6 +948,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      finish_supervisor: {
+        Args: { p_details: Json; p_result: Json; p_run: string }
+        Returns: undefined
       }
       new_prompt_version: {
         Args: {
@@ -928,6 +990,8 @@ export type Database = {
           asset_id: string | null
           asset_view_id: string | null
           block_id: string | null
+          check_details: Json | null
+          check_status: string
           created_at: string
           credits_used: number
           decision: string | null

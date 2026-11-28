@@ -89,3 +89,22 @@ Approval is the gate: stages 4/5 create reusable assets plus pending rule propos
 Validation: 10 unit tests pass. `scripts/test-stages.mts` executes all eight stages against real Supabase with the injected AI provider, checking approval side effects (assets, five views, proposals, shots), idempotent approvals and downstream invalidation; it removes its isolated test account afterward. Production build passes. Writing streams currently run within the 300-second route budget; jobs/polling durability is delivered in section 6. Long or interrupted writing runs retain history and can be rerun; they do not silently approve partial output.
 
 Sources: [Anthropic TypeScript SDK](https://platform.claude.com/docs/en/api/typescript), [streaming](https://platform.claude.com/docs/en/build-with-claude/streaming), [model IDs](https://platform.claude.com/docs/en/models/overview).
+
+## Part 5 — Supervisor (delivered)
+
+Uploads enqueue a durable Vercel Workflow; check history survives browser navigation. Claude receives the candidate and named reference images, applicable approved rules and shot framing. Missing/unclear blockers fail; likeness is advisory. Results follow spec section 6 exactly in `tries.supervisor_result`; per-frame results, model usage and cut times are in `check_details`. `pass` waits in `pruefung`, never auto-approves. Failed checks remain rerunnable. Existing uploads are not silently billed/rechecked in bulk.
+
+Clips use ffmpeg for start/middle/end, every planned boundary and detected scene changes (threshold .3, tolerance .3 seconds). Frames are individually checked. Processing uses local ffmpeg during development and isolated Vercel Sandbox in deployment, with only a short-lived object URL. This avoids loading 500 MB into Vercel function memory or its temporary disk. Durable workflow steps are not automatically retried for paid Claude checks. A failed dispatch retains the uploaded try and records `dispatch_failed`.
+
+| Function / endpoint | Parameters | Return |
+|---|---|---|
+| `rerunCheck`, `lib/supervisor-actions.ts` | `tryId: UUID` | queued/existing active SupervisorRun |
+| `readCheckResults`, `lib/supervisor.ts` (server) | `tryId: UUID` | newest-first SupervisorRun[] with status/result/details/error |
+| `POST /api/supervisor` | `{tryId}` | 202 + run |
+| `GET /api/supervisor?tryId=…` | try UUID | run history |
+
+Frontend: poll history while pending/running; display failed checks and allow rerun. Still failures set `stillStatus=korrigieren`. To preserve the existing clip enum, clip failures use **`clip_review_state=korrigieren`** while `clipStatus=pruefung`; render that new field. Asset failures set `still_status=korrigieren`. User approval is always separate. For bound external images, create a shot try before checking composition; reference images alone do not represent a shot candidate.
+
+Validation: 12 unit tests pass; TypeScript and production build pass. Real clip compute and full workflow dispatch are still being verified during remaining production work. Vercel Sandbox access/quota and a compatible ffmpeg install are required. Development: `FFMPEG_PATH` optionally overrides `ffmpeg` in PATH. A clip with over 80 distinct sample points is explicitly rejected instead of silently skipping cuts.
+
+Sources: [Anthropic vision](https://platform.claude.com/docs/en/build-with-claude/vision), [Vercel Workflow Next.js integration](https://workflow-sdk.dev/docs/getting-started/next), [Vercel Sandbox SDK](https://vercel.com/docs/sandbox/sdk/javascript), [ffmpeg filters](https://ffmpeg.org/ffmpeg-filters.html).

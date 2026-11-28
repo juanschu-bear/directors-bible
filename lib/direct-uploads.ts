@@ -1,3 +1,4 @@
+import {enqueueCheck} from './supervisor'
 import 'server-only'
 import sharp from 'sharp'
 import { z } from 'zod'
@@ -48,5 +49,6 @@ export async function completeUpload(uploadId: string) {
  const recorded=await db.rpc('complete_upload',{p_id:i.id,p_user:userId,p_thumbnail:thumbnail})
  if(recorded.error) throw recorded.error
  const attempt=recorded.data
+ if(!i.try_id) await enqueueCheck(attempt.id,userId).catch(()=>console.error("supervisor_dispatch_failed"))
  return {...attempt,signedUrl:await signedMediaUrl(attempt.file_path),thumbnailUrl:await signedMediaUrl(attempt.thumbnail_path)}
 }

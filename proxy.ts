@@ -40,5 +40,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Skip Next.js internals, the theme switch and static files
-  matcher: ['/((?!_next|theme|banners|img|favicon.ico).*)'],
+  matcher: ['/((?!\\.well-known/workflow|_next|theme|banners|img|favicon.ico).*)'],
 }
