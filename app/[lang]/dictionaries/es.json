@@ -9,7 +9,8 @@
   "nav": {
     "board": "Tablero",
     "bible": "Story Bible",
-    "world": "Mundo"
+    "world": "Mundo",
+    "video": "Vídeo"
   },
   "board": {
     "shots": "shots",
@@ -131,5 +132,33 @@
     "viewsOf": "{n} de 5 vistas",
     "missingView": "falta",
     "preview": "Las imágenes son vistas previas reducidas. Los originales llegarán con el almacenamiento de imágenes."
+  },
+  "video": {
+    "title": "Vídeo",
+    "lead": "La película en bloques. Cada bloque es 1 vídeo con cortes. Copias el prompt terminado, subes las imágenes e inicias el bloque en el Buzzy Video Agent.",
+    "model": "Modelo de vídeo",
+    "draft": "Borrador (480p, económico)",
+    "final": "Final",
+    "quality": "Calidad",
+    "block": "Bloque {n}",
+    "shots": "Shots {a} a {b}",
+    "cuts": "Cortes",
+    "upload": "Sube estas imágenes",
+    "missing": "Aún no existe como imagen, se crea a partir del texto",
+    "copy": "Copiar prompt del bloque",
+    "copied": "Copiado",
+    "show": "Ver prompt",
+    "dialogue": "Líneas habladas",
+    "sum": "{n} bloques, {dur} en total",
+    "cost": "Unos {c} créditos en borrador (medición del 28.11.2026: unos 35 créditos por segundo). Las repeticiones se suman.",
+    "tooLong": "Demasiado largo para {model}",
+    "tooShort": "Más corto que el mínimo de {model}: generar {min} y recortar",
+    "howTitle": "Cómo iniciar un bloque",
+    "how1": "Abre una conversación nueva en el Buzzy Video Agent (Agent Mode).",
+    "how2": "Sube las imágenes del bloque.",
+    "how3": "Copia el prompt, pégalo y envía.",
+    "how4": "Si pregunta por fotogramas iniciales: \"Neither, use as visual references\".",
+    "auto": "Cuando la conexión con Buzzy esté lista, la plataforma iniciará los bloques. Un clip solo empieza con tu clic, con el coste por adelantado.",
+    "promptSrc": "Plantilla: {name}"
   }
 }

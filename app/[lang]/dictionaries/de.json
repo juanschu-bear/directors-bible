@@ -9,7 +9,8 @@
   "nav": {
     "board": "Board",
     "bible": "Story Bible",
-    "world": "Welt"
+    "world": "Welt",
+    "video": "Video"
   },
   "board": {
     "shots": "Shots",
@@ -131,5 +132,33 @@
     "viewsOf": "{n} von 5 Ansichten",
     "missingView": "fehlt",
     "preview": "Die Bilder hier sind verkleinerte Vorschauen. Die Originale kommen mit dem Bildspeicher."
+  },
+  "video": {
+    "title": "Video",
+    "lead": "Der Film in Blöcken. Jeder Block ist 1 Video mit Schnitten. Du kopierst den fertigen Prompt, lädst die Bilder hoch und startest den Block im Buzzy Video Agent.",
+    "model": "Videomodell",
+    "draft": "Entwurf (480p, günstig)",
+    "final": "Final",
+    "quality": "Qualität",
+    "block": "Block {n}",
+    "shots": "Shots {a} bis {b}",
+    "cuts": "Schnitte",
+    "upload": "Diese Bilder hochladen",
+    "missing": "Gibt es noch nicht als Bild, wird aus Text gebaut",
+    "copy": "Prompt für Block kopieren",
+    "copied": "Kopiert",
+    "show": "Prompt ansehen",
+    "dialogue": "Sprechzeilen",
+    "sum": "{n} Blöcke, zusammen {dur}",
+    "cost": "Geschätzt {c} Credits im Entwurf (Messung vom 28.11.2026: etwa 35 Credits pro Sekunde). Wiederholungen kommen dazu.",
+    "tooLong": "Zu lang für {model}",
+    "tooShort": "Kürzer als das Minimum von {model}: {min} erzeugen und kürzen",
+    "howTitle": "So startest du einen Block",
+    "how1": "Neue Unterhaltung im Buzzy Video Agent öffnen (Agent Mode).",
+    "how2": "Die Bilder des Blocks hochladen.",
+    "how3": "Prompt kopieren, einfügen, abschicken.",
+    "how4": "Fragt er nach Startbildern: \"Neither, use as visual references\".",
+    "auto": "Sobald die Buzzy-Verbindung steht, startet die Plattform die Blöcke selbst. Ein Clip startet nur auf deinen Klick, mit Kosten vorab.",
+    "promptSrc": "Vorlage: {name}"
   }
 }

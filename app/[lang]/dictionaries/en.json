@@ -9,7 +9,8 @@
   "nav": {
     "board": "Board",
     "bible": "Story Bible",
-    "world": "World"
+    "world": "World",
+    "video": "Video"
   },
   "board": {
     "shots": "shots",
@@ -131,5 +132,33 @@
     "viewsOf": "{n} of 5 views",
     "missingView": "missing",
     "preview": "The images here are downscaled previews. The originals arrive with the image storage."
+  },
+  "video": {
+    "title": "Video",
+    "lead": "The film in blocks. Each block is 1 video with cuts. You copy the finished prompt, upload the images and start the block in the Buzzy Video Agent.",
+    "model": "Video model",
+    "draft": "Draft (480p, low cost)",
+    "final": "Final",
+    "quality": "Quality",
+    "block": "Block {n}",
+    "shots": "Shots {a} to {b}",
+    "cuts": "Cuts",
+    "upload": "Upload these images",
+    "missing": "Does not exist as an image yet, built from text",
+    "copy": "Copy prompt for block",
+    "copied": "Copied",
+    "show": "View prompt",
+    "dialogue": "Spoken lines",
+    "sum": "{n} blocks, {dur} in total",
+    "cost": "About {c} credits in draft (measured 2026-11-28: about 35 credits per second). Retries come on top.",
+    "tooLong": "Too long for {model}",
+    "tooShort": "Shorter than the minimum of {model}: generate {min} and trim",
+    "howTitle": "How to start a block",
+    "how1": "Open a new conversation in the Buzzy Video Agent (Agent Mode).",
+    "how2": "Upload the images of the block.",
+    "how3": "Copy the prompt, paste it, send.",
+    "how4": "If it asks about starting frames: \"Neither, use as visual references\".",
+    "auto": "Once the Buzzy connection is in place, the platform starts the blocks itself. A clip starts only on your click, with the cost shown first.",
+    "promptSrc": "Template: {name}"
   }
 }
