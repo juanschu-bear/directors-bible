@@ -41,3 +41,21 @@ Imported into Juan's project: 19 world assets, 8 characters, 18 private preview 
 Read functions are server-only; mutations are Server Actions with validation and RLS. Existing `createAssetView` reuses a standard view instead of failing on duplicates. Missing labels can be resolved with `setShotReference`. Deletion is archival so production history is not destroyed. `name_i18n`/`description_i18n` carry the supplied de/en/es names and descriptions. New migration: `20261129020001_m2_world_library.sql`.
 
 Validation: confirmed eight characters each with all five standard view rows, 18 imported view images, 72 reference rows across all 31 shots. Integration additionally exercises cross-project linking and cross-user rejection, standard-view initialization, assigning a shot try to a view and RLS on the new tables. Supabase SSR creation now explicitly awaits request-time connection to avoid Next.js 16's asynchronous auth initialization entering prerendering.
+
+## Section 3 — rules, localization and proposals
+
+Rule scopes now support `{all?: boolean, shots?: UUID[], locations?: assetUUID[], characters?: assetUUID[]}`. Referenced asset views determine location/character applicability. A rule mutation invalidates only matching shots; changing its scope invalidates the union of old and new scope, so stills approved under removed constraints are also reviewed. Inactive/draft rules do not invalidate unrelated shots. Parent deletion remains safe.
+
+| Function | File | Parameters | Return |
+| --- | --- | --- | --- |
+| `createRule` | `lib/rule-actions.ts` | `{projectId?,name,category,severity,prompt_text,check_text,applies_to,name_i18n?,category_i18n?,status?}` | BibleRuleRow (approved by default) |
+| `updateRule` | `lib/actions.ts` | `id, patch` | BibleRuleRow; now also accepts i18n fields and explicit shot scopes |
+| `deleteRule` | `lib/rule-actions.ts` | `ruleId` | `{id}`, invalidates previously matching stills |
+| `listProposals` | `lib/rules.ts` | `projectId?, status='pending'` | RuleProposalRow[] newest first |
+| `acceptProposal` | `lib/rule-actions.ts` | `proposalId` | approved BibleRuleRow; atomic and idempotent |
+| `editProposal` | same | `proposalId, partialRuleFields` | updated pending RuleProposalRow |
+| `rejectProposal` | same | `proposalId` | rejected RuleProposalRow |
+
+All localized fields are `{de,en,es}`. Twelve seed rule names/categories have been translated in place; English prompt/check wording remains untouched. No mockup translation document was present under `docs/`; de/es translations were supplied from the existing seed categories. Existing translations are preserved by `scripts/import-rule-translations.mjs`. Stages 4/5 will populate proposals; accepting them is a user action, never automatic.
+
+Migration `20261129030001_m2_rules_proposals.sql` applied. Build and unit tests pass. Live database tests verify narrow scope invalidation, old/new scope union, idempotent acceptance, and rejection of cross-user proposal access. Frontend: use `name_i18n[lang]` / `category_i18n[lang]` with legacy string fallback, and connect proposal actions. Reserved UI files remain untouched.

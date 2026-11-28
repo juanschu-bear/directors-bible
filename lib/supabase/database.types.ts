@@ -140,10 +140,12 @@ export type Database = {
         Row: {
           applies_to: Json
           category: string
+          category_i18n: Json
           check_text: string
           created_at: string
           id: string
           name: string
+          name_i18n: Json
           project_id: string
           prompt_text: string
           seed_key: string | null
@@ -154,10 +156,12 @@ export type Database = {
         Insert: {
           applies_to?: Json
           category: string
+          category_i18n?: Json
           check_text: string
           created_at?: string
           id?: string
           name: string
+          name_i18n?: Json
           project_id: string
           prompt_text: string
           seed_key?: string | null
@@ -168,10 +172,12 @@ export type Database = {
         Update: {
           applies_to?: Json
           category?: string
+          category_i18n?: Json
           check_text?: string
           created_at?: string
           id?: string
           name?: string
+          name_i18n?: Json
           project_id?: string
           prompt_text?: string
           seed_key?: string | null
@@ -251,6 +257,78 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      rule_proposals: {
+        Row: {
+          accepted_rule_id: string | null
+          applies_to: Json
+          category: string
+          category_i18n: Json
+          check_text: string
+          created_at: string
+          id: string
+          name: string
+          name_i18n: Json
+          project_id: string
+          prompt_text: string
+          severity: string
+          source_run_id: string | null
+          source_stage: number | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          accepted_rule_id?: string | null
+          applies_to?: Json
+          category: string
+          category_i18n?: Json
+          check_text: string
+          created_at?: string
+          id?: string
+          name: string
+          name_i18n?: Json
+          project_id: string
+          prompt_text: string
+          severity: string
+          source_run_id?: string | null
+          source_stage?: number | null
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          accepted_rule_id?: string | null
+          applies_to?: Json
+          category?: string
+          category_i18n?: Json
+          check_text?: string
+          created_at?: string
+          id?: string
+          name?: string
+          name_i18n?: Json
+          project_id?: string
+          prompt_text?: string
+          severity?: string
+          source_run_id?: string | null
+          source_stage?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rule_proposals_accepted_rule_id_fkey"
+            columns: ["accepted_rule_id"]
+            isOneToOne: false
+            referencedRelation: "bible_rules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rule_proposals_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
       }
       shot_references: {
         Row: {
@@ -589,6 +667,31 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_rule_proposal: {
+        Args: { p_id: string }
+        Returns: {
+          applies_to: Json
+          category: string
+          category_i18n: Json
+          check_text: string
+          created_at: string
+          id: string
+          name: string
+          name_i18n: Json
+          project_id: string
+          prompt_text: string
+          seed_key: string | null
+          severity: string
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bible_rules"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       complete_upload: {
         Args: { p_id: string; p_thumbnail?: string; p_user: string }
         Returns: {
@@ -645,6 +748,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      rule_matches_shot: {
+        Args: { scope: Json; shot: string }
+        Returns: boolean
       }
       set_view_from_try: {
         Args: { p_try: string; p_view: string }

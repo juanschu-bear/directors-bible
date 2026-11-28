@@ -52,6 +52,17 @@ try {
   const secondProject=check(await a.from('projects').insert({title:'Second integration project'}).select().single())
   check(await a.from('project_assets').insert({project_id:secondProject.id,asset_id:asset.id}))
   assert.equal(check(await a.from('project_assets').select('project_id').eq('asset_id',asset.id)).length,2)
+  check(await a.from('shots').update({needs_recheck:false}).eq('project_id',project.id))
+  const scoped=check(await a.from('bible_rules').insert({project_id:project.id,name:'Scoped test',category:'Test',severity:'blocker',prompt_text:'Keep chair',check_text:'Check chair',applies_to:{shots:[shots[0].id]},status:'approved'}).select().single())
+  assert.deepEqual(check(await a.from('shots').select('no').eq('project_id',project.id).eq('needs_recheck',true)).map(x=>x.no),[1])
+  check(await a.from('shots').update({needs_recheck:false}).eq('project_id',project.id))
+  check(await a.from('bible_rules').update({applies_to:{shots:[shots[1].id]}}).eq('id',scoped.id))
+  assert.deepEqual(check(await a.from('shots').select('no').eq('project_id',project.id).eq('needs_recheck',true).order('no')).map(x=>x.no),[1,2])
+  const proposal=check(await a.from('rule_proposals').insert({project_id:project.id,source_stage:4,name:'Proposed test',category:'Test',severity:'warning',prompt_text:'Proposal',check_text:'Proposal check',applies_to:{shots:[shots[2].id]}}).select().single())
+  const accepted=check(await a.rpc('accept_rule_proposal',{p_id:proposal.id}))
+  assert.equal(check(await a.rpc('accept_rule_proposal',{p_id:proposal.id})).id,accepted.id)
+  assert.ok((await b.rpc('accept_rule_proposal',{p_id:proposal.id})).error)
+  console.log('PASS scoped recheck, old/new scope invalidation and atomic idempotent proposal acceptance')
   const foreignAsset=await b.from('assets').insert({project_id:project.id,kind:'prop',name:'Forbidden'})
   assert.ok(foreignAsset.error,'Cross-owner foreign key rejected')
   browser=await chromium.launch({headless:true})
@@ -130,7 +141,7 @@ try {
   assert.equal(bad.status(),400)
   const csrf=await context.request.post(`${base}/api/uploads`,{headers:{origin:'https://evil.example'},multipart:{shotId:shots[0].id,file:{name:'test.png',mimeType:'image/png',buffer:png}}})
   assert.equal(csrf.status(),403)
-  for(const table of ['projects','shots','bible_rules','assets','asset_views','tries','project_assets','shot_references','upload_intents','video_blocks']) {
+  for(const table of ['projects','shots','bible_rules','assets','asset_views','tries','project_assets','shot_references','upload_intents','video_blocks','rule_proposals']) {
     assert.equal(check(await b.from(table).select('*')).length,0,`RLS ${table}`)
     const anonymous=await anon.from(table).select('*'); assert.ok(anonymous.error || anonymous.data.length===0)
   }

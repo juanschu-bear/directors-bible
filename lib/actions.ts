@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { requireUser } from './auth'
 import { getProjectId } from './projects'
+import { editableRule } from './rule-validation'
 const uuid = z.uuid()
 const shotPatch = z.object({
   stillStatus: z.enum(['frei','pruefung','korrigieren','prompt','offen']).optional(),
@@ -10,12 +11,7 @@ const shotPatch = z.object({
   notes: z.string().max(20000).optional(), image_model: z.string().min(1).max(200).optional(),
   video_model: z.string().min(1).max(200).nullable().optional(),
 }).strict().refine((value) => Object.keys(value).length > 0)
-const rulePatch = z.object({
-  category: z.string().min(1).max(200).optional(), name: z.string().min(1).max(200).optional(),
-  severity: z.enum(['blocker','warning']).optional(), prompt_text: z.string().min(1).max(20000).optional(),
-  check_text: z.string().min(1).max(20000).optional(), status: z.enum(['draft','approved','inactive']).optional(),
-  applies_to: z.object({ all: z.boolean().optional(), locations: z.array(uuid).optional(), characters: z.array(uuid).optional() }).strict().optional(),
-}).strict().refine((value) => Object.keys(value).length > 0)
+const rulePatch = editableRule
 function refresh() { revalidatePath('/[lang]', 'layout') }
 export async function updateShot(id: string, patch: z.infer<typeof shotPatch>) {
   const { supabase } = await requireUser()
