@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createClient } from '@supabase/supabase-js'
 import { chromium } from '@playwright/test'
+import sharp from 'sharp'
+import { randomBytes } from 'node:crypto'
+import { Upload } from 'tus-js-client'
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL
 assert.equal(url,'https://hlhxsuvtfyctyjdcyvaw.supabase.co','Test only the dedicated directors-bible project')
 const run=`m1_integration_${Date.now()}_${crypto.randomUUID().slice(0,8)}`
@@ -53,7 +56,7 @@ try {
   page.setDefaultNavigationTimeout(15000)
   for(const [lang,label] of [['de','Anmelden'],['en','Sign in'],['es','Iniciar sesión']]) {
     await page.goto(`${base}/${lang}/login`)
-    assert.equal(await page.locator('h1').textContent(),label)
+    assert.equal(await page.getByRole('heading',{name:label,exact:true}).textContent(),label)
   }
   const unauth=await context.request.get(`${base}/api/shots`)
   assert.equal(unauth.status(),401)
@@ -93,6 +96,24 @@ try {
   assert.equal(detail.tries[0].id,attempt.id)
   const listAfter=await (await context.request.get(`${base}/api/shots`)).json()
   assert.ok(listAfter[0].thumbnailUrl);assert.equal(listAfter[0].latestTry.id,attempt.id)
+  const bigImage=await sharp(randomBytes(1500*1500*3),{raw:{width:1500,height:1500,channels:3}}).png().toBuffer()
+  assert.ok(bigImage.length>4*1024*1024)
+  const intentResponse=await context.request.post(`${base}/api/uploads/sign`,{headers:{origin:base},data:{kind:'still',shotId:shots[1].id,contentType:'image/png',size:bigImage.length}})
+  assert.equal(intentResponse.status(),200,await intentResponse.text())
+  const intent=await intentResponse.json()
+  const accessToken=(await a.auth.getSession()).data.session.access_token
+  await new Promise((resolve,reject)=>new Upload(bigImage,{endpoint:intent.resumableEndpoint,headers:{'x-signature':intent.token,Authorization:`Bearer ${accessToken}`} ,chunkSize:6*1024*1024,uploadDataDuringCreation:true,metadata:{bucketName:intent.bucket,objectName:intent.path,contentType:'image/png'},onSuccess:resolve,onError:(error)=>reject(new Error(error.message))}).start())
+  const completed=await context.request.post(`${base}/api/uploads/complete`,{headers:{origin:base},data:{uploadId:intent.uploadId}})
+  assert.equal(completed.status(),200,await completed.text())
+  const largeTry=await completed.json();paths.push(largeTry.file_path,largeTry.thumbnail_path)
+  assert.ok(largeTry.thumbnailUrl)
+  const thumb=await fetch(largeTry.thumbnailUrl);assert.equal(thumb.status,200)
+  const thumbMeta=await sharp(Buffer.from(await thumb.arrayBuffer())).metadata();assert.ok(thumbMeta.width<=512)
+  const duplicate=await context.request.post(`${base}/api/uploads/complete`,{headers:{origin:base},data:{uploadId:intent.uploadId}})
+  assert.equal((await duplicate.json()).id,largeTry.id,'Upload completion is idempotent')
+  const oversize=await context.request.post(`${base}/api/uploads/sign`,{headers:{origin:base},data:{kind:'clip',shotId:shots[1].id,contentType:'video/mp4',size:500*1024*1024+1}})
+  assert.equal(oversize.status(),400)
+  console.log('PASS direct signed resumable upload >4 MiB, stored thumbnail, idempotent completion, 500 MiB bound')
   await upload({assetViewId:view.id})
   assert.equal(check(await a.from('assets').select('still_status').eq('id',asset.id).single()).still_status,'pruefung')
   assert.ok(check(await a.from('asset_views').select('image').eq('id',view.id).single()).image)
@@ -118,7 +139,7 @@ try {
   assert.equal((await context.request.get(`${base}/api/exports?shots=1-4`)).status(),400)
   console.log('PASS 31 shots/12 rules, repeatable import, shot and asset uploads, private URLs, six-table RLS, foreign keys, invalid uploads, CSRF, rule invalidation, text/CSV exports')
 } catch(error) {
-  console.error('INTEGRATION FAILURE',error); throw error
+  console.error('INTEGRATION FAILURE',error.message); throw new Error(error.message)
 } finally {
   if(browser) await browser.close()
   if(paths.length) check(await admin.storage.from('production-media').remove(paths))
