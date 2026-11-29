@@ -31,3 +31,11 @@ export async function finalCut() {
   await createFinalCut()
   done()
 }
+
+export async function setNarrator(shotId: string, form: FormData) {
+  const assetId = String(form.get('assetId') ?? '')
+  if (!assetId) throw new Error('Speaker required')
+  const { setShotSpeaker } = await import('@/lib/voice-production')
+  await setShotSpeaker(shotId, assetId)
+  done()
+}

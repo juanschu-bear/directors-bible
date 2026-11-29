@@ -32,9 +32,10 @@ export async function quoteVoiceLine(input:{projectId:string;shotId:string;model
  if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw Error('model_catalog_stale')
  const {data:busy,error:be}=await supabase.from('production_jobs').select('id').eq('shot_id',s.id).eq('kind','voice').in('status',['queued','submitting','polling','checking']);if(be)throw be;if(busy.length)throw Error('voice_running')
  const model=modelSpec.parse(m.spec);if(model.kind!=='voice'||prompt.length>model.maxPrompt)throw Error('voice_model_limits')
- const rate=(await listPrices()).find(r=>r.model===p.model&&r.resolution==='voice'&&r.per==='generation');if(!rate)throw Error('price_unavailable')
- const {data,error:je}=await adminClient().from('production_jobs').insert({user_id:userId,project_id:projectId,shot_id:s.id,kind:'voice',model:p.model,prompt,parameters:{provider:'elevenlabs',mode:'text_to_speech',voiceId:a.voice_id},credits:rate.credits,max_attempts:1}).select().single();if(je)throw je
- return {...data,maximumCredits:rate.credits,priceKnown:true}
+ // No price on file never blocks a generation (Juan's rule): the line still runs, the cost shows as unknown.
+ const rate=(await listPrices()).find(r=>r.model===p.model&&r.resolution==='voice'&&r.per==='generation')
+ const {data,error:je}=await adminClient().from('production_jobs').insert({user_id:userId,project_id:projectId,shot_id:s.id,kind:'voice',model:p.model,prompt,parameters:{provider:'elevenlabs',mode:'text_to_speech',voiceId:a.voice_id},credits:rate?.credits??0,max_attempts:1}).select().single();if(je)throw je
+ return {...data,maximumCredits:rate?.credits??0,priceKnown:!!rate}
 }
 export async function quoteAllVoiceLines(input:{projectId:string;model:string}){
  const {supabase}=await requireUser(),projectId=await getProjectId(input.projectId)

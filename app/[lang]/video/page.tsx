@@ -12,7 +12,11 @@ import { CharacterViewsButton } from '@/components/CharacterViewsButton'
 import { UploadDrop } from '@/components/UploadDrop'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { VoiceScript } from '@/components/VoiceScript'
-import { setupBlock, split, merge, decide, finalCut } from './actions'
+import { setupBlock, split, merge, decide, finalCut, setNarrator } from './actions'
+import { VoiceCast } from '@/components/VoiceCast'
+import { listVoiceLines } from '@/lib/voices'
+import { listAssets } from '@/lib/assets'
+import { loc } from '@/lib/loc'
 
 export const instant = false
 
@@ -24,7 +28,11 @@ export default async function VideoPage() {
   const dict = await getDictionary()
   const t = dict.video
   const g = dict.gen
-  const [shots, blocks, exportsList, models, projectId, jobs] = await Promise.all([listShots(), listBlocks(), listMediaExports(), catalog('clip'), getProjectId(), listJobs()])
+  const [shots, blocks, exportsList, models, projectId, jobs, voiceLines, assets] = await Promise.all([listShots(), listBlocks(), listMediaExports(), catalog('clip'), getProjectId(), listJobs(), listVoiceLines(), listAssets()])
+  const figures = assets.filter((a) => a.kind === 'character')
+  const speakers = figures.filter((a) => voiceLines.some((l) => l.speakerId === a.id)).map((a) => ({ assetId: a.id, name: loc(a.name_i18n, lang, a.name), voiceId: a.voice_id, voiceName: a.voice_name, previewUrl: a.voice_preview_url, shots: voiceLines.filter((l) => l.speakerId === a.id).map((l) => l.no) }))
+  const voiceBusy = voiceLines.some((l) => l.running)
+  const resOf = (m: { resolutions: string[] }, quality: string) => (quality === 'draft' ? pick(m.resolutions, ['480p', '720p']) : pick(m.resolutions, ['1080p', '720p']))
   // Clip jobs that are still on their way, by block. The block shows the state itself and the page keeps refreshing.
   const live = new Map(jobs.filter((j) => j.block_id && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status)).map((j) => [j.block_id as string, j]))
   const failed = new Map(jobs.filter((j) => j.block_id && ['failed', 'needs_juan'].includes(j.status)).reverse().map((j) => [j.block_id as string, j]))
@@ -41,7 +49,7 @@ export default async function VideoPage() {
         <img className="only-dark" src="/banners/b_dark_video.jpg" alt="" />
       </div>
       <div className="wrap">
-        {(running || live.size > 0) && <AutoRefresh seconds={8} />}
+        {(running || live.size > 0 || voiceBusy) && <AutoRefresh seconds={8} />}
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
         <div className="shotgrid">
           <div className="stack">
@@ -59,7 +67,7 @@ export default async function VideoPage() {
                   <p className="note" style={{ margin: 0 }}>{fill(t.allState, { done, n: blocks.length, live: live.size })}</p>
                   {tpl && m ? (
                     <>
-                      <p className="note" style={{ margin: 0 }}>{fill(t.allWith, { m: m.name, q: tpl.quality === 'draft' ? t.draft : t.finalQ })}</p>
+                      <p className="note" style={{ margin: 0 }}>{fill(t.allWith, { m: m.name, q: resOf(m, tpl.quality) })}</p>
                       {open.length > 0 && <CharacterViewsButton primary locale={lang} action="allBlocks"
                         input={{ projectId, model: m.id, quality: tpl.quality === 'final' ? 'final' : 'draft', resolution: tpl.quality === 'draft' ? pick(m.resolutions, ['480p', '720p']) : pick(m.resolutions, ['1080p', '720p']), aspectRatio: pick(m.aspectRatios, ['16:9']), maxRefs: m.maxRefs }}
                         labels={{ quote: fill(t.allBtn, { n: open.length }), quoting: g.quoting, max: t.allMax, confirm: g.confirm, cancel: g.cancel, started: t.runStarted, error: g.error, unknown: fill(t.allUnknown, { n: open.length }), skipped: t.allSkipped, none: t.allNone }} />}
@@ -68,6 +76,62 @@ export default async function VideoPage() {
                 </div>
               )
             })()}
+            {voiceLines.length > 0 && (
+              <article className="panel block" id="stimmen">
+                <div className="top2"><h2>{t.vTitle}</h2></div>
+                <p className="note">{t.vLead}</p>
+                <div>
+                  <div className="stepno">1</div>
+                  <h3 style={{ margin: '6px 0' }}>{t.vStep1}</h3>
+                  <p className="note">{t.vStep1Text}</p>
+                  {voiceLines.filter((l) => !l.speakerId).map((l) => (
+                    <form key={l.shotId} action={setNarrator.bind(null, l.shotId)} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '10px 0' }}>
+                      <span style={{ flex: '1 1 16rem' }}><b>Shot {l.no}:</b> {l.line}</span>
+                      <select className="input" name="assetId" required defaultValue="" style={{ minWidth: '14rem' }} aria-label={t.vWho}>
+                        <option value="" disabled>{t.vWho}</option>
+                        {figures.map((a) => <option key={a.id} value={a.id}>{loc(a.name_i18n, lang, a.name)}</option>)}
+                      </select>
+                      <button className="btn ghost" type="submit">{t.vSetWho}</button>
+                    </form>
+                  ))}
+                  <VoiceCast speakers={speakers} labels={{ load: t.vLoad, loading: t.vLoading, loadError: t.vLoadError, search: t.vSearch, choose: t.vChoose, save: t.vSave, saved: t.vSaved, none: t.vNone, current: t.vCurrent, shots: t.vShots, count: t.vCount }} />
+                </div>
+                <div>
+                  <div className="stepno">2</div>
+                  <h3 style={{ margin: '6px 0' }}>{t.vStep2}</h3>
+                  <p className="note">{t.vStep2Text}</p>
+                  {voiceLines.some((l) => l.takes.every((x) => x.decision !== 'approved') && !l.running) && (
+                    <CharacterViewsButton primary locale={lang} action="quoteAllVoiceLines"
+                      input={{ projectId, model: 'eleven_v4' }}
+                      labels={{ quote: t.vMake, quoting: g.quoting, max: t.vMax, confirm: g.confirm, cancel: g.cancel, started: t.vStarted, error: g.error, unknown: t.vUnknown, skipped: t.vSkipped, none: t.vNoneReady }} />
+                  )}
+                </div>
+                <div>
+                  <div className="stepno">3</div>
+                  <h3 style={{ margin: '6px 0' }}>{t.vStep3}</h3>
+                  <p className="note">{t.vStep3Text}</p>
+                  {voiceLines.map((l) => {
+                    const who = figures.find((a) => a.id === l.speakerId)
+                    return (
+                      <div key={l.shotId} style={{ padding: '14px 0', borderTop: '1px solid var(--line)', display: 'grid', gap: 8 }}>
+                        <div><b>Shot {l.no}</b>{who && <> · {loc(who.name_i18n, lang, who.name)}</>} <span className="note">{l.line}</span></div>
+                        {l.running && <div><p className="note" style={{ margin: 0 }}>{t.vRunning}</p><div className="progress" aria-hidden="true"><i></i></div></div>}
+                        {l.failed && <p className="note" style={{ color: 'var(--coral)', margin: 0 }}>{t.runFailed}</p>}
+                        {!l.running && l.takes.length === 0 && !l.failed && <p className="note" style={{ margin: 0 }}>{t.vNoTake}</p>}
+                        {l.takes.map((x, i) => (
+                          <div key={x.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+                            <span className="note">{fill(t.vTake, { n: l.takes.length - i })}</span>
+                            {x.url && <audio controls preload="none" src={x.url} style={{ flex: '1 1 16rem', minWidth: 0 }}></audio>}
+                            {x.decision === 'approved' ? <span className="chip s-frei">{t.approved}</span> : <form action={decide.bind(null, x.id, 'approved')}><button className="btn primary" type="submit">{t.vApprove}</button></form>}
+                            {x.decision !== 'rejected' && x.decision !== 'approved' && <form action={decide.bind(null, x.id, 'rejected')}><button className="btn ghost" type="submit">{t.rejectClip}</button></form>}
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  })}
+                </div>
+              </article>
+            )}
             {blocks.map((b, bi) => {
               const list = shots.filter((s) => s.no >= b.shot_from && s.no <= b.shot_to)
               const agent = planBlocks(shots, [[b.shot_from, b.shot_to]])[0]
@@ -119,8 +183,15 @@ export default async function VideoPage() {
                   </div>
                   {lines.length > 0 && <div><div className="note" style={{ marginBottom: 8 }}>{t.dialogue}</div>{lines.map((s) => <p key={s.no}><b>Shot {s.no}:</b> {s.vo}</p>)}</div>}
 
+                  {ready && model && (
+                    <div className="pickbox" style={{ padding: '.9rem 1.1rem', display: 'flex', flexWrap: 'wrap', gap: '6px 18px', alignItems: 'baseline' }}>
+                      <strong>{fill(t.modelLine, { m: model.name })}</strong>
+                      <span className="note">{fill(t.resLine, { r: resOf(model, b.quality) })}</span>
+                      <span className="note">{b.strategy === 'single' ? t.sSingle : t.sCombined}</span>
+                    </div>
+                  )}
                   <details className="help" open={!ready && models.length > 0}>
-                    <summary>{t.setup}</summary>
+                    <summary>{ready ? t.setupChange : t.setup}</summary>
                     {models.length === 0 ? <p className="note" style={{ marginTop: 10 }}>{g.needCatalog}</p> : (
                       <form action={setupBlock.bind(null, b.id)} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
                         <div className="field"><label htmlFor={`m-${b.id}`}>{t.model}</label><select className="input" id={`m-${b.id}`} name="model" defaultValue={b.model ?? models[0].id}>{models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
@@ -145,6 +216,7 @@ export default async function VideoPage() {
                     <div style={{ display: 'grid', gap: 8 }}>
                       <div className="note">{t.platformPrompt}</div>
                       <div className="promptbox" style={{ whiteSpace: 'pre-wrap' }}>{b.prompt || b.plan.prompt}</div>
+                      {b.prompt && !b.prompt.startsWith(b.plan.prompt.slice(0, 60)) && <p className="note" style={{ color: 'var(--coral)', margin: 0 }}>{t.promptOld}</p>}
                       {job ? <div className="pickbox" style={{ padding: '1rem 1.25rem' }}><strong>{t.runTitle}</strong><p className="note" style={{ margin: '4px 0 0' }}>{fill(t.runText, { time: df.format(new Date(job.created_at)) })}</p><div className="progress" aria-hidden="true"><i></i></div></div> : <>
                       {lastFail && <p className="note" style={{ color: 'var(--coral)' }}>{t.runFailed}</p>}
                       <GenerateButton locale={lang} attempts={1}
