@@ -2,7 +2,10 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getDictionary, getLocale } from '../../dictionaries'
 import { getShot, listShots, formatSeconds } from '@/lib/shots'
-import { imageModels, videoModels } from '@/lib/models'
+import { imageModels as fallbackImage, videoModels as fallbackVideo } from '@/lib/models'
+import { catalog, pick } from '@/lib/catalog'
+import { getProjectId } from '@/lib/projects'
+import { GenerateButton } from '@/components/GenerateButton'
 import { CopyButton } from '@/components/CopyButton'
 import { UploadDrop } from '@/components/UploadDrop'
 import { setStillStatus, saveNotes, recheck } from './actions'
@@ -23,7 +26,10 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const { no } = await params
   const num = Number(no)
   if (!Number.isInteger(num) || num < 1) notFound()
-  const [shot, shots] = await Promise.all([getShot(num), listShots()])
+  const [shot, shots, catImage, catClip, projectId] = await Promise.all([getShot(num), listShots(), catalog('image'), catalog('clip'), getProjectId()])
+  // Synced Buzzy catalog when available, otherwise the limits noted on 2026-11-28 (display only).
+  const imageModels = catImage.length > 0 ? catImage.map((m) => ({ id: m.id, name: m.name, maxRefs: m.maxRefs, maxRes: m.resolutions.at(-1) ?? '', maxPrompt: m.maxPrompt })) : [...fallbackImage]
+  const videoModels = catClip.length > 0 ? catClip.map((m) => ({ id: m.id, name: m.name, min: m.minDuration ?? 0, range: `${m.minDuration ?? ''}–${m.maxDuration ?? ''} s`, maxRes: m.resolutions.at(-1) ?? '' })) : [...fallbackVideo]
   if (!shot) notFound()
   const tries = shot.tries.filter((x) => x.kind === 'still')
   const clips = shot.tries.filter((x) => x.kind === 'clip')
@@ -137,6 +143,14 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
               <div className="top2"><h2>{t.tries}</h2><span className={`chip s-${shot.stillStatus}`}>{dict.still[shot.stillStatus]}</span></div>
               {checking && <AutoRefresh />}
               {shot.needs_recheck && tries.length > 0 && <div className="lock"><span>{t.recheck}</span></div>}
+              {(() => {
+                const m = catImage.find((c) => c.id === im.id)
+                if (!m) return <p className="note">{dict.gen.needCatalog}</p>
+                const paths = refRows.flatMap((r) => (r.asset_views?.image ? [r.asset_views.image] : [])).slice(0, m.maxRefs)
+                return <GenerateButton locale={lang} attempts={3}
+                  input={{ projectId, shotId: shot.id, model: m.id, prompt: shot.prompt, resolution: pick(m.resolutions, ['2k', '1k']), aspectRatio: pick(m.aspectRatios, ['16:9']), references: paths }}
+                  labels={{ quote: dict.gen.image, quoting: dict.gen.quoting, max: dict.gen.max, confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error }} />
+              })()}
               <UploadDrop target={{ shotId: shot.id }} labels={{ title: t.dropTitle, sub: t.dropSub, choose: t.choose, uploading: t.uploading, error: t.uploadError, tooBig: t.tooBig }} />
               {tries.length === 0 && <p className="note">{t.noTriesYet}</p>}
               {tries.map((x, i) => (
@@ -171,9 +185,9 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
                     })()}
                     {i === 0 && (
                       <div className="row" style={{ marginTop: 12 }}>
-                        {shot.stillStatus !== 'frei' && <form action={setStillStatus.bind(null, shot.id, 'frei')}><button className="btn primary" type="submit">{t.approve}</button></form>}
-                        {shot.stillStatus !== 'korrigieren' && <form action={setStillStatus.bind(null, shot.id, 'korrigieren')}><button className="btn ghost" type="submit">{t.needsFix}</button></form>}
-                        {shot.stillStatus !== 'pruefung' && <form action={setStillStatus.bind(null, shot.id, 'pruefung')}><button className="btn ghost" type="submit">{t.reopen}</button></form>}
+                        {shot.stillStatus !== 'frei' && <form action={setStillStatus.bind(null, shot.id, x.id, 'frei')}><button className="btn primary" type="submit">{t.approve}</button></form>}
+                        {shot.stillStatus !== 'korrigieren' && <form action={setStillStatus.bind(null, shot.id, x.id, 'korrigieren')}><button className="btn ghost" type="submit">{t.needsFix}</button></form>}
+                        {shot.stillStatus !== 'pruefung' && <form action={setStillStatus.bind(null, shot.id, x.id, 'pruefung')}><button className="btn ghost" type="submit">{t.reopen}</button></form>}
                       </div>
                     )}
                   </div>

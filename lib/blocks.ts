@@ -14,8 +14,8 @@ export type Block = {
 }
 
 // Block plan for the video stage. Seed from the first full pass (2026-11-28); editable once the database exists.
-export function planBlocks(shots: Shot[]): Block[] {
-  return (ranges as number[][]).map(([from, to], i) => {
+export function planBlocks(shots: Shot[], custom?: number[][]): Block[] {
+  return (custom ?? (ranges as number[][])).map(([from, to], i) => {
   const list = shots.filter((s) => s.no >= from && s.no <= to)
   let t = 0
   const cuts = list.map((s) => {
