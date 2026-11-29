@@ -20,6 +20,6 @@ test('dialogue prompt asks for lip sync; closing voiceover is excluded',()=>{
 })
 import {normalizeVoices,voiceText} from '../lib/buzzy/voice-contracts'
 test('real voice_list envelope and optional labels are normalized',()=>{
- assert.deepEqual(normalizeVoices({voice_list:[{voice_id:'v',name:'Voice',preview_url:'https://example.com/v.mp3'}],total:1}),[{voiceId:'v',name:'Voice',previewUrl:'https://example.com/v.mp3',labels:{}}])
+ assert.deepEqual(normalizeVoices({voice_list:[{voice_id:'v',name:'Voice',preview_url:'https://example.com/v.mp3'}],total:1}),[{voiceId:'v',name:'Voice',previewUrl:'https://example.com/v.mp3',description:'',labels:{}}])
  assert.equal(voiceText('Optional closing voiceover: “Welcome home.”'),'Welcome home.')
 })
