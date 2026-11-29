@@ -328,7 +328,7 @@
     "lead": "Der Film in Blöcken. Jeder Block ist 1 Video mit Schnitten. Du kopierst den fertigen Prompt, lädst die Bilder hoch und startest den Block im Buzzy Video Agent.",
     "model": "Videomodell",
     "draft": "Entwurf: kleinste Auflösung des Modells, günstig",
-    "final": "Fertiger Film: höchste Auflösung des Modells, bis 1080p",
+    "final": "Fertiger Film",
     "quality": "Qualität",
     "block": "Block {n}",
     "shots": "Shots {a} bis {b}",
@@ -388,7 +388,8 @@
     "runTitle": "Der Clip wird gerade erzeugt",
     "runText": "Gestartet {time}. Ein Clip braucht meist einige Minuten. Die Seite lädt sich selbst neu, der fertige Clip erscheint hier im Block.",
     "runStarted": "Gestartet. Der Stand erscheint gleich hier im Block.",
-    "runFailed": "Der letzte Versuch ist fehlgeschlagen. Den Grund siehst du unter Produktion."
+    "runFailed": "Der letzte Versuch ist fehlgeschlagen. Den Grund siehst du unter Produktion.",
+    "finalQ": "Fertiger Film: höchste Auflösung des Modells, bis 1080p"
   },
   "login": {
     "title": "Anmelden",

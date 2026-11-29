@@ -328,7 +328,7 @@
     "lead": "The film in blocks. Each block is 1 video with cuts. You copy the finished prompt, upload the images and start the block in the Buzzy Video Agent.",
     "model": "Video model",
     "draft": "Draft: lowest resolution of the model, cheap",
-    "final": "Final film: highest resolution of the model, up to 1080p",
+    "final": "Final film",
     "quality": "Quality",
     "block": "Block {n}",
     "shots": "Shots {a} to {b}",
@@ -388,7 +388,8 @@
     "runTitle": "The clip is being generated",
     "runText": "Started {time}. A clip usually takes a few minutes. The page refreshes itself, the finished clip appears here in the block.",
     "runStarted": "Started. The state appears right here in the block.",
-    "runFailed": "The last attempt failed. You see the reason under Production."
+    "runFailed": "The last attempt failed. You see the reason under Production.",
+    "finalQ": "Final film: highest resolution of the model, up to 1080p"
   },
   "login": {
     "title": "Sign in",
