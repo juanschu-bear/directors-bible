@@ -471,3 +471,32 @@ footer.end{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--mute
 /* App: the menu wraps onto a second line instead of hiding entries off-screen */
 .nav{flex-wrap:wrap;overflow:visible;row-gap:0}
 .nav a{padding:9px 11px}
+
+/* Running job */
+.progress{display:grid;gap:10px;padding:18px 20px;border:1px solid var(--brass);border-radius:14px;background:var(--brassbg)}
+.progress-top{display:flex;align-items:center;gap:10px;font-size:1.05rem;color:var(--ink)}
+.progress-dot{width:10px;height:10px;border-radius:50%;background:var(--brass);animation:pulse 1.4s ease-in-out infinite}
+.progress-bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.progress-bar i{display:block;height:100%;width:38%;border-radius:99px;background:var(--brass);animation:slide 1.8s ease-in-out infinite}
+.progress p{margin:0;color:var(--muted);font-size:.95rem}
+@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.progress-bar i{animation:none;width:100%;opacity:.55}.progress-dot{animation:none}}
+/* Model choice as a titled list */
+.pickbox{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pickbox>summary{cursor:pointer;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 16px;list-style:none}
+.pickbox>summary::-webkit-details-marker{display:none}
+.pickbox>summary .lab{color:var(--muted);font-size:.9rem}
+.pickbox>summary b{font-size:1.02rem}
+.pickbox>summary .chg{margin-left:auto;color:var(--brassink);font-weight:600;font-size:.9rem}
+.pickbox[open]>summary{border-bottom:1px solid var(--line)}
+.pickbox h3{margin:16px 16px 4px;font-size:1rem}
+.pickbox .hint{margin:0 16px 10px;color:var(--muted);font-size:.9rem}
+.picklist{display:grid}
+.picklist a{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:14px;align-items:center;padding:12px 16px;border-top:1px solid var(--line);text-decoration:none;color:var(--muted);font-size:.92rem}
+.picklist a b{color:var(--ink);font-size:.98rem}
+.picklist a.on{background:var(--brassbg)}
+.picklist a .pick{color:var(--brassink);font-weight:600;font-size:.88rem;white-space:nowrap}
+@media (max-width:640px){.picklist a{grid-template-columns:1fr}}
+.stepno{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--brassbg);color:var(--brassink);font:700 .95rem var(--display);margin-right:10px;flex:none}
+.bigstill{display:block;width:100%;border-radius:14px;border:1px solid var(--line)}

@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Progress } from './Progress'
 
-type Labels = { quote: string; quoting: string; max: string; confirm: string; cancel: string; started: string; error: string; unknown: string }
+type Labels = { quote: string; quoting: string; max: string; confirm: string; cancel: string; started: string; error: string; unknown: string; runTitle?: string; runText?: string }
 
 // Two steps on purpose: first the cost, then the explicit start (spec: nothing paid starts without a click).
 export function GenerateButton({ input, attempts, labels, locale }: { input: Record<string, unknown>; attempts: number; labels: Labels; locale: string }) {
@@ -31,12 +32,15 @@ export function GenerateButton({ input, attempts, labels, locale }: { input: Rec
       await post({ action: 'start', jobId: quote.id, confirmedMaximumCredits: quote.maximumCredits })
       setState('started')
       router.refresh()
+      // Keep reading the page until the server shows the running job itself.
+      const id = setInterval(() => router.refresh(), 6000)
+      setTimeout(() => clearInterval(id), 180000)
     } catch { setState('error') }
   }
 
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      {(state === 'idle' || state === 'error' || state === 'started') && <button type="button" className="btn primary" style={{ justifySelf: 'start' }} onClick={getQuote}>{labels.quote}</button>}
+      {(state === 'idle' || state === 'error') && <button type="button" className="btn primary" style={{ justifySelf: 'start' }} onClick={getQuote}>{labels.quote}</button>}
       {state === 'busy' && <p className="note">{labels.quoting}</p>}
       {state === 'quoted' && quote && (
         <div className="lock" style={{ display: 'grid', gap: 10 }}>
@@ -44,7 +48,7 @@ export function GenerateButton({ input, attempts, labels, locale }: { input: Rec
           <div className="row"><button type="button" className="btn primary" onClick={start}>{labels.confirm}</button><button type="button" className="btn ghost" onClick={() => setState('idle')}>{labels.cancel}</button></div>
         </div>
       )}
-      {state === 'started' && <p className="note" role="status">{labels.started}</p>}
+      {state === 'started' && (labels.runTitle ? <Progress title={labels.runTitle} text={labels.runText ?? labels.started} /> : <p className="note" role="status">{labels.started}</p>)}
       {state === 'error' && <p className="note" role="alert" style={{ color: 'var(--coral)' }}>{labels.error}</p>}
     </div>
   )

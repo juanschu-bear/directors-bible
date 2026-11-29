@@ -3,12 +3,14 @@ import { notFound } from 'next/navigation'
 import { getDictionary, getLocale } from '../../dictionaries'
 import { getShot, listShots, formatSeconds } from '@/lib/shots'
 import { imageModels as fallbackImage, videoModels as fallbackVideo } from '@/lib/models'
-import { catalog, pick } from '@/lib/catalog'
+import { catalog, pick, modelLabel } from '@/lib/catalog'
+import { listJobs } from '@/lib/production'
+import { Progress } from '@/components/Progress'
 import { getProjectId } from '@/lib/projects'
 import { GenerateButton } from '@/components/GenerateButton'
 import { CopyButton } from '@/components/CopyButton'
 import { UploadDrop } from '@/components/UploadDrop'
-import { setStillStatus, saveNotes, recheck } from './actions'
+import { setStillStatus, saveNotes, recheck, useReferenceAsStill } from './actions'
 import { listShotReferences } from '@/lib/assets'
 import { readCheckResults } from '@/lib/supervisor'
 import { loc } from '@/lib/loc'
@@ -26,12 +28,16 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const { no } = await params
   const num = Number(no)
   if (!Number.isInteger(num) || num < 1) notFound()
-  const [shot, shots, catImage, catClip, projectId] = await Promise.all([getShot(num), listShots(), catalog('image'), catalog('clip'), getProjectId()])
+  const [shot, shots, catImage, catClip, projectId, jobs] = await Promise.all([getShot(num), listShots(), catalog('image'), catalog('clip'), getProjectId(), listJobs()])
   // Synced Buzzy catalog when available, otherwise the limits noted on 2026-11-28 (display only).
   const imageModels = catImage.length > 0 ? catImage.map((m) => ({ id: m.id, name: m.name, maxRefs: m.maxRefs, maxRes: m.resolutions.at(-1) ?? '', maxPrompt: m.maxPrompt })) : [...fallbackImage]
   const videoModels = catClip.length > 0 ? catClip.map((m) => ({ id: m.id, name: m.name, min: m.minDuration ?? 0, range: `${m.minDuration ?? ''}–${m.maxDuration ?? ''} s`, maxRes: m.resolutions.at(-1) ?? '' })) : [...fallbackVideo]
   if (!shot) notFound()
   const tries = shot.tries.filter((x) => x.kind === 'still')
+  // A job for this shot that has not ended yet: the page shows progress instead of the start button.
+  const job = jobs.find((j) => j.shot_id === shot.id && j.kind === 'image' && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status))
+  // The shot plan can say that a reference image is the still itself.
+  const noGen = /^no generation needed/i.test(shot.prompt.trim())
   const clips = shot.tries.filter((x) => x.kind === 'clip')
   const refRows = await listShotReferences(shot.id)
   const checkRuns = tries[0] ? await readCheckResults(tries[0].id) : []
@@ -99,19 +105,21 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
               <div className="top2"><h2>{t.imagePrompt}</h2><div className="actions"><CopyButton text={shot.prompt} label={t.copy} done={t.copied} /></div></div>
               <div className="promptbox">{shot.prompt}</div>
               <div className="countrow">
-                <span>{fill(t.chars, { n: nf.format(n), max: nf.format(im.maxPrompt), model: im.name })}</span>
+                <span>{fill(t.chars, { n: nf.format(n), max: nf.format(im.maxPrompt), model: modelLabel(im.name) })}</span>
                 <div className="meter" role="img" aria-label={`${pct} %`}><i style={{ width: `${pct}%` }}></i></div>
               </div>
-              <div>
-                <div className="note" style={{ marginBottom: 8 }}>{t.imageModel}</div>
-                <div className="models">
+              <details className="pickbox">
+                <summary><span className="lab">{t.imageModel}</span><b>{modelLabel(im.name)}</b>{im.id === imageModels[0].id && <span className="chip s-frei">{t.standard}</span>}<span className="chg">{t.changeModel}</span></summary>
+                <h3>{t.imageModelsTitle}</h3>
+                <p className="hint">{t.imageModelsHint}</p>
+                <div className="picklist">
                   {imageModels.map((m) => (
-                    <Link key={m.id} className={`model${m.id === im.id ? ' on' : ''}`} href={href(m.id, vm.id, 'shot-prompt')} scroll={false} style={{ textDecoration: 'none' }}>
-                      <b>{m.name}</b><span>{fill(t.imgModelDesc, { refs: m.maxRefs, res: m.maxRes, max: nf.format(m.maxPrompt) })}</span>
+                    <Link key={m.id} className={m.id === im.id ? 'on' : undefined} href={href(m.id, vm.id, 'shot-prompt')} scroll={false}>
+                      <b>{modelLabel(m.name)}</b><span>{fill(t.imgModelDesc, { refs: m.maxRefs, res: m.maxRes, max: nf.format(m.maxPrompt) })}</span><span className="pick">{m.id === im.id ? t.chosen : t.choose1}</span>
                     </Link>
                   ))}
                 </div>
-              </div>
+              </details>
               <details className="help"><summary>{t.help}</summary><p>{t.helpPrompt}</p></details>
             </article>
 
@@ -120,7 +128,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
               {refs.length === 0 ? <p className="note">{t.noRefs}</p> : (
                 <>
                   <div className="countrow">
-                    <span>{fill(t.attachedCount, { n: refs.length, max: im.maxRefs, model: im.name })}</span>
+                    <span>{fill(t.attachedCount, { n: refs.length, max: im.maxRefs, model: modelLabel(im.name) })}</span>
                     <div className="meter" role="img" aria-label={`${refs.length} / ${im.maxRefs}`}><i style={{ width: `${refPct}%` }}></i></div>
                     <span>{t.order}</span>
                   </div>
@@ -140,24 +148,38 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
             </article>
 
             <article className="panel block" id="shot-versuche">
-              <div className="top2"><h2>{t.tries}</h2><span className={`chip s-${shot.stillStatus}`}>{dict.still[shot.stillStatus]}</span></div>
-              {checking && <AutoRefresh />}
+              <div className="top2"><h2 style={{ display: 'flex', alignItems: 'center' }}><span className="stepno">1</span>{t.tries}</h2><span className={`chip s-${shot.stillStatus}`}>{dict.still[shot.stillStatus]}</span></div>
               {shot.needs_recheck && tries.length > 0 && <div className="lock"><span>{t.recheck}</span></div>}
-              {(() => {
-                const m = catImage.find((c) => c.id === im.id)
-                if (!m) return <p className="note">{dict.gen.needCatalog}</p>
-                const paths = refRows.flatMap((r) => (r.asset_views?.image ? [r.asset_views.image] : [])).slice(0, m.maxRefs)
-                return <GenerateButton locale={lang} attempts={3}
-                  input={{ projectId, shotId: shot.id, model: m.id, prompt: shot.prompt, resolution: pick(m.resolutions, ['2k', '1k']), aspectRatio: pick(m.aspectRatios, ['16:9']), references: paths }}
-                  labels={{ quote: dict.gen.image, quoting: dict.gen.quoting, max: dict.gen.max, confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error, unknown: dict.production.priceUnknown }} />
-              })()}
-              <UploadDrop target={{ shotId: shot.id }} labels={{ title: t.dropTitle, sub: t.dropSub, choose: t.choose, uploading: t.uploading, error: t.uploadError, tooBig: t.tooBig }} />
+              <p className="note">{t.stillLead}</p>
+              {(job || checking) && <AutoRefresh seconds={6} />}
+              {job ? <Progress title={t.runTitle} text={fill(t.runText, { a: Math.max(1, job.attempt), m: job.max_attempts })} />
+                : noGen ? (() => {
+                  const r = refRows.find((x) => x.asset_views?.image)
+                  return (
+                    <div className="lock" style={{ display: 'grid', gap: 10 }}>
+                      <span>{fill(t.noGen, { x: refs[0] ?? '' })}</span>
+                      {r?.asset_views && tries.length === 0 && <form action={useReferenceAsStill.bind(null, shot.id, r.asset_views.id)}><button className="btn primary" type="submit">{fill(t.noGenUse, { x: r.original_label })}</button></form>}
+                    </div>
+                  )
+                })()
+                : (() => {
+                  const m = catImage.find((c) => c.id === im.id)
+                  if (!m) return <p className="note">{dict.gen.needCatalog}</p>
+                  const paths = refRows.flatMap((r) => (r.asset_views?.image ? [r.asset_views.image] : [])).slice(0, m.maxRefs)
+                  return <GenerateButton locale={lang} attempts={3}
+                    input={{ projectId, shotId: shot.id, model: m.id, prompt: shot.prompt, resolution: pick(m.resolutions, ['2k', '1k']), aspectRatio: pick(m.aspectRatios, ['16:9']), references: paths }}
+                    labels={{ quote: tries.length > 0 ? t.genAgain : dict.gen.image, quoting: dict.gen.quoting, max: dict.gen.max, confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error, unknown: dict.production.priceUnknown, runTitle: t.runTitle, runText: fill(t.runText, { a: 1, m: 3 }) }} />
+                })()}
+              <details className="pickbox">
+                <summary><span className="lab">{t.ownImage}</span><span className="chg">{t.open1}</span></summary>
+                <div style={{ padding: 16 }}><UploadDrop target={{ shotId: shot.id }} labels={{ title: t.dropTitle, sub: t.dropSub, choose: t.choose, uploading: t.uploading, error: t.uploadError, tooBig: t.tooBig }} /></div>
+              </details>
               {tries.length === 0 && <p className="note">{t.noTriesYet}</p>}
               {tries.map((x, i) => (
                 <div className="att" key={x.id}>
                   {x.signedUrl ? <a href={x.signedUrl} target="_blank" rel="noreferrer"><img src={x.signedUrl} alt="" /></a> : <div className="ph"></div>}
                   <div>
-                    <h3>{fill(t.try, { n: tries.length - i })}</h3>
+                    <h3>{fill(t.try, { n: tries.length - i })}{i === 0 && <span className="note"> · {t.newest}</span>}</h3>
                     <p className="note">{df.format(new Date(x.created_at))} · {x.source === 'manual' ? t.srcManual : x.source}</p>
                     {i === 0 && (() => {
                       const v = (x.supervisor_result ?? checkRun?.result ?? null) as Verdict | null
@@ -198,7 +220,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
             </article>
 
             <article className="panel block" id="shot-clip">
-              <div className="top2"><h2>{t.clip}</h2><span className={`chip s-${shot.clipStatus}`}>{shot.stillStatus === 'frei' ? dict.clip[shot.clipStatus] : t.locked}</span></div>
+              <div className="top2"><h2 style={{ display: 'flex', alignItems: 'center' }}><span className="stepno">2</span>{t.clip}</h2><span className={`chip s-${shot.clipStatus}`}>{shot.stillStatus === 'frei' ? dict.clip[shot.clipStatus] : t.locked}</span></div>
               {shot.stillStatus === 'frei'
                 ? (
                   <>
@@ -213,18 +235,20 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
                   </>
                 )
                 : <div className="lock"><span>{t.lockNote}</span></div>}
-              <div>
-                <div className="note" style={{ marginBottom: 8 }}>{t.videoModel}</div>
-                <div className="models">
+              <details className="pickbox">
+                <summary><span className="lab">{t.videoModel}</span><b>{modelLabel(vm.name)}</b><span className="chg">{t.changeModel}</span></summary>
+                <h3>{t.videoModelsTitle}</h3>
+                <p className="hint">{t.videoModelsHint}</p>
+                <div className="picklist">
                   {videoModels.map((m) => (
-                    <Link key={m.id} className={`model${m.id === vm.id ? ' on' : ''}`} href={href(im.id, m.id, 'shot-clip')} scroll={false} style={{ textDecoration: 'none' }}>
-                      <b>{m.name}</b><span>{m.range}, {m.maxRes}</span>
+                    <Link key={m.id} className={m.id === vm.id ? 'on' : undefined} href={href(im.id, m.id, 'shot-clip')} scroll={false}>
+                      <b>{modelLabel(m.name)}</b><span>{m.range}, {m.maxRes}</span><span className="pick">{m.id === vm.id ? t.chosen : t.choose1}</span>
                     </Link>
                   ))}
                 </div>
-              </div>
+              </details>
               <div>
-                <div className="note" style={{ marginBottom: 8 }}>{fill(short ? t.tooShort : t.fits, { dur, model: vm.name, min })}</div>
+                <div className="note" style={{ marginBottom: 8 }}>{fill(short ? t.tooShort : t.fits, { dur, model: modelLabel(vm.name), min })}</div>
                 {short && (
                   <>
                     <div className="trim" role="img" aria-label={`${min}: ${dur}`}>
@@ -250,7 +274,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
                 <li><a href="#shot-clip"><span className="d2">6</span><span className="sl">{t.clip}</span><span className="sr">{shot.stillStatus === 'frei' ? dict.clip[shot.clipStatus] : t.sLocked}</span></a></li>
               </ol>
             </div>
-            <div className="panel sp"><h3>{t.nextTitle}</h3><p className="note">{shot.stillStatus === 'frei' ? t.nextClip : tries.length > 0 ? t.nextDecide : t.nextUpload}</p></div>
+            <div className="panel sp"><h3>{t.nextTitle}</h3><p className="note">{job ? t.nextRunning : shot.stillStatus === 'frei' ? t.nextClip : tries.length > 0 ? t.nextDecide : noGen ? t.nextNoGen : t.nextUpload}</p></div>
             <div className="panel sp">
               <h3>{t.notes}</h3>
               <form action={saveNotes.bind(null, shot.id)} style={{ display: 'grid', gap: 10 }}>

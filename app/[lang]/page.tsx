@@ -2,15 +2,19 @@ import { getDictionary, getLocale } from './dictionaries'
 import Link from 'next/link'
 import { listShots, formatSeconds } from '@/lib/shots'
 import { listProjects, getProjectId } from '@/lib/projects'
+import { listJobs } from '@/lib/production'
+import { AutoRefresh } from '@/components/AutoRefresh'
 
 export const instant = false
 
 export default async function BoardPage() {
-  const [shots, projects, projectId] = await Promise.all([listShots(), listProjects(), getProjectId()])
+  const [shots, projects, projectId, jobs] = await Promise.all([listShots(), listProjects(), getProjectId(), listJobs()])
+  const running = new Set(jobs.filter((j) => j.shot_id && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status)).map((j) => j.shot_id as string))
   const project = projects.find((p) => p.id === projectId)
   const totalDuration = shots.reduce((sum, shot) => sum + shot.dur, 0)
   const waiting = shots.filter((s) => s.stillStatus === 'pruefung')
-  const anyStill = shots.some((s) => s.thumbnailUrl)
+  // The next thing to do: decide on a waiting still first, otherwise the first shot that has no approved still.
+  const todo = waiting[0] ?? shots.find((s) => s.stillStatus !== 'frei')
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.board
@@ -39,10 +43,11 @@ export default async function BoardPage() {
           </div>
           <div className="panel next">
             <h3>{t.next}</h3>
-            <p>{waiting.length > 0 ? t.nextCheck.replace('{n}', String(waiting.length)) : anyStill ? '' : t.nextNone}</p>
-            {shots.length > 0
-              ? <div className="row"><Link className="btn primary" href={`/${lang}/shots/${(waiting[0] ?? shots[0]).no}`}>{t.openShot.replace('{n}', String((waiting[0] ?? shots[0]).no))}</Link></div>
-              : <div className="row"><Link className="btn primary" href={`/${lang}/write`}>{dict.nav.write}</Link></div>}
+            <p>{!todo ? t.nextAllDone : running.has(todo.id) ? t.nextRunning.replace('{n}', String(todo.no)) : waiting.length > 0 ? t.nextCheck.replace('{n}', String(waiting.length)) : todo.stillStatus === 'korrigieren' ? t.nextFix.replace('{n}', String(todo.no)) : t.nextMake.replace('{n}', String(todo.no))}</p>
+            {shots.length === 0
+              ? <div className="row"><Link className="btn primary" href={`/${lang}/write`}>{dict.nav.write}</Link></div>
+              : todo ? <div className="row"><Link className="btn primary" href={`/${lang}/shots/${todo.no}`}>{t.openShot.replace('{n}', String(todo.no))}</Link></div>
+              : <div className="row"><Link className="btn primary" href={`/${lang}/video`}>{dict.nav.video}</Link></div>}
           </div>
         </div>
 
@@ -76,12 +81,13 @@ export default async function BoardPage() {
           </div>
         </div>
 
+        {running.size > 0 && <AutoRefresh seconds={8} />}
+        <p className="note" style={{ margin: '28px 0 0' }}>{t.cardsHint}</p>
         {acts.map((act) => {
           const list = shots.filter((s) => s.act === act)
           return (
             <div className="act" key={act}>
               <h3>{list[0].actName}<small>{list[0].actSub}</small></h3>
-              {act === 1 ? (
                 <div className="shots">
                   {list.map((s) => (
                     <article className="panel shot" key={s.no}>
@@ -90,7 +96,7 @@ export default async function BoardPage() {
                         <div className="pic"><img src={s.thumbnailUrl} alt="" /><span className="n">{s.no}</span></div>
                       ) : (
                         <div className="pic empty">
-                        <span>{t.noStill}</span>
+                        <span>{running.has(s.id) ? t.cardRunning : t.noStill}</span>
                         <span className="n" style={{ position: 'absolute', left: 10, top: 10, background: 'var(--bg)', color: 'var(--ink)', padding: '0 9px', minWidth: 34, height: 34, borderRadius: 9, display: 'grid', placeItems: 'center', font: '700 .98rem var(--display)' }}>{s.no}</span>
                       </div>
                       )}
@@ -102,20 +108,6 @@ export default async function BoardPage() {
                     </article>
                   ))}
                 </div>
-              ) : (
-                <div className="panel rows">
-                  {list.map((s) => (
-                    <div className="r" key={s.no}>
-                      <span className="no">{s.no}</span>
-                      <Link className="t" href={`/${lang}/shots/${s.no}`} style={{ textDecoration: 'none' }}>{s.desc}</Link>
-                      <span className="z s">{s.size}</span>
-                      <span className="z d">{formatSeconds(s.dur, lang)}</span>
-                      <span className={`chip s-${s.stillStatus}`}>{dict.still[s.stillStatus]}</span>
-                      <span className="cc"><span className={`chip s-${s.clipStatus}`}>{dict.clip[s.clipStatus]}</span></span>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           )
         })}
