@@ -68,6 +68,12 @@ export async function checkJob(id:string){
   await db.from('production_jobs').update({status:'retry_ready',prompt:j.prompt+'\n'+verdict.promptFix}).eq('id',id)
   const reserved=await db.rpc('reserve_job',{p_job:id,p_user:j.user_id,p_attempt:j.attempt+1});if(reserved.error){await db.from('production_jobs').update({status:'needs_juan',error:'retry_budget_blocked'}).eq('id',id);return false}return true
  }
+ // A still that passes every rule is approved on the spot, so Juan only looks at the exceptions. He can reopen or replace it at any time. Clips are never approved automatically.
+ if(verdict.verdict==='pass'&&j.kind==='image'&&j.shot_id){
+  await db.from('tries').update({decision:'pending'}).eq('shot_id',j.shot_id).eq('kind','still').eq('decision','approved').neq('id',t.id)
+  await db.from('tries').update({decision:'approved'}).eq('id',t.id)
+  await db.from('shots').update({stillStatus:'frei',clipStatus:'prompt',needs_recheck:false}).eq('id',j.shot_id).eq('user_id',j.user_id)
+ }
  await db.from('production_jobs').update({status:verdict.verdict==='pass'?'complete':'needs_juan'}).eq('id',id);return false
 }
 export async function failJob(id:string){await adminClient().from('production_jobs').update({status:'needs_juan',error:'runner_failed_reservation_retained'}).eq('id',id).neq('status','complete')}

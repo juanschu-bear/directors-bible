@@ -42,7 +42,19 @@
     "cardsHint": "Cada tarjeta es 1 toma. Una imagen generada aparece sola en su tarjeta. Un clic en la tarjeta abre la toma.",
     "cardRunning": "Generando imagen …",
     "chipImage": "Imagen",
-    "chipClip": "Clip"
+    "chipClip": "Clip",
+    "autoTitle": "Todas las imágenes en automático",
+    "autoDone": "{d} de {n} listas",
+    "autoLead": "1 clic genera las imágenes de todas las tomas pendientes. El supervisor revisa cada imagen contra la Story Bible, la manda a generar de nuevo si hay un error (hasta 3 intentos) y aprueba él mismo las que pasan. Después solo ves las tomas que te necesitan.",
+    "autoStart": "Generar imágenes para {n} tomas",
+    "autoMax": "{n} tomas con {m}. Como máximo {c} créditos, con hasta 3 intentos por toma.",
+    "autoUnknown": "No hay precio guardado para {m}. Buzzy cobra según su propia tarifa, hasta 3 intentos por toma. ¿Empezar ahora?",
+    "autoRunTitle": "Generando {n} imágenes",
+    "autoRunText": "Las imágenes aparecen una tras otra en sus tarjetas. La página se actualiza sola.",
+    "autoNeed": "{n} tomas te necesitan: mirar, aprobar o generar de nuevo.",
+    "autoToVideo": "Todas las imágenes están listas. Seguir con los clips",
+    "autoSkipped": "Omitidas porque falta una imagen de referencia en el Mundo: toma {x}. Sube las imágenes en el Mundo y esas tomas entran en el siguiente clic.",
+    "autoNone": "Ahora mismo no puede empezar ninguna toma."
   },
   "steps": [
     "Idea",

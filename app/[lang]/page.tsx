@@ -4,17 +4,24 @@ import { listShots, formatSeconds } from '@/lib/shots'
 import { listProjects, getProjectId } from '@/lib/projects'
 import { listJobs } from '@/lib/production'
 import { AutoRefresh } from '@/components/AutoRefresh'
+import { CharacterViewsButton } from '@/components/CharacterViewsButton'
+import { Progress } from '@/components/Progress'
+import { catalog, pick, modelLabel } from '@/lib/catalog'
 
 export const instant = false
 
 export default async function BoardPage() {
-  const [shots, projects, projectId, jobs] = await Promise.all([listShots(), listProjects(), getProjectId(), listJobs()])
+  const [shots, projects, projectId, jobs, imageModels] = await Promise.all([listShots(), listProjects(), getProjectId(), listJobs(), catalog('image')])
+  const model = imageModels.find((m) => m.id.includes('seedream-5-5')) ?? imageModels[0]
   const running = new Set(jobs.filter((j) => j.shot_id && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status)).map((j) => j.shot_id as string))
   const project = projects.find((p) => p.id === projectId)
   const totalDuration = shots.reduce((sum, shot) => sum + shot.dur, 0)
   const waiting = shots.filter((s) => s.stillStatus === 'pruefung')
   // The next thing to do: decide on a waiting still first, otherwise the first shot that has no approved still.
   const todo = waiting[0] ?? shots.find((s) => s.stillStatus !== 'frei')
+  const missing = shots.filter((s) => s.stillStatus !== 'frei' && !running.has(s.id))
+  const needYou = shots.filter((s) => (s.stillStatus === 'korrigieren' || s.stillStatus === 'pruefung') && !running.has(s.id))
+  const done = shots.filter((s) => s.stillStatus === 'frei').length
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.board
@@ -58,6 +65,25 @@ export default async function BoardPage() {
             </li>
           ))}
         </ol>
+
+        <div className="panel block" id="auto" style={{ marginBottom: 20 }}>
+          <div className="top2"><h2>{t.autoTitle}</h2><span className={`chip s-${done === shots.length ? 'frei' : 'offen'}`}>{t.autoDone.replace('{d}', String(done)).replace('{n}', n)}</span></div>
+          <p className="note">{t.autoLead}</p>
+          {running.size > 0 && <Progress title={t.autoRunTitle.replace('{n}', String(running.size))} text={t.autoRunText} />}
+          {running.size === 0 && model && missing.length > 0 && (
+            <CharacterViewsButton primary locale={lang} action="allShots"
+              input={{ projectId, model: model.id, resolution: pick(model.resolutions, ['2k', '1k']), aspectRatio: pick(model.aspectRatios, ['16:9']), maxRefs: model.maxRefs }}
+              labels={{ quote: t.autoStart.replace('{n}', String(missing.length)), quoting: dict.gen.quoting, max: t.autoMax.replace('{m}', modelLabel(model.name)), confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error, unknown: t.autoUnknown.replace('{m}', modelLabel(model.name)), skipped: t.autoSkipped, none: t.autoNone }} />
+          )}
+          {!model && <p className="note">{dict.gen.needCatalog}</p>}
+          {needYou.length > 0 && running.size === 0 && (
+            <div>
+              <div className="note" style={{ marginBottom: 8 }}>{t.autoNeed.replace('{n}', String(needYou.length))}</div>
+              <div className="row">{needYou.map((s) => <Link key={s.no} className="btn ghost" href={`/${lang}/shots/${s.no}`}>Shot {s.no}</Link>)}</div>
+            </div>
+          )}
+          {done === shots.length && shots.length > 0 && <div className="row"><Link className="btn primary" href={`/${lang}/video`}>{t.autoToVideo}</Link></div>}
+        </div>
 
         <div className="panel strip">
           <h3>{t.allShots.replace('{n}', n)}</h3>

@@ -42,7 +42,19 @@
     "cardsHint": "Jede Kachel ist 1 Shot. Ein erzeugtes Bild erscheint automatisch in seiner Kachel. Klick auf eine Kachel öffnet den Shot.",
     "cardRunning": "Bild wird erzeugt …",
     "chipImage": "Bild",
-    "chipClip": "Clip"
+    "chipClip": "Clip",
+    "autoTitle": "Alle Bilder automatisch",
+    "autoDone": "{d} von {n} fertig",
+    "autoLead": "1 Klick erzeugt die Bilder aller offenen Shots. Der Supervisor prüft jedes Bild gegen die Story Bible, lässt bei einem Fehler neu erzeugen (bis zu 3 Versuche) und gibt bestandene Bilder selbst frei. Du siehst danach nur die Shots, die dich brauchen.",
+    "autoStart": "Bilder für {n} Shots erzeugen",
+    "autoMax": "{n} Shots mit {m}. Höchstens {c} Credits, inklusive bis zu 3 Versuchen pro Shot.",
+    "autoUnknown": "Für {m} ist kein Preis hinterlegt. Buzzy rechnet nach seinem eigenen Tarif ab, bis zu 3 Versuche pro Shot. Jetzt starten?",
+    "autoRunTitle": "{n} Bilder werden erzeugt",
+    "autoRunText": "Die Bilder erscheinen nach und nach in ihren Kacheln. Die Seite aktualisiert sich von selbst.",
+    "autoNeed": "{n} Shots brauchen dich: ansehen, freigeben oder neu erzeugen.",
+    "autoToVideo": "Alle Bilder sind fertig. Weiter zu den Clips",
+    "autoSkipped": "Übersprungen, weil ein Referenzbild in der Welt fehlt: Shot {x}. Leg die Bilder in der Welt ab, dann laufen diese Shots beim nächsten Klick mit.",
+    "autoNone": "Im Moment kann kein Shot starten."
   },
   "steps": [
     "Idee",

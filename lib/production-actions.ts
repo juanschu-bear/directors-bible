@@ -63,3 +63,31 @@ export async function recoverJob(jobId:string){
  }
  throw new Error('no_matching_buzzy_task')
 }
+
+/** One click for the whole film: a quote per shot that still has no approved image and no running job. Shots whose plan says "no generation needed" take their reference image as the still instead. */
+export async function quoteAllShots(input:{projectId:string;model:string;resolution:string;aspectRatio:string;maxRefs:number}){
+ const p=z.object({projectId:z.uuid(),model:z.string(),resolution:z.string(),aspectRatio:z.string(),maxRefs:z.number().int().min(0).max(16)}).strict().parse(input)
+ const {supabase,userId}=await requireUser(),projectId=await getProjectId(p.projectId)
+ const {data:shots,error}=await supabase.from('shots').select('id,no,prompt,stillStatus').eq('project_id',projectId).is('archived_at',null).order('no');if(error)throw error
+ const ids=shots.map(s=>s.id)
+ const {data:busy,error:be}=await supabase.from('production_jobs').select('shot_id').in('shot_id',ids).in('status',['queued','running','submitting','executing','polling','checking','retry_ready','uncertain']);if(be)throw be
+ const {data:refs,error:re}=await supabase.from('shot_references').select('shot_id,position,asset_views(id,image)').in('shot_id',ids).order('position');if(re)throw re
+ const quotes=[],skipped:{no:number;reason:string}[]=[];let bound=0
+ for(const s of shots){
+  if(s.stillStatus==='frei'||busy.some(b=>b.shot_id===s.id))continue
+  const all=refs.filter(r=>r.shot_id===s.id),mine=all.filter(r=>r.asset_views?.image)
+  // A shot with a reference that has no image yet would be generated blind. It waits until the image is in the World.
+  if(mine.length<all.length){skipped.push({no:s.no,reason:'reference_image_missing'});continue}
+  if(/^no generation needed/i.test(s.prompt.trim())){
+   const view=mine[0]?.asset_views;if(!view?.image){skipped.push({no:s.no,reason:'reference_image_missing'});continue}
+   const {data:src}=await supabase.from('tries').select('id').eq('asset_view_id',view.id).eq('file_path',view.image).order('created_at',{ascending:false}).limit(1).maybeSingle()
+   if(!src){skipped.push({no:s.no,reason:'reference_image_missing'});continue}
+   const {data:has}=await supabase.from('tries').select('id').eq('shot_id',s.id).eq('kind','still').eq('file_path',view.image).limit(1).maybeSingle()
+   if(!has){const {bindImageToShot}=await import('./bind-image-actions');await bindImageToShot(s.id,src.id);bound++}
+   continue
+  }
+  try{quotes.push({no:s.no,...await quoteGeneration({projectId,shotId:s.id,model:p.model,prompt:s.prompt,resolution:p.resolution,aspectRatio:p.aspectRatio,references:mine.map(r=>r.asset_views!.image as string).filter(x=>x.startsWith(userId+'/')).slice(0,p.maxRefs),maxAttempts:3})})}
+  catch(e){skipped.push({no:s.no,reason:e instanceof Error?e.message.slice(0,60):'quote_failed'})}
+ }
+ return {quotes,skipped,bound,maximumCredits:quotes.reduce((n,q)=>n+q.maximumCredits,0)}
+}
