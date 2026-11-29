@@ -46,7 +46,7 @@ export async function buzzyAudioLinks(projectId?: string) {
     // Same rule as the hand-over package: the closing line of Shot 31 is a voice-over.
     const isOver = s.no === 31
     if (isOver) over = true; else onCamera++
-    rows.push(`${rows.length + 1}. Shot ${s.no}, ${isOver ? `voice-over${who ? ` in the voice of ${who}` : ''}, nobody speaks on camera` : `spoken on camera by ${who ?? 'the character in the frame'}`}. Line: "${(s.vo ?? '').trim()}"\n${url}`)
+    rows.push(`${rows.length + 1}. Shot ${s.no}, ${isOver ? `voice-over${who ? ` in the voice of ${who}` : ''}, nobody speaks on camera` : `spoken on camera by ${who ?? 'the character in the frame'}`}. Line: ${(s.vo ?? '').trim()}\n${url}`)
   }
   if (!rows.length) return { text: '', count: 0 }
   const text = `SPOKEN LINES AS AUDIO LINKS\n\nYour chat does not take audio files, so here is 1 download link per finished recording. The links work without sign-in for 24 hours. Download all ${rows.length} files now.\n\n${rows.join('\n\n')}\n\nHOW TO USE THEM\n${onCamera ? `- On-camera lines: the character speaks exactly this recording with synchronized lips. Feed the file into the generation of that shot as audio. If the model planned for a shot cannot take audio as input, use a model that can for that shot.\n- If a recording is longer than its shot, extend the shot. Never cut a line and never speed it up.\n` : ''}${over ? `- Voice-over: no lips move. Do not feed it into the video generation. Lay it over the picture when the film is assembled.\n` : ''}- These files are speech only. No music in any clip.\n\nBefore you plan anything, confirm for each of the ${rows.length} files that you could download it and tell me its length in seconds.`
