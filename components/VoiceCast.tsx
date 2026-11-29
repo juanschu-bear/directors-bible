@@ -170,15 +170,16 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
             <div className="vc-grid">
               {shown.slice(0, limit).map((v) => {
                 const n = split(v.name), mine = active.voiceId === v.voiceId && active.voiceSource === source
-                const bits = [word(lab(v, 'gender')), word(lab(v, 'age')), lab(v, 'accent').replace(/_/g, ' '), lang(v).toUpperCase()].filter(Boolean)
+                const bits = ([['lang', lang(v).toUpperCase()], ['gender', word(lab(v, 'gender'))], ['age', word(lab(v, 'age'))], ['accent', lab(v, 'accent').replace(/_/g, ' ')], ['tone', lab(v, 'descriptive').replace(/_/g, ' ')], ['use', lab(v, 'use_case').replace(/_/g, ' ')]] as [string, string][]).filter((b) => b[1])
                 return (
                   <div key={v.voiceId} className={mine ? 'vc-card on' : 'vc-card'}>
                     <button type="button" className="vc-play" disabled={!v.previewUrl} aria-pressed={playing === v.voiceId} aria-label={`${playing === v.voiceId ? labels.stop : labels.play}: ${n.head}`} onClick={() => toggle(v)}>{playing === v.voiceId ? '❚❚' : '▶'}</button>
                     <div className="vc-text">
                       <strong>{n.head}</strong>
                       {n.sub && <span className="vc-sub">{n.sub}</span>}
-                      <span className="vc-bits">{bits.join(' · ')}</span>
                     </div>
+                    <div className="vc-tags">{bits.map(([k, x]) => <span key={k} className={`vc-tag ${k}`}>{x}</span>)}</div>
+                    {v.description && <p className="vc-desc">{v.description}</p>}
                     <button type="button" className={mine ? 'btn ghost vc-give' : 'btn primary vc-give'} disabled={mine || giving === v.voiceId} onClick={async () => {
                       setGiving(v.voiceId)
                       try { await call('/api/production', { action: 'setAssetVoice', assetId: active.assetId, voice: { provider: 'elevenlabs', voiceId: v.voiceId, name: v.name, previewUrl: v.previewUrl, source } }); setSaved(active.assetId); router.refresh() }
