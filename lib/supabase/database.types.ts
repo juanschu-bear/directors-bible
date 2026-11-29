@@ -255,6 +255,45 @@ export type Database = {
         }
         Relationships: []
       }
+      buzzy_relay_calls: {
+        Row: {
+          created_at: string
+          expected_input: Json
+          expires_at: string
+          id: string
+          response: Json | null
+          session_ciphertext: string | null
+          status: string
+          token_hash: string
+          tool: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expected_input: Json
+          expires_at?: string
+          id?: string
+          response?: Json | null
+          session_ciphertext?: string | null
+          status?: string
+          token_hash: string
+          tool: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expected_input?: Json
+          expires_at?: string
+          id?: string
+          response?: Json | null
+          session_ciphertext?: string | null
+          status?: string
+          token_hash?: string
+          tool?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       credit_ledger: {
         Row: {
           amount: number

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import {submitJob,pollJob,checkJob} from '../lib/buzzy/runner'
 import {runSupervisor} from '../lib/supervisor/runner'
+import {createRelay,processRelay,type RelayTransport} from '../lib/buzzy/relay'
 import type {AIProvider} from '../lib/ai/provider'
 import type {BuzzyProvider} from '../lib/buzzy/contracts'
 import seed from '../data/shots.json'
@@ -40,6 +41,31 @@ try{
  assert.equal(ok(await user.from('credit_ledger').select('*').eq('job_id',j.id))[0].status,'spent')
  for(const table of ['production_jobs','credit_ledger','supervisor_runs','media_exports','model_catalog'])assert.deepEqual(ok(await other.from(table).select('*')),[])
  assert.ok((await user.from('buzzy_connections').select('*')).error);assert.ok((await user.from('buzzy_oauth_states').select('*')).error)
+ ok(await user.from('projects').update({monthly_credit_limit:100}).eq('id',p.id))
+ const retryJob=ok(await admin.from('production_jobs').insert({...base,max_attempts:3}).select().single());ok(await admin.rpc('reserve_job',{p_job:retryJob.id,p_user:u.id,p_attempt:1}))
+ let retrySubmissions=0
+ const retryProvider:BuzzyProvider={async call(tool,input){if(tool==='generate_image')return {task_id:`retry-${++retrySubmissions}`,status:'pending'};if(tool==='get_task')return {task_id:input.task_id,status:'completed',url:signed.signedUrl,content_type:'image/png',credits:8};throw Error('unexpected_tool')}}
+ const fixAI:AIProvider={async stream(request){const input=JSON.parse(request.prompt);return {text:JSON.stringify({verdict:'fix',checks:input.rules.map((r:{id:string})=>({ruleId:r.id,result:r.id==='composition'?'fail':'pass',note:'Fixture framing mismatch'})),promptFix:'Correct the framing.'}),model:'fixture',usage:{input_tokens:0,output_tokens:0}}}}
+ for(let attempt=1;attempt<=3;attempt++){
+  assert.equal(await submitJob(retryJob.id,retryProvider),'polling');const poll=await pollJob(retryJob.id,retryProvider);assert.ok(poll.tryId)
+  const t=ok(await admin.from('tries').select('*').eq('id',poll.tryId).single());objects.push(t.file_path,t.thumbnail_path)
+  const r=ok(await admin.from('supervisor_runs').insert({user_id:u.id,try_id:t.id}).select().single());await runSupervisor(r.id,fixAI)
+  assert.equal(await checkJob(retryJob.id),attempt<3)
+ }
+ assert.equal(retrySubmissions,3);assert.equal(ok(await user.from('production_jobs').select('status,attempt').eq('id',retryJob.id).single()).status,'needs_juan')
+ assert.equal(ok(await user.from('tries').select('id').eq('job_id',retryJob.id)).length,3);assert.equal(ok(await user.from('credit_ledger').select('amount').eq('job_id',retryJob.id)).reduce((s,r)=>s+r.amount,0),24)
+ const clipJob=ok(await admin.from('production_jobs').insert({...base,kind:'clip',max_attempts:1}).select().single());ok(await admin.rpc('reserve_job',{p_job:clipJob.id,p_user:u.id,p_attempt:1}));ok(await admin.from('production_jobs').update({status:'checking'}).eq('id',clipJob.id))
+ const clipTry=ok(await admin.from('tries').insert({user_id:u.id,shot_id:shots[1].id,kind:'clip',source:'buzzy',file_path:path,job_id:clipJob.id,job_attempt:1,decision:'pending'}).select().single())
+ ok(await admin.from('supervisor_runs').insert({user_id:u.id,try_id:clipTry.id,status:'complete',result:{verdict:'fix',checks:[],promptFix:'Fix'}}));assert.equal(await checkJob(clipJob.id),false);assert.equal(ok(await user.from('production_jobs').select('attempt,status').eq('id',clipJob.id).single()).attempt,1)
+ console.log('PASS three image attempts retained with three credit entries; no fourth attempt; clip fix never retries')
+ const capability=await createRelay(u.id,'generate_image',{model:'fixture',prompt:'exact prompt'});let forwarded=0
+ const transport:RelayTransport=async(_relay,message)=>{forwarded++;await new Promise(r=>setTimeout(r,30));return {jsonrpc:'2.0',id:message.id,result:{content:[{type:'text',text:'{"task_id":"one-paid-task","status":"pending"}'}]}}}
+ const call={jsonrpc:'2.0' as const,id:1,method:'tools/call',params:{name:'generate_image',arguments:{model:'fixture',prompt:'exact prompt'}}}
+ const altered=await processRelay(capability.token,{...call,params:{name:'generate_image',arguments:{model:'other',prompt:'exact prompt'}}},undefined,transport);assert.ok(altered&&'error' in altered);assert.equal(forwarded,0)
+ await Promise.all([processRelay(capability.token,call,undefined,transport),processRelay(capability.token,{...call,id:2},undefined,transport)]);assert.equal(forwarded,1)
+ const replay=await processRelay(capability.token,{...call,id:3},undefined,transport);assert.ok(replay&&'result' in replay);assert.equal(forwarded,1)
+ assert.ok((await user.from('buzzy_relay_calls').select('*')).error)
+ console.log('PASS exact-call MCP relay: altered model rejected before upstream, concurrent duplicates forwarded once, cached replay, private capability storage')
  console.log('M2 integration: split/merge/reorder, cross-owner denial, atomic credit cap, one submission, generated image storage, fake supervisor, explicit approval, ledger, private OAuth tables passed. No live generation or Claude calls.')
 }catch(e){console.error(e instanceof Error?e.message:(e as {message?:string}).message??'integration_failed');process.exitCode=1}
 finally{if(objects.length)await admin.storage.from('production-media').remove(objects.filter(Boolean));for(const id of accounts)await admin.auth.admin.deleteUser(id)}

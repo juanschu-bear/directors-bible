@@ -1,6 +1,6 @@
-# M2 backend delivery
+# M2 backend delivery — follow-up PR #4
 
-Branch `backend-m2`, based on `frontend-m1`; target `frontend-m1`. Supabase project: **directors-bible (hlhxsuvtfyctyjdcyvaw)**. Each section is committed and pushed independently. All eight implementation sections are pushed. Real Buzzy OAuth/tool-schema/price verification remains pending Juan’s connection; this is not yet a claim of end-to-end live Buzzy production.
+Branch `backend-m2`, based on `frontend-m1`; target `frontend-m1`. Supabase project: **directors-bible (hlhxsuvtfyctyjdcyvaw)**. PR #2 was merged after the first delivery; this follow-up PR contains the remaining changes. The current `frontend-m1` (through `6cf8d45`) is merged into this branch without replacing Claude’s work. Each section was committed and pushed independently. All eight implementation sections are pushed. Buzzy OAuth and a real model read through the guarded Anthropic MCP connector succeeded. Paid production remains blocked because live list_model returns no prices; this is not a claim of end-to-end live generation.
 
 ## Section 1 — direct media uploads
 
@@ -14,7 +14,7 @@ Completion independently verifies target ownership, expiry, storage size/type an
 
 Environment: `SUPABASE_SERVICE_ROLE_KEY` is now required **server-only** and has been installed as a protected variable in Vercel Preview/Production (encrypted in Development). No server credential is returned to the browser. Supabase global and bucket limits are 500 MiB. Migration: `20261129010001_m2_direct_uploads.sql`.
 
-**Claude handoff:** `components/UploadDrop.tsx` still has its own 4 MiB precheck; replace it with imported `IMAGE_LIMIT` from `lib/direct-upload-validation.ts`, and update the existing upload size texts in de/en/es to 30 MiB. The reserved frontend files were not edited. The helper itself already supports the new limit. Add a clip input/drop calling `uploadClip` (500 MiB).
+**Claude handoff:** the original 4 MiB frontend precheck has since been updated by Claude. The backend helper supports 30 MiB images and 500 MiB clips. Continue wiring the production/video controls described in parts 6–8.
 
 Official references: [signed uploads](https://supabase.com/docs/reference/javascript/storage-from-createsigneduploadurl), [resumable/presigned uploads](https://supabase.com/docs/guides/storage/uploads/resumable-uploads), [Sharp resizing](https://sharp.pixelplumbing.com/api-resize/).
 
@@ -56,7 +56,7 @@ Rule scopes now support `{all?: boolean, shots?: UUID[], locations?: assetUUID[]
 | `editProposal` | same | `proposalId, partialRuleFields` | updated pending RuleProposalRow |
 | `rejectProposal` | same | `proposalId` | rejected RuleProposalRow |
 
-All localized fields are `{de,en,es}`. Twelve seed rule names/categories have been translated in place; English prompt/check wording remains untouched. No mockup translation document was present under `docs/`; de/es translations were supplied from the existing seed categories. Existing translations are preserved by `scripts/import-rule-translations.mjs`. Stages 4/5 will populate proposals; accepting them is a user action, never automatic.
+All localized fields are `{de,en,es}`. Twelve seed rule names/categories have been translated in place; English prompt/check wording remains untouched. No mockup translation document was present under `docs/`; de/es translations were supplied from the existing seed categories. Existing translations are preserved by `scripts/import-rule-translations.mjs`. Stages 4/5 populate proposals; accepting them is a user action, never automatic.
 
 Migration `20261129030001_m2_rules_proposals.sql` applied. Build and unit tests pass. Live database tests verify narrow scope invalidation, old/new scope union, idempotent acceptance, and rejection of cross-user proposal access. Frontend: use `name_i18n[lang]` / `category_i18n[lang]` with legacy string fallback, and connect proposal actions. Reserved UI files remain untouched.
 
@@ -105,7 +105,7 @@ Clips use ffmpeg for start/middle/end, every planned boundary and detected scene
 
 Frontend: poll history while pending/running; display failed checks and allow rerun. Still failures set `stillStatus=korrigieren`. To preserve the existing clip enum, clip failures use **`clip_review_state=korrigieren`** while `clipStatus=pruefung`; render that new field. Asset failures set `still_status=korrigieren`. User approval is always separate. For bound external images, create a shot try before checking composition; reference images alone do not represent a shot candidate.
 
-Validation: 12 unit tests pass; TypeScript and production build pass. Real clip compute and full workflow dispatch are still being verified during remaining production work. Vercel Sandbox access/quota and a compatible ffmpeg install are required. Development: `FFMPEG_PATH` optionally overrides `ffmpeg` in PATH. A clip with over 80 distinct sample points is explicitly rejected instead of silently skipping cuts.
+Validation: 12 unit tests pass; TypeScript and production build pass. Real local clip compute, workflow dispatch and Vercel Sandbox access have been verified (details below). Vercel Sandbox access/quota and a compatible ffmpeg install are required. Development: `FFMPEG_PATH` optionally overrides `ffmpeg` in PATH. A clip with over 80 distinct sample points is explicitly rejected instead of silently skipping cuts.
 
 Sources: [Anthropic vision](https://platform.claude.com/docs/en/build-with-claude/vision), [Vercel Workflow Next.js integration](https://workflow-sdk.dev/docs/getting-started/next), [Vercel Sandbox SDK](https://vercel.com/docs/sandbox/sdk/javascript), [ffmpeg filters](https://ffmpeg.org/ffmpeg-filters.html).
 
@@ -130,9 +130,11 @@ HTTP: `POST /api/buzzy/connect` → `{url}` (navigate user there); callback → 
 
 **Frontend handoff:** replace synchronous `imageModels`/`videoModels` with `await listModels()`. Legacy constants remain solely so the reserved existing frontend compiles; no production quote uses them. Display the maximum cost including requested image retries before start, and explain reconnect/needs_juan states.
 
-**External verification limits:** Buzzy metadata was live-verified, but Juan has not connected this app yet. Tool output schemas and CDN hosts must be checked after connection. The adapter deliberately rejects unknown response shapes and unverified prices rather than inventing costs. Its normalized model shape is defined by `modelSpec` in `lib/buzzy/contracts.ts`; the actual `list_model` output may require a mapping before generation can run. Buzzy's written third-party permission is still pending; metadata itself contains no third-party restriction. Variant A uses Anthropic's MCP connector, defaults all tools off and enables only the requested tool from the five-tool allowlist. The connector API does **not** expose an enforceable one-call limit: the prompt requests exactly one and the response is audited; multiple tool calls become `needs_juan`, but that audit cannot undo external spend. This constraint must be resolved before treating unattended generation as cost-guaranteed.
+**External verification limits:** Juan connected successfully. The live `list_model` response contains 41 models; 29 supported image/video entries were imported with exact limits, resolutions and aspect ratios. It contains **no credit prices**. `normalizeCatalog` preserves empty prices, and quotes fail with `price_unavailable`; no invented prices or paid test generations. Public tool schemas confirm image references use `image_urls` (signed Storage URLs), while `upload_file` issues presigned PUT URLs, not file IDs. Submission accepts the documented task ID. Live `get_task` uses `TASK_STATE_*` and `resources`; its complete resource/CDN/credit payload still needs a recorded successful task before adapting the strict polling parser. The existing normalized polling parser is tested with fakes only. Written third-party permission is pending; tool descriptions request confirmation before paid generation and warn that retries charge again.
 
-Environment: `BUZZY_TOKEN_ENCRYPTION_KEY` (32-byte base64, sensitive), `BUZZY_MEDIA_HOSTS` (verified CDN suffix allowlist), optional `APP_URL` (stable HTTPS origin; otherwise deployment origin), plus Anthropic/Supabase settings. Encryption key is configured in local and all Vercel environments, never committed. Prices older than 24 hours cannot quote. Unknown provider task schemas likewise fail closed. OAuth, live generation, refresh rotation and real credit accuracy remain unverified until Buzzy login.
+Variant A uses Anthropic’s MCP connector with a capability-scoped relay at `/api/buzzy/relay`: exact confirmed arguments, one atomic execution claim, cached repeat responses, and no resubmission after an uncertain outcome. Only the requested tool is exposed. The real `list_model` call through this deployed relay succeeded.
+
+Environment: `BUZZY_TOKEN_ENCRYPTION_KEY` (32-byte base64, sensitive), `BUZZY_MEDIA_HOSTS` (verified CDN suffix allowlist), optional `APP_URL` (stable HTTPS origin; otherwise deployment origin), plus Anthropic/Supabase settings. Encryption key is configured in local and all Vercel environments, never committed. Prices older than 24 hours cannot quote. Unknown provider task schemas likewise fail closed. Live generation, refresh rotation, output CDN hosts and real credit accuracy remain unverified.
 
 Sources: [Buzzy resource metadata](https://mcp.buzzy.now/.well-known/oauth-protected-resource/mcp), [Buzzy OAuth metadata](https://api.buzzy.now/.well-known/oauth-authorization-server), [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization), [Anthropic MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector).
 
@@ -157,7 +159,7 @@ The nine original `data/blocks.json` blocks are imported without overwriting edi
 
 Final cut requires an explicitly approved clip for every active shot, with a verified sufficient duration from its clip check. Single-shot clips take precedence over approved blocks. ffmpeg trims in film order, hard-cuts, normalizes to 1080p/24fps/H.264 + stereo AAC, preserves source audio and inserts silence for silent sources. It stores a private MP4 and EDL CSV. No partial film is silently exported if a shot is missing. Block reordering affects the work queue; final film order remains shot number.
 
-Validation: real local ffmpeg test generated a two-color clip, detected the actual 1.5-second cut, extracted deduplicated start/middle/end/planned frames and assembled two trimmed segments into a playable 1080p MP4 with audio. Unit tests cover discrete duration rounding, oversized blocks, prompt forms and EDL offsets. The full 31-shot cut awaits real approved clips. Sandbox render timeout is five minutes; failed renders are shown explicitly. Deployment access to Sandbox still needs verification.
+Validation: real local ffmpeg test generated a two-color clip, detected the actual 1.5-second cut, extracted deduplicated start/middle/end/planned frames and assembled two trimmed segments into a playable 1080p MP4 with audio. Unit tests cover discrete duration rounding, oversized blocks, prompt forms and EDL offsets. The full 31-shot cut awaits real approved clips. Sandbox render timeout is five minutes; failed renders are shown explicitly. Vercel Sandbox access and ffmpeg installation/execution were verified separately.
 
 ## Part 8 — Exports
 
@@ -177,10 +179,32 @@ Sources: [pdf-lib](https://pdf-lib.js.org/docs/api/classes/pdfdocument), [ExcelJ
 ## Final verification and follow-up fixes
 
 - Live Vercel Sandbox authentication and installation/execution of ffmpeg 7.0.2 succeeded in Juan's project. Sandbox was stopped after the smoke test.
-- A real Anthropic vision response on a synthetic solid-color image is recorded in `tests/fixtures/supervisor-recording.json` and replayed in tests. The model correctly returned `unclear`; no film assets or secrets are in that recording. Buzzy fixtures remain synthetic until connected.
+- A real Anthropic vision response on a synthetic solid-color image is recorded in `tests/fixtures/supervisor-recording.json` and replayed in tests. The model correctly returned `unclear`; no film assets or secrets are in that recording. The live Buzzy model response is recorded in `tests/fixtures/buzzy-models-recording.json`; generation fixtures remain synthetic.
 - The local production server dispatched real durable Supervisor workflows. Its test-only invalid Anthropic key caused the expected stored failure without paid calls; retry state and workflow error handling were observed.
 - `GET /api/buzzy/connect?lang=de|en|es` is now an unstyled authenticated connection page with all three translations in backend-owned `lib/i18n/*.json`. The form performs the existing POST. Dynamic registration is preferred on Vercel previews because authorization servers cannot fetch a protected preview's metadata document. Callback origin is bound to the allowed deployment/branch origin, preserving the user's login cookie.
 - Images default to three maximum attempts when omitted; clips default to one. `setViewImage` now also creates a target-view try and queues its check. Checks stuck beyond 15 minutes can be explicitly rerun.
 - Rule/reference edits increment a shot review revision; an old in-flight check cannot clear a newer recheck requirement. Unique approved-try indexes prevent concurrent double selections.
 
 Latest HTTP integration passed: all three login languages, refresh, >4 MiB TUS, PDF, XLSX, ZIP containing an approved image, private storage, CSRF and tenant isolation. Reserved frontend files remain unchanged.
+
+
+## Added task: password-reset mail and current integration
+
+Claude added section 10 to the task while working on the frontend. Hosted Supabase now has the production Site URL, production/branch-preview/local callback allowlist and a token-hash recovery template through `/api/auth/confirm`. Supabase exposes one recovery template; it includes German, English and Spanish text and preserves the requested locale through `.RedirectTo`. `scripts/configure-auth-mail.mjs` applies this configuration reproducibly without printing credentials. Custom Hostinger SMTP is configured for `juan@yufluence.com` at `smtp.hostinger.com:465` with SSL, following [Hostinger documentation](https://www.hostinger.com/support/1575756-how-to-get-email-account-configuration-details-for-hostinger-email/). SMTP authentication succeeded without sending a message. The password is stored only in ignored local configuration and hosted Supabase Auth settings. Actual inbox delivery has not been tested.
+
+The browser integration verifies a generated one-time recovery token, Spanish account redirect, password change without JavaScript, old password rejection and rejection of the reused token. The permanent Juan password was not changed by these tests.
+
+The existing frontend's `updateShot(..., {stillStatus:'frei'})` now also approves its latest still try, so its approved images are included in ZIP exports; marking it for correction rejects that try. New production controls should call `decideTry(tryId, decision)` to choose a particular attempt. Buzzy's connection GET now redirects missing sessions to the locale login rather than showing raw unauthorized JSON.
+
+Dependency review: a compatible Zod override removes the six high-severity transitive findings introduced through Sandbox/Workflow. `npm audit` still reports 21 moderate transitive findings (minimatch/uuid chains); npm proposes major downgrades that would change runtime APIs. Those have not been forced. Build, unit tests and live-database/media tests pass with the compatible override.
+
+
+### Exact-call enforcement
+
+`buzzy_relay_calls` is server-only. Each MCP request gets a random, 15-minute bearer capability whose hash is stored with its user, single allowed tool and exact expected input. `tools/list` exposes only that tool. Changed model, prompt, resolution, duration or references are rejected **before** any Buzzy call. An atomic claim prevents concurrent duplicate submissions; completed responses are replayed from storage. A network ambiguity remains blocked rather than retried. Live-Supabase tests verified modified-argument rejection, two concurrent calls forwarding exactly once, cached replay and inaccessible capability rows.
+
+Vercel's supported automation bypass is configured so Anthropic can reach this authenticated relay on protected previews. Deployment protection remains enabled; the relay still requires its independent exact-call bearer. The system environment `VERCEL_AUTOMATION_BYPASS_SECRET` is injected by Vercel and used only in the server-to-Anthropic MCP URL, never browser output or PR text. Optional `BUZZY_RELAY_ORIGIN` selects a deployed origin; normally the current deployment is used. Local development needs a reachable deployed relay for real MCP calls.
+
+The Buzzy connection form's CSP explicitly allows redirects to Buzzy's advertised authorization hosts. Missing app sessions redirect to login. Real OAuth completion and token exchange succeeded.
+
+Claude’s latest frontend integration for parts 6–8 (`6cf8d45`) is now merged as well: Production, cost-confirmed generation, live catalog, video blocks/approvals/final-cut controls and PDF/XLSX/ZIP links. Build passes against that combined state. Additional integration tests prove three retained image attempts and ledger entries, a hard stop after the third fix, and no automatic clip retry. Buzzy dynamic client registration and PKCE setup were also live-verified successfully; user authorization/token exchange subsequently succeeded.

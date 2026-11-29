@@ -17,7 +17,7 @@ export function csvCell(value: unknown): string {
   return `"${text.replaceAll('"','""')}"`
 }
 export function shotTableCsv(shots: Record<string, unknown>[]): string {
-  const columns = ['id','project_id','no','act','actName','actSub','desc','action','size','angle','move','dur','purpose','prompt','attach','vo','stillStatus','clipStatus','notes','image_model','video_model','needs_recheck','created_at']
+  const columns = ['id','project_id','no','act','actName','actSub','desc','action','size','angle','move','dur','purpose','prompt','attach','vo','stillStatus','clipStatus','notes','image_model','video_model','needs_recheck','created_at','clip_review_state','review_revision']
   return '\uFEFF' + [columns.map(csvCell).join(','), ...shots.map((shot) => columns.map((key) => csvCell(shot[key])).join(','))].join('\r\n') + '\r\n'
 }
 export function parseShotNumbers(value: string | null): number[] {
