@@ -4,12 +4,46 @@ import { PassThrough, Readable } from 'node:stream'
 import { requireUser } from './auth'
 import { getProjectId } from './projects'
 import { listShots } from './shots'
-import { planBlocks, blockPrompt } from './blocks'
+import { planBlocks, blockPrompt, masterPrompt } from './blocks'
 import sharp from 'sharp'
 
 const safe = (s: string) => s.normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'x'
 const ext = (path: string) => path.split('.').at(-1)?.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'png'
 const two = (n: number) => String(n).padStart(2, '0')
+// The hand-over text is written for an agent that gets pasted text and nameless images, whatever video model it runs.
+const head = (no: number, blocks: number, shotCount: number, from: number, to: number, images: number) => `You are the director, shot interpreter and continuity supervisor for this AI film production.
+
+WHAT YOU GET IN THIS MESSAGE
+1. The shot planner excerpt for one block of the film, as text further down. Nothing is attached as a document.
+2. ${images} uploaded ${images === 1 ? 'image' : 'images'}: the approved frame of each shot and, where people appear, one character sheet per person. The list at the end says what each image is.
+
+WHERE THIS BLOCK SITS
+This is Block ${no} of ${blocks}: Shots ${from} to ${to} of ${shotCount}. The blocks are generated one by one and assembled in this order at the end, so this block has to feel like part of the same film as the blocks before and after it.
+
+Treat the shot planner excerpt as the source of truth.
+
+YOUR JOB
+- Read the shot planner rows and understand how the shots relate to each other.
+- Match each uploaded image to its shot by what it shows.
+- Keep people, wardrobe, architecture, furniture, place, light and positions exactly as in the approved shot frames.
+- Turn the rows into one generation prompt for the video model selected in this project.
+
+HOW IT HAS TO FEEL
+- A film, not a slideshow. Every shot has clear action and purposeful camera movement from its first frame. No still image that starts to move.
+- Cut on movement: a shot ends in the middle of an action and the next one begins already in motion.
+- Sound bridges the cuts: the sound of the next shot may start slightly before the cut, and the ambience of the place stays continuous and consistent across all shots.
+- Light, colour and grain stay identical across the shots.
+- Performances are natural, subtle and believable. No exaggerated motion.
+
+DO NOT
+- Do not generate still images, concept frames or new reference images. Use only the uploaded images.
+- Do not redesign the scene, the architecture or the wardrobe.
+- Do not add shots, characters, dialogue or music that the planner does not give.
+
+BEFORE YOU GENERATE
+Show the final prompt and which image you use for which shot, then wait for approval. Do not spend credits before that.
+`
+
 
 /**
  * The hand-over folder for the video agent: per block the approved shot images in film order,
@@ -96,7 +130,7 @@ export async function blockPackage(blockId?: string, projectId?: string) {
       if (plan) {
         // The planner rows name references by labels the agent cannot see. Each row gets a line that points at what was really uploaded.
         const rows = [...mine]
-        const text = blockPrompt(plan, 'Aspect ratio: 16:9.', shots.length).replace(/^Reference images: .*$/gm, () => {
+        const text = (head(no, all.length, shots.length, b.shot_from, b.shot_to, files.length) + blockPrompt(plan, 'Aspect ratio: 16:9.', shots.length).slice(masterPrompt.text.length).replace('ATTACHED SHOT PLANNER EXCERPT', 'SHOT PLANNER EXCERPT').replace(/^- All lanterns stay unlit.*\n/m, '').replace(/^- Keep every character's wardrobe exactly as in the references.*\n/m, "- Keep every person's wardrobe exactly as in the approved shot frames. Do not change clothing.\n")).replace(/^Reference images: .*$/gm, () => {
           const x = rows.shift()
           if (!x) return 'Reference images: see the list of uploaded images'
           const people = who.get(x.no) ?? []
