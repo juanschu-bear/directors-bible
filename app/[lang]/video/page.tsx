@@ -102,7 +102,7 @@ export default async function VideoPage() {
                       <SubmitButton className="btn ghost">{t.vSetWho}</SubmitButton>
                     </form>
                   ))}
-                  <VoiceCast speakers={speakers} labels={{ load: t.vLoad, loading: t.vLoading, loadError: t.vLoadError, search: t.vSearch, choose: t.vChoose, save: t.vSave, saved: t.vSaved, none: t.vNone, current: t.vCurrent, shots: t.vShots, count: t.vCount }} />
+                  <VoiceCast speakers={speakers} labels={{ load: t.vLoad, loading: t.vLoading, loadError: t.vLoadError, search: t.vSearch, choose: t.vChoose, save: t.vSave, saved: t.vSaved, none: t.vNone, current: t.vCurrent, shots: t.vShots, count: t.vCount, library: t.vLibrary, libraryNote: t.vLibraryNote }} />
                 </div>
                 <div>
                   <div className="stepno">2</div>

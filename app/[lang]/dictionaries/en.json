@@ -423,6 +423,8 @@
     "vCurrent": "Voice: {x}",
     "vShots": "speaks in shot {x}",
     "vCount": "{n} of {m} voices",
+    "vLibrary": "Listen to all {m} voices",
+    "vLibraryNote": "These are the ElevenLabs voices Buzzy provides. Voices from your own ElevenLabs account are not part of this list.",
     "vStep2": "Record the lines",
     "vStep2Text": "Generates every line that has no approved audio track yet, with the voice of its figure. Every line runs exactly once.",
     "vMake": "Record all open lines",

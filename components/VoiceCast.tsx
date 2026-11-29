@@ -1,11 +1,11 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-type Voice = { voiceId: string; name: string; previewUrl: string | null; labels: Record<string, unknown> }
+type Voice = { voiceId: string; name: string; previewUrl: string | null; description?: string; labels: Record<string, unknown> }
 type Speaker = { assetId: string; name: string; voiceId: string | null; voiceName: string | null; previewUrl: string | null; shots: number[] }
-type Labels = { load: string; loading: string; loadError: string; search: string; choose: string; save: string; saved: string; none: string; current: string; shots: string; count: string }
+type Labels = { load: string; loading: string; loadError: string; search: string; choose: string; save: string; saved: string; none: string; current: string; shots: string; count: string; library: string; libraryNote: string }
 
 const post = async (body: Record<string, unknown>) => {
   const r = await fetch('/api/production', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -14,7 +14,7 @@ const post = async (body: Record<string, unknown>) => {
 }
 const tag = (v: Voice) => ['gender', 'age', 'accent', 'language', 'descriptive', 'use_case'].map((k) => v.labels[k]).filter((x): x is string => typeof x === 'string' && x.length > 0).join(', ')
 
-// One fixed voice per speaking figure. The voice list is loaded on request, because asking Buzzy for it takes a moment.
+// One fixed voice per speaking figure. The list loads by itself when the page opens, so it is still there after a reload.
 export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: Labels }) {
   const router = useRouter()
   const [voices, setVoices] = useState<Voice[] | null>(null)
@@ -34,9 +34,25 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
       setVoices(await r.json()); setState('idle')
     } catch { setState('error') }
   }
+  useEffect(() => { void load() }, [])
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       {!voices && <button type="button" className="btn primary" style={{ justifySelf: 'start' }} disabled={state === 'busy'} onClick={load}>{state === 'busy' ? labels.loading : labels.load}</button>}
+      {voices && (
+        <details open style={{ border: '1px solid var(--line)', borderRadius: 12, padding: '12px 16px' }}>
+          <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{labels.library.replace('{m}', String(voices.length))}</summary>
+          <p className="note" style={{ margin: '8px 0 4px' }}>{labels.libraryNote}</p>
+          <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,19rem),1fr))', marginTop: 10 }}>
+            {voices.map((v) => (
+              <div key={v.voiceId} style={{ display: 'grid', gap: 6, alignContent: 'start' }}>
+                <strong>{v.name}</strong>
+                {v.description && <span className="note">{v.description}</span>}
+                {v.previewUrl && <audio controls preload="none" src={v.previewUrl} style={{ width: '100%' }}></audio>}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
       {state === 'error' && <p className="note" role="alert" style={{ color: 'var(--coral)' }}>{labels.loadError}</p>}
       {voices && (
         <div className="field" style={{ maxWidth: '28rem' }}>

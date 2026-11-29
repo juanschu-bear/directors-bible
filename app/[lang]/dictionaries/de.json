@@ -423,6 +423,8 @@
     "vCurrent": "Stimme: {x}",
     "vShots": "spricht in Shot {x}",
     "vCount": "{n} von {m} Stimmen",
+    "vLibrary": "Alle {m} Stimmen anhören",
+    "vLibraryNote": "Das sind die ElevenLabs-Stimmen, die Buzzy bereitstellt. Deine eigenen Stimmen aus deinem ElevenLabs-Konto sind hier nicht dabei.",
     "vStep2": "Die Sätze einsprechen lassen",
     "vStep2Text": "Erzeugt jeden Satz, der noch keine freigegebene Tonspur hat, mit der Stimme seiner Figur. Jeder Satz läuft genau 1 Mal.",
     "vMake": "Alle offenen Sätze einsprechen lassen",

@@ -423,6 +423,8 @@
     "vCurrent": "Voz: {x}",
     "vShots": "habla en la toma {x}",
     "vCount": "{n} de {m} voces",
+    "vLibrary": "Escuchar las {m} voces",
+    "vLibraryNote": "Estas son las voces de ElevenLabs que ofrece Buzzy. Las voces de tu propia cuenta de ElevenLabs no están en esta lista.",
     "vStep2": "Grabar las frases",
     "vStep2Text": "Genera cada frase que todavía no tiene pista de audio aprobada, con la voz de su personaje. Cada frase se ejecuta exactamente 1 vez.",
     "vMake": "Grabar todas las frases abiertas",
