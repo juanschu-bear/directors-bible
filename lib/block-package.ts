@@ -26,7 +26,7 @@ export async function blockPackage(blockId?: string, projectId?: string) {
   if (ae) throw ae
   const shots = await listShots(pid)
   const ids = shots.map((s) => s.id)
-  const { data: refs, error: re } = await supabase.from('shot_references').select('shot_id,asset_views(image,view,deleted_at,assets(name,kind,deleted_at))').in('shot_id', ids)
+  const { data: refs, error: re } = await supabase.from('shot_references').select('shot_id,original_label,asset_views(image,view,deleted_at,assets(name,kind,deleted_at))').in('shot_id', ids)
   if (re) throw re
 
   const archive = new ZipArchive({ zlib: { level: 1 } })
@@ -46,19 +46,26 @@ export async function blockPackage(blockId?: string, projectId?: string) {
       const dir = blocks.length > 1 || !blockId ? `Block_${two(no)}_Shots_${two(b.shot_from)}-${two(b.shot_to)}/` : ''
       const mine = shots.filter((s) => s.no >= b.shot_from && s.no <= b.shot_to)
       const missing: number[] = []
+      const files: string[] = []
       for (const s of mine) {
         if (!s.stillPath) { missing.push(s.no); continue }
-        archive.append(await load(s.stillPath), { name: `${dir}Shot_${two(s.no)}.${ext(s.stillPath)}` })
+        const file = `Shot_${two(s.no)}.${ext(s.stillPath)}`
+        files.push(`- ${file}: the approved frame of Shot ${s.no}. This is exactly how Shot ${s.no} looks: framing, place, light, people and wardrobe.`)
+        archive.append(await load(s.stillPath), { name: `${dir}${file}` })
       }
       const seen = new Set<string>()
       for (const r of refs.filter((x) => mine.some((s) => s.id === x.shot_id))) {
         const v = r.asset_views
         if (!v?.image || v.deleted_at || v.assets?.deleted_at || v.assets?.kind !== 'character' || seen.has(v.image)) continue
         seen.add(v.image)
-        archive.append(await load(v.image), { name: `${dir}Figuren/${safe(v.assets.name)}_${safe(v.view)}.${ext(v.image)}` })
+        const file = `Figuren/${safe(v.assets.name)}_${safe(v.view)}.${ext(v.image)}`
+        files.push(`- ${file}: character reference for "${r.original_label}" (${v.assets.name}). Identity, face, body and wardrobe of this person in every shot where they appear.`)
+        archive.append(await load(v.image), { name: `${dir}${file}` })
       }
       const plan = planBlocks(shots, [[b.shot_from, b.shot_to]])[0]
-      if (plan) archive.append(blockPrompt(plan, 'Aspect ratio: 16:9.', shots.length), { name: `${dir}Prompt.txt` })
+      // The planner rows name references by their old labels. This list tells the agent which uploaded file is which.
+      const guide = files.length ? `\n\nUPLOADED FILES AND WHAT EACH ONE IS\n${files.join('\n')}\n- The shot frames win over any other reference when they disagree. A planner reference that is not in this list was not uploaded: build it from the shot frames.\n` : ''
+      if (plan) archive.append(blockPrompt(plan, 'Aspect ratio: 16:9.', shots.length) + guide, { name: `${dir}Prompt.txt` })
       if (missing.length) archive.append(`Shots ohne freigegebenes Bild, sie fehlen in diesem Ordner: ${missing.join(', ')}\n`, { name: `${dir}FEHLT.txt` })
     }
     await archive.finalize()
