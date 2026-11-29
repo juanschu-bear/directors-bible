@@ -57,11 +57,15 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
   useEffect(() => () => { audio.current?.pause() }, [])
 
   const say = (code: string) => code === 'elevenlabs_key_invalid' ? labels.errInvalid : code === 'elevenlabs_quota' ? labels.errQuota : code === 'elevenlabs_voice_unavailable' ? labels.errVoice : code === 'elevenlabs_not_connected' ? labels.errNot : code.startsWith('elevenlabs') ? labels.errOther : labels.loadError
+  // The Buzzy list is slow. A late answer for a source the user has already left must never replace the current list.
+  const wanted = useRef<Source | null>(null)
   const load = useCallback(async (src: Source) => {
+    wanted.current = src
     try {
       const list = await call(`/api/production?view=voices&provider=elevenlabs&source=${src}`)
+      if (wanted.current !== src) return
       setVoices(list); setState('idle'); setError(null)
-    } catch (e) { setVoices(null); setState('error'); setError(e instanceof ApiError ? e.code : 'failed') }
+    } catch (e) { if (wanted.current !== src) return; setVoices(null); setState('error'); setError(e instanceof ApiError ? e.code : 'failed') }
   }, [])
   const choose = (src: Source) => { audio.current?.pause(); setPlaying(null); setSource(src); setVoices(null); setState('busy'); setQuery(''); setFl(''); setFg(''); setFa(''); setLimit(24); void load(src) }
 
