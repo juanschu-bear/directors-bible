@@ -713,3 +713,6 @@ footer.end{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--mute
 .nr-bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding-top:16px;border-top:1px solid var(--line)}
 .nr-bar+.nr-bar{border-top:0;padding-top:10px}
 @media (max-width:640px){.nr-row{grid-template-columns:minmax(0,1fr)}.nr-no{width:30px;height:30px}.nr-del{margin-left:0}}
+
+.nr-takes>button,.nr-takes>.nr-confirm{justify-self:start}
+textarea.nr-text{min-height:3.6rem;height:auto;field-sizing:content}
