@@ -8,7 +8,7 @@ import { planBlocks, blockPrompt, masterPrompt } from './blocks'
 import sharp from 'sharp'
 import { filmPlan } from './film-plan'
 
-const safe = (s: string) => s.normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'x'
+const safe = (s: string) => s.replace(/ß/g, 'ss').normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'x'
 const ext = (path: string) => path.split('.').at(-1)?.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'png'
 const two = (n: number) => String(n).padStart(2, '0')
 // The hand-over text is written for an agent that gets pasted text and nameless images, whatever video model it runs.
@@ -146,7 +146,7 @@ export async function blockPackage(blockId?: string, projectId?: string) {
           return `Reference images: ${x.stillPath ? `the approved frame of Shot ${x.no}` : 'no frame uploaded, build it from the neighbouring frames'}${people.length ? `; character references: ${people.join(', ')}` : ''}`
         }).replace(/^- A reference marked "\(to create\)".*\n/m, '').replace(/^- No attached image is a starting frame.*\n/m, '- The approved frame of a shot is its look and may serve as its starting frame.\n')
         // Approved voice tracks travel with the block, so the line is spoken in the voice that was chosen for the figure.
-        const speaking = mine.filter((x) => (x.vo ?? '').trim() && x.no !== 31)
+        const speaking = mine.filter((x) => (x.vo ?? '').trim())
         let sound = ''
         if (speaking.length) {
           const { data: takes, error: te } = await supabase.from('tries').select('shot_id,file_path,created_at').in('shot_id', speaking.map((x) => x.id)).eq('kind', 'voice').eq('decision', 'approved').order('created_at', { ascending: false })
@@ -155,12 +155,12 @@ export async function blockPackage(blockId?: string, projectId?: string) {
           for (const x of speaking) {
             const take = takes.find((t) => t.shot_id === x.id && t.file_path)
             if (take?.file_path) {
-              const file = `Ton/Shot_${two(x.no)}.${ext(take.file_path)}`
+              const file = `Ton/Shot_${two(x.no)}${x.no === 31 ? '_Voiceover' : ''}.${ext(take.file_path)}`
               archive.append(await load(take.file_path), { name: `${dir}${file}` })
-              lines.push(`- Audio track for Shot ${x.no} (file ${file}). It is the recording of this exact line: ${x.vo}. Upload it as audio for the generation. The character speaks this recording on camera with synchronized lips, at the moment the planner gives. Nobody else speaks. It is speech, not music.`)
-            } else lines.push(`- Shot ${x.no} has a spoken line but no audio track is uploaded. Let the video model voice it: ${x.vo}`)
+              lines.push(x.no === 31 ? `- Voice-over for Shot ${x.no} (file ${file}). It is the recording of this exact line: ${x.vo}. Nobody speaks it on camera and no lips move. Do not feed it into the video generation. Lay it over the picture of Shot ${x.no} when the film is assembled.` : `- Audio track for Shot ${x.no} (file ${file}). It is the recording of this exact line: ${x.vo}. Upload it as audio for the generation. The character speaks this recording on camera with synchronized lips, at the moment the planner gives. Nobody else speaks. It is speech, not music.`)
+            } else if (x.no !== 31) lines.push(`- Shot ${x.no} has a spoken line but no audio track is uploaded. Let the video model voice it: ${x.vo}`)
           }
-          sound = `\n\nUPLOADED AUDIO\n${lines.join('\n')}\n`
+          sound = lines.length ? `\n\nUPLOADED AUDIO\n${lines.join('\n')}\n` : ''
         }
         archive.append(text + guide + sound, { name: flat ? `Prompts/Prompt_${label}.txt` : `${dir}Prompt_${label}.txt` })
       }
