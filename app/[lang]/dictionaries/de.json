@@ -556,7 +556,19 @@
     "needsJuan": "Braucht dich",
     "working": "Wird ausgeführt …",
     "failed": "Das hat nicht geklappt.",
-    "caveat": "Wichtig: Die Plattform beauftragt pro Auftrag genau 1 Erzeugung und prüft das danach. Technisch erzwingen lässt sich diese Grenze bei der Verbindung über Claude nicht. Passiert doch mehr, steht der Auftrag auf \"Braucht dich\"."
+    "caveat": "Wichtig: Die Plattform beauftragt pro Auftrag genau 1 Erzeugung und prüft das danach. Technisch erzwingen lässt sich diese Grenze bei der Verbindung über Claude nicht. Passiert doch mehr, steht der Auftrag auf \"Braucht dich\".",
+    "prices": "Preise pro Modell",
+    "pricesLead": "Buzzy liefert keine Preise mit. Trag hier ein, was ein Bild oder 1 Sekunde Clip in Buzzy kostet. Ohne Preis lässt sich mit dem Modell nichts erzeugen.",
+    "pricedCount": "{n} von {m} mit Preis",
+    "priceSet": "{n} von {m} Auflösungen",
+    "priceMissing": "Preis fehlt",
+    "priceFor": "Credits bei {r}",
+    "pricePlaceholder": "z. B. 35",
+    "pricePer": "Gilt pro",
+    "perSecond": "Sekunde",
+    "perGeneration": "Clip",
+    "perImage": "pro Bild",
+    "savePrices": "Preise speichern"
   },
   "prompts": {
     "title": "Prompt-Bibliothek",

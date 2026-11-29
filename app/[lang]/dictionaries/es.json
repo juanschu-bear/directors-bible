@@ -556,7 +556,19 @@
     "needsJuan": "Te necesita",
     "working": "En curso …",
     "failed": "No funcionó.",
-    "caveat": "Importante: La plataforma encarga exactamente 1 generación por trabajo y lo revisa después. Con la conexión a través de Claude este límite no se puede imponer técnicamente. Si ocurre más, el trabajo queda en \"Te necesita\"."
+    "caveat": "Importante: La plataforma encarga exactamente 1 generación por trabajo y lo revisa después. Con la conexión a través de Claude este límite no se puede imponer técnicamente. Si ocurre más, el trabajo queda en \"Te necesita\".",
+    "prices": "Precios por modelo",
+    "pricesLead": "Buzzy no envía precios. Escribe aquí lo que cuesta una imagen o 1 segundo de clip en Buzzy. Sin precio, el modelo no puede generar nada.",
+    "pricedCount": "{n} de {m} con precio",
+    "priceSet": "{n} de {m} resoluciones",
+    "priceMissing": "Falta el precio",
+    "priceFor": "Créditos en {r}",
+    "pricePlaceholder": "p. ej. 35",
+    "pricePer": "Se aplica por",
+    "perSecond": "Segundo",
+    "perGeneration": "Clip",
+    "perImage": "por imagen",
+    "savePrices": "Guardar precios"
   },
   "prompts": {
     "title": "Biblioteca de prompts",

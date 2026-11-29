@@ -556,7 +556,19 @@
     "needsJuan": "Needs you",
     "working": "Working …",
     "failed": "That didn't work.",
-    "caveat": "Important: The platform orders exactly 1 generation per job and audits it afterwards. With the connection through Claude this limit can't be technically enforced. If more happens, the job is set to \"Needs you\"."
+    "caveat": "Important: The platform orders exactly 1 generation per job and audits it afterwards. With the connection through Claude this limit can't be technically enforced. If more happens, the job is set to \"Needs you\".",
+    "prices": "Prices per model",
+    "pricesLead": "Buzzy doesn't send prices. Enter what an image or 1 second of clip costs in Buzzy. Without a price, the model can't generate anything.",
+    "pricedCount": "{n} of {m} priced",
+    "priceSet": "{n} of {m} resolutions",
+    "priceMissing": "Price missing",
+    "priceFor": "Credits at {r}",
+    "pricePlaceholder": "e.g. 35",
+    "pricePer": "Applies per",
+    "perSecond": "Second",
+    "perGeneration": "Clip",
+    "perImage": "per image",
+    "savePrices": "Save prices"
   },
   "prompts": {
     "title": "Prompt library",

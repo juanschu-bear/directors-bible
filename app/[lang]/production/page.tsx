@@ -6,7 +6,7 @@ import { listJobs, listModels, creditLedger } from '@/lib/production'
 import { listShots } from '@/lib/shots'
 import { PostButton } from '@/components/PostButton'
 import { AutoRefresh } from '@/components/AutoRefresh'
-import { saveLimit } from './actions'
+import { saveLimit, savePrices } from './actions'
 
 export const instant = false
 
@@ -25,6 +25,7 @@ export default async function ProductionPage() {
   const synced = models.map((m) => m.synced_at).sort().at(-1)
   const active = jobs.some((j) => ['queued', 'running', 'submitted', 'polling'].includes(j.status))
   const jobChip = (s: string): [string, string] => s === 'complete' ? ['frei', dict.still.frei] : s === 'needs_juan' ? ['korrigieren', t.needsJuan] : s === 'failed' ? ['korrigieren', t.failed] : s === 'quoted' ? ['offen', s] : ['prompt', t.working]
+  const priced = models.filter((m) => m.spec.prices.length > 0).length
   const shotNo = (id: string | null) => shots.find((s) => s.id === id)?.no
 
   return (
@@ -52,6 +53,35 @@ export default async function ProductionPage() {
                   )
                 })}
               </div>
+            </article>
+            <article className="panel block" id="prices">
+              <div className="top2"><h2>{t.prices}</h2><span className={`chip s-${priced === 0 ? 'korrigieren' : 'frei'}`}>{t.pricedCount.replace('{n}', String(priced)).replace('{m}', String(models.length))}</span></div>
+              <p className="note">{t.pricesLead}</p>
+              {models.length === 0 && <p className="note">{t.modelsNone}</p>}
+              {models.map((m) => (
+                <details className="panel sp" key={m.id} style={{ boxShadow: 'none' }}>
+                  <summary style={{ cursor: 'pointer', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <strong>{m.name}</strong>
+                    <span className="note">{m.kind === 'video' ? t.kClip : t.kImage}</span>
+                    <span className={`chip s-${m.spec.prices.length ? 'frei' : 'offen'}`} style={{ marginLeft: 'auto' }}>{m.spec.prices.length ? t.priceSet.replace('{n}', String(m.spec.prices.length)).replace('{m}', String(m.spec.resolutions.length)) : t.priceMissing}</span>
+                  </summary>
+                  <form action={savePrices} style={{ display: 'grid', gap: 12, marginTop: 14 }}>
+                    <input type="hidden" name="model" value={m.id} />
+                    {m.spec.resolutions.map((r) => {
+                      const cur = m.spec.prices.find((x) => x.resolution === r)
+                      return (
+                        <div key={r} style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap' }}>
+                          <div className="field" style={{ flex: '1 1 140px' }}><label htmlFor={`c-${m.id}-${r}`}>{t.priceFor.replace('{r}', r)}</label><input className="input" id={`c-${m.id}-${r}`} name={`credits:${r}`} type="number" min={0} step="any" defaultValue={cur?.credits ?? ''} placeholder={t.pricePlaceholder} /></div>
+                          {m.kind === 'video'
+                            ? <div className="field" style={{ flex: '1 1 160px' }}><label htmlFor={`p-${m.id}-${r}`}>{t.pricePer}</label><select className="input" id={`p-${m.id}-${r}`} name={`per:${r}`} defaultValue={cur?.per ?? 'second'}><option value="second">{t.perSecond}</option><option value="generation">{t.perGeneration}</option></select></div>
+                            : <span className="note" style={{ flex: '1 1 160px', paddingBottom: 12 }}>{t.perImage}</span>}
+                        </div>
+                      )
+                    })}
+                    <div><button className="btn ghost" type="submit">{t.savePrices}</button></div>
+                  </form>
+                </details>
+              ))}
             </article>
             <p className="note">{t.caveat}</p>
           </div>
