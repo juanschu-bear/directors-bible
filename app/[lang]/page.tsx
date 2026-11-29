@@ -93,7 +93,7 @@ export default async function BoardPage() {
                     {running.has(s.id) && <i className="vr-scan"></i>}
                   </span>
                   <span className="txt">{s.desc}</span>
-                  <span className="meta"><span className={`dot ${running.has(s.id) ? 'run' : s.stillStatus}`}></span>{running.has(s.id) ? t.keyRunning : dict.still[s.stillStatus]}{s.stillStatus === 'frei' && ` · ${t.chipClip}: ${dict.clip[s.clipStatus]}`}<span className="dur">{formatSeconds(s.dur, lang)}</span></span>
+                  <span className="meta"><span className={`dot ${running.has(s.id) ? 'run' : s.stillStatus}`}></span>{running.has(s.id) ? t.keyRunning : dict.still[s.stillStatus]}{s.clipStatus === 'frei' && ` · ${t.clipDone}`}<span className="dur">{formatSeconds(s.dur, lang)}</span></span>
                 </Link>
               ))}
             </div>

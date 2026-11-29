@@ -51,7 +51,7 @@
     "autoUnknown": "No price is on file for {m}. Buzzy bills at its own rate, up to 3 attempts per shot. Start now?",
     "autoRunTitle": "Generating {n} images",
     "autoRunText": "The images appear in their tiles one after another. The page updates by itself.",
-    "autoNeed": "{n} shots need you: look, approve or generate again.",
+    "autoNeed": "Needs you: look, approve or generate again.",
     "autoToVideo": "All images are done. On to the clips",
     "autoSkipped": "Skipped because a reference image is missing in the World: shot {x}. Add the images in the World and these shots join on the next click.",
     "autoNone": "No shot can start right now.",
@@ -61,7 +61,8 @@
     "lineHint": "The bar is your film. Each piece is 1 shot at its length.",
     "emptyTitle": "No film yet",
     "emptyText": "Write the idea, script and shot plan first.",
-    "autoShort": "1 click generates all open images. The supervisor checks them and approves the ones that pass. Afterwards you only see the shots that need you."
+    "autoShort": "1 click generates all open images. The supervisor checks them and approves the ones that pass. Afterwards you only see the shots that need you.",
+    "clipDone": "clip done"
   },
   "steps": [
     "Idea",

@@ -51,7 +51,7 @@
     "autoUnknown": "No hay precio guardado para {m}. Buzzy cobra según su propia tarifa, hasta 3 intentos por toma. ¿Empezar ahora?",
     "autoRunTitle": "Generando {n} imágenes",
     "autoRunText": "Las imágenes aparecen una tras otra en sus tarjetas. La página se actualiza sola.",
-    "autoNeed": "{n} tomas te necesitan: mirar, aprobar o generar de nuevo.",
+    "autoNeed": "Te necesita: mirar, aprobar o generar de nuevo.",
     "autoToVideo": "Todas las imágenes están listas. Seguir con los clips",
     "autoSkipped": "Omitidas porque falta una imagen de referencia en el Mundo: toma {x}. Sube las imágenes en el Mundo y esas tomas entran en el siguiente clic.",
     "autoNone": "Ahora mismo no puede empezar ninguna toma.",
@@ -61,7 +61,8 @@
     "lineHint": "La barra es tu película. Cada tramo es 1 toma con su duración.",
     "emptyTitle": "Todavía no hay película",
     "emptyText": "Primero escribe la idea, el guion y el plan de tomas.",
-    "autoShort": "1 clic genera todas las imágenes pendientes. El supervisor las revisa y aprueba las que pasan. Después solo ves las tomas que te necesitan."
+    "autoShort": "1 clic genera todas las imágenes pendientes. El supervisor las revisa y aprueba las que pasan. Después solo ves las tomas que te necesitan.",
+    "clipDone": "clip listo"
   },
   "steps": [
     "Idea",
