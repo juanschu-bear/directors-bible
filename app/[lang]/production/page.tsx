@@ -6,7 +6,7 @@ import { listJobs, listModels, creditLedger } from '@/lib/production'
 import { listShots } from '@/lib/shots'
 import { PostButton } from '@/components/PostButton'
 import { AutoRefresh } from '@/components/AutoRefresh'
-import { saveLimit, savePrices } from './actions'
+import { saveLimit, savePrices, recover } from './actions'
 
 export const instant = false
 
@@ -53,6 +53,7 @@ export default async function ProductionPage() {
                       <span className="z s">{df.format(new Date(j.created_at))}</span>
                       <span className={`chip s-${cls}`}>{label}</span>
                       {j.error && <span className="note" style={{ gridColumn: '1 / -1', color: 'var(--coral)' }}>{t.errors[j.error as keyof typeof t.errors] ?? j.error}</span>}
+                      {j.status === 'needs_juan' && j.error === 'submission_uncertain_do_not_retry' && <form action={recover.bind(null, j.id)} style={{ gridColumn: '1 / -1' }}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{t.recover}</button></form>}
                     </div>
                   )
                 })}

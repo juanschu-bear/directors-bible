@@ -1,0 +1,1 @@
+{"task_id":"gt_example","state":"TASK_STATE_SUCCEEDED","resources":[{"id":"example","url":"https://res-prod.buzzy.now/file-service/example.png","type":"image","status":"success","reason":""}],"failed_reasons":[],"node_id":"example"}

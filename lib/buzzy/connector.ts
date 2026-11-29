@@ -13,6 +13,7 @@ export class BuzzyConnector implements BuzzyProvider{
   const result=response.content.find(b=>b.type==='mcp_tool_result'&&b.tool_use_id===uses[0].id)
   if(!result||result.type!=='mcp_tool_result'||result.is_error)throw new Error('buzzy_tool_failed')
   const text=typeof result.content==='string'?result.content:result.content.filter(b=>b.type==='text').map(b=>b.text).join('\n')
-  try{return JSON.parse(text)}catch{throw new Error('buzzy_response_schema_unverified')}
+  // generate_image / generate_video answer in a sentence: "... submitted (task_id: gt_..., project_id: ...)" (recorded 2026-11-29).
+  try{return JSON.parse(text)}catch{const m=/task_id:\s*([A-Za-z0-9_-]+)/.exec(text);if(m)return {task_id:m[1]};throw new Error('buzzy_response_schema_unverified')}
  }
 }

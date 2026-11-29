@@ -1,6 +1,6 @@
 'use server'
 
-import { setMonthlyCreditLimit } from '@/lib/production-actions'
+import { setMonthlyCreditLimit, recoverJob } from '@/lib/production-actions'
 import { getProjectId } from '@/lib/projects'
 import { setPrice } from '@/lib/prices'
 import { revalidatePath } from 'next/cache'
@@ -22,5 +22,10 @@ export async function savePrices(form: FormData) {
     const per = form.get(`per:${resolution}`) === 'second' ? 'second' : 'generation'
     await setPrice(model, resolution, credits, per)
   }
+  revalidatePath('/[lang]/production', 'page')
+}
+
+export async function recover(jobId: string) {
+  await recoverJob(jobId)
   revalidatePath('/[lang]/production', 'page')
 }

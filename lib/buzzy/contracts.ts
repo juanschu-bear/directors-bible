@@ -13,3 +13,18 @@ export function estimate(model:ModelSpec,input:z.infer<typeof generationInput>){
  return Math.ceil(p.credits*(p.per==='second'?input.duration??1:1)*10000)/10000
 }
 export interface BuzzyProvider{call(tool:'list_model'|'upload_file'|'generate_image'|'generate_video'|'get_task',input:Record<string,unknown>):Promise<unknown>}
+
+export const taskSchema=z.object({task_id:z.string().min(1),status:z.enum(['pending','running','completed','failed']),url:z.string().url().optional(),content_type:z.enum(['image/png','image/jpeg','image/webp','video/mp4','video/quicktime','video/webm']).optional(),credits:z.number().nonnegative().optional()})
+// Real Buzzy get_task answer (recorded 2026-11-29): {task_id,state:'TASK_STATE_*',resources:[{url,type,status}],failed_reasons,node_id}. The older flat shape stays accepted for the test fixtures.
+const mime:Record<string,z.infer<typeof taskSchema>['content_type']>={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm'}
+export function normalizeTask(raw:unknown){
+ const live=z.object({task_id:z.string().min(1),state:z.string(),resources:z.array(z.object({url:z.string().optional(),type:z.string().optional(),status:z.string().optional()})).default([])}).safeParse(raw)
+ if(!live.success)return taskSchema.parse(raw)
+ const {task_id,state,resources}=live.data
+ if(state==='TASK_STATE_PENDING')return taskSchema.parse({task_id,status:'pending'})
+ if(state==='TASK_STATE_RUNNING')return taskSchema.parse({task_id,status:'running'})
+ if(state!=='TASK_STATE_SUCCEEDED')return taskSchema.parse({task_id,status:'failed'})
+ const r=resources.find(r=>r.url&&(r.type==='image'||r.type==='video'));if(!r?.url)return taskSchema.parse({task_id,status:'failed'})
+ const ext=new URL(r.url).pathname.split('.').pop()?.toLowerCase()??''
+ return taskSchema.parse({task_id,status:'completed',url:r.url,content_type:mime[ext]??(r.type==='image'?'image/png':'video/mp4')})
+}

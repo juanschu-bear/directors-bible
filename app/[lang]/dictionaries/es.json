@@ -581,7 +581,8 @@
     "diag": "Diagnóstico",
     "diagLead": "Lo que Buzzy respondió a las últimas llamadas",
     "diagNone": "Aún no hay llamadas.",
-    "diagEmpty": "No hay respuesta guardada."
+    "diagEmpty": "No hay respuesta guardada.",
+    "recover": "Traer el resultado de Buzzy (no cuesta nada)"
   },
   "prompts": {
     "title": "Biblioteca de prompts",

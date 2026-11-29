@@ -581,7 +581,8 @@
     "diag": "Diagnostics",
     "diagLead": "What Buzzy answered to the last calls",
     "diagNone": "No calls yet.",
-    "diagEmpty": "No answer stored."
+    "diagEmpty": "No answer stored.",
+    "recover": "Fetch the result from Buzzy (costs nothing)"
   },
   "prompts": {
     "title": "Prompt library",

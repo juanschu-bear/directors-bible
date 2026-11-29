@@ -581,7 +581,8 @@
     "diag": "Diagnose",
     "diagLead": "Was Buzzy auf die letzten Aufrufe geantwortet hat",
     "diagNone": "Noch keine Aufrufe.",
-    "diagEmpty": "Keine Antwort gespeichert."
+    "diagEmpty": "Keine Antwort gespeichert.",
+    "recover": "Ergebnis aus Buzzy abholen (kostet nichts)"
   },
   "prompts": {
     "title": "Prompt-Bibliothek",

@@ -6,7 +6,7 @@ import {BuzzyConnector} from './connector'
 import type {BuzzyProvider} from './contracts'
 import {runSupervisor} from '../supervisor/runner'
 import {runMediaScript} from '../media-compute'
-const taskSchema=z.object({task_id:z.string().min(1),status:z.enum(['pending','running','completed','failed']),url:z.string().url().optional(),content_type:z.enum(['image/png','image/jpeg','image/webp','video/mp4','video/quicktime','video/webm']).optional(),credits:z.number().nonnegative().optional()})
+import {normalizeTask} from './contracts'
 async function job(id:string){const db=adminClient(),{data,error}=await db.from('production_jobs').select('*').eq('id',id).single();if(error)throw error;return data}
 export async function submitJob(id:string,provider?:BuzzyProvider){
  const db=adminClient(),j=await job(id);if(j.status!=='queued')return j.status
@@ -26,7 +26,7 @@ export async function submitJob(id:string,provider?:BuzzyProvider){
 }
 export async function pollJob(id:string,provider?:BuzzyProvider){
  const db=adminClient(),j=await job(id);if(j.status!=='polling')return {done:true}
- const result=taskSchema.parse(await (provider??new BuzzyConnector(j.user_id)).call('get_task',{task_id:j.buzzy_task_id}))
+ const result=normalizeTask(await (provider??new BuzzyConnector(j.user_id)).call('get_task',{task_id:j.buzzy_task_id}))
  if(result.task_id!==j.buzzy_task_id)throw new Error('task_mismatch')
  if(result.status==='failed'){await db.from('production_jobs').update({status:'needs_juan',error:'buzzy_task_failed'}).eq('id',id);return {done:true}}
  if(result.status!=='completed')return {done:false}

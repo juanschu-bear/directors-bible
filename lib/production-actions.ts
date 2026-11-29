@@ -44,3 +44,20 @@ export async function quoteCharacterViews(input:{projectId:string;assetId:string
  const quotes=[];for(const v of todo)quotes.push(await quoteGeneration({projectId:p.projectId,assetViewId:v.id,model:p.model,prompt:v.prompt.trim()||`Character reference sheet image of the same person as in the reference images: ${who}. ${line[v.view]} Same face, hair, age, clothing and proportions. Neutral plain studio background, soft even light, no text.`,resolution:p.resolution,aspectRatio:p.aspectRatio,references:refs,maxAttempts:p.maxAttempts}))
  return {quotes,maximumCredits:quotes.reduce((s,q)=>s+q.maximumCredits,0)}
 }
+
+/** A job whose submit answer could not be read: take the task id Buzzy returned for exactly this request and continue with fetching the result. Starts nothing new at Buzzy. */
+export async function recoverJob(jobId:string){
+ const {userId}=await requireUser(),db=adminClient();const {data:j,error}=await db.from('production_jobs').select('*').eq('id',z.uuid().parse(jobId)).eq('user_id',userId).single();if(error)throw error
+ if(j.status!=='needs_juan'||j.error!=='submission_uncertain_do_not_retry')throw new Error('not_recoverable')
+ const {data:calls,error:ce}=await db.from('buzzy_relay_calls').select('expected_input,response,created_at').eq('user_id',userId).eq('status','complete').in('tool',['generate_image','generate_video']).gte('created_at',j.created_at).order('created_at');if(ce)throw ce
+ const {data:taken,error:te}=await db.from('production_jobs').select('buzzy_task_id').eq('user_id',userId).not('buzzy_task_id','is',null);if(te)throw te
+ const used=new Set(taken.map(t=>t.buzzy_task_id))
+ for(const c of calls){
+  const input=c.expected_input as {prompt?:string;model?:string};if(input.prompt!==j.prompt||input.model!==j.model)continue
+  const m=/task_id:\s*([A-Za-z0-9_-]+)/.exec(JSON.stringify(c.response));if(!m||used.has(m[1]))continue
+  const {data:claimed,error:ue}=await db.from('production_jobs').update({status:'polling',buzzy_task_id:m[1],error:null}).eq('id',j.id).eq('status','needs_juan').select('id').maybeSingle();if(ue)throw ue
+  if(claimed){const run=await start(produceMedia,[j.id]);await db.from('production_jobs').update({workflow_id:run.runId}).eq('id',j.id)}
+  return {recovered:true}
+ }
+ throw new Error('no_matching_buzzy_task')
+}
