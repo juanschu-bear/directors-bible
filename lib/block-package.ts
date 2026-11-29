@@ -5,6 +5,7 @@ import { requireUser } from './auth'
 import { getProjectId } from './projects'
 import { listShots } from './shots'
 import { planBlocks, blockPrompt } from './blocks'
+import sharp from 'sharp'
 
 const safe = (s: string) => s.normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'x'
 const ext = (path: string) => path.split('.').at(-1)?.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'png'
@@ -26,7 +27,7 @@ export async function blockPackage(blockId?: string, projectId?: string) {
   if (ae) throw ae
   const shots = await listShots(pid)
   const ids = shots.map((s) => s.id)
-  const { data: refs, error: re } = await supabase.from('shot_references').select('shot_id,original_label,asset_views(image,view,deleted_at,assets(name,kind,deleted_at))').in('shot_id', ids)
+  const { data: refs, error: re } = await supabase.from('shot_references').select('shot_id,original_label,asset_views(asset_id,image,view,deleted_at,assets(name,kind,deleted_at))').in('shot_id', ids)
   if (re) throw re
 
   const archive = new ZipArchive({ zlib: { level: 1 } })
@@ -39,6 +40,28 @@ export async function blockPackage(blockId?: string, projectId?: string) {
     const { data, error: de } = await supabase.storage.from('production-media').download(path)
     if (de) throw de
     return Buffer.from(await data.arrayBuffer())
+  }
+  // One sheet per figure: all its views side by side in 1 image. The agent gets every angle, and the figure still counts as 1 image.
+  const sheets = new Map<string, Buffer | null>()
+  const order = ['front', 'side', 'back', 'full body', 'face close-up', '3-panel sheet']
+  const sheet = async (assetId: string) => {
+    if (sheets.has(assetId)) return sheets.get(assetId) ?? null
+    const { data: views, error: ve } = await supabase.from('asset_views').select('view,image').eq('asset_id', assetId).is('deleted_at', null).not('image', 'is', null)
+    if (ve) throw ve
+    const list = views.filter((v) => v.image).sort((a, b) => (order.indexOf(a.view) + 99) % 99 - (order.indexOf(b.view) + 99) % 99)
+    if (list.length < 2) { sheets.set(assetId, null); return null }
+    const H = 1200, gap = 24
+    const tiles = [] as { input: Buffer; width: number }[]
+    for (const v of list) {
+      const img = await sharp(await load(v.image as string), { limitInputPixels: 100_000_000 }).rotate().resize({ height: H, withoutEnlargement: false }).png().toBuffer({ resolveWithObject: true })
+      tiles.push({ input: img.data, width: img.info.width })
+    }
+    const W = tiles.reduce((n, t) => n + t.width, 0) + gap * (tiles.length + 1)
+    let x = gap
+    const out = await sharp({ create: { width: W, height: H + gap * 2, channels: 3, background: { r: 214, g: 214, b: 214 } } })
+      .composite(tiles.map((t) => { const left = x; x += t.width + gap; return { input: t.input, left, top: gap } })).jpeg({ quality: 92 }).toBuffer()
+    sheets.set(assetId, out)
+    return out
   }
   const fill = async () => {
     for (const b of blocks) {
@@ -59,11 +82,12 @@ export async function blockPackage(blockId?: string, projectId?: string) {
         const v = r.asset_views
         const sn = mine.find((x) => x.id === r.shot_id)?.no
         if (sn && v?.assets?.kind === 'character' && v.image && !v.deleted_at && !v.assets.deleted_at) who.set(sn, [...(who.get(sn) ?? []), r.original_label])
-        if (!v?.image || v.deleted_at || v.assets?.deleted_at || v.assets?.kind !== 'character' || seen.has(v.image)) continue
-        seen.add(v.image)
-        const file = `Figuren/${safe(v.assets.name)}_${safe(v.view)}.${ext(v.image)}`
-        files.push(`- Character reference "${r.original_label}", ${v.assets.name} (file ${file}). Recognise it by its content: one person alone on a plain studio background. Use it for the identity of this person: face, hair, age and body build.`)
-        archive.append(await load(v.image), { name: `${dir}${file}` })
+        if (!v?.image || v.deleted_at || v.assets?.deleted_at || v.assets?.kind !== 'character' || seen.has(v.asset_id)) continue
+        seen.add(v.asset_id)
+        const all = await sheet(v.asset_id)
+        const file = all ? `Figuren/${safe(v.assets.name)}_alle_Ansichten.jpg` : `Figuren/${safe(v.assets.name)}_${safe(v.view)}.${ext(v.image)}`
+        files.push(`- Character reference "${r.original_label}", ${v.assets.name} (file ${file}). Recognise it by its content: ${all ? 'the same single person shown several times side by side on a plain grey background, from the front, the side, the back, full body and as a close-up of the face. It is 1 person, not a group' : 'one person alone on a plain studio background'}. Use it for the identity of this person from every angle: face, hair, age and body build.`)
+        archive.append(all ?? await load(v.image), { name: `${dir}${file}` })
       }
       const plan = planBlocks(shots, [[b.shot_from, b.shot_to]])[0]
       // The planner rows name references by their old labels. This list tells the agent which uploaded file is which.
