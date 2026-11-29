@@ -60,7 +60,7 @@ export default async function WorldPage() {
                             <>
                               <CharacterViewsButton locale={lang}
                                 input={{ projectId, assetId: a.id, model: charModel.id, resolution: pick(charModel.resolutions, ['2k', '1k']), aspectRatio: pick(charModel.aspectRatios, ['2:3', '3:4', '9:16']) }}
-                                labels={{ quote: t.genViews, quoting: g.quoting, max: t.genMax, confirm: g.confirm, cancel: g.cancel, started: g.started, error: t.genNeed }} />
+                                labels={{ quote: t.genViews, quoting: g.quoting, max: t.genMax, confirm: g.confirm, cancel: g.cancel, started: g.started, error: t.genNeed, unknown: dict.production.priceUnknown }} />
                             </>
                           )}
                           <form action={removeAsset.bind(null, a.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{t.delete}</button></form>

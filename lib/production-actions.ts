@@ -20,7 +20,7 @@ export async function quoteGeneration(input:z.input<typeof generationInput>){
  if(p.assetViewId){const {data:v,error}=await supabase.from('asset_views').select('asset_id').eq('id',p.assetViewId).is('deleted_at',null).single();if(error)throw error;const {error:le}=await supabase.from('project_assets').select('asset_id').eq('asset_id',v.asset_id).eq('project_id',projectId).single();if(le)throw le;if(model.kind!=='image')throw new Error('view_requires_image')}
  for(const path of p.references){if(!path.startsWith(userId+'/'))throw new Error('foreign_reference');const {error}=await supabase.storage.from('production-media').info(path);if(error)throw error}
  const {data,error:je}=await adminClient().from('production_jobs').insert({user_id:userId,project_id:projectId,kind:model.kind,shot_id:p.shotId,asset_view_id:p.assetViewId,block_id:p.blockId,model:p.model,prompt:p.prompt,parameters:{resolution:p.resolution,aspect_ratio:p.aspectRatio,...p.duration?{duration:p.duration}:{}},references_json:p.references,credits,max_attempts:p.maxAttempts}).select().single();if(je)throw je
- return {...data,maximumCredits:credits*p.maxAttempts}
+ return {...data,maximumCredits:credits*p.maxAttempts,priceKnown:model.prices.some(v=>v.resolution===p.resolution)}
 }
 export async function startGeneration(jobId:string,confirmedMaximumCredits:number){
  const {userId}=await requireUser(),db=adminClient();const {data:j,error}=await db.from('production_jobs').select('*').eq('id',z.uuid().parse(jobId)).eq('user_id',userId).single();if(error)throw error

@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-type Labels = { quote: string; quoting: string; max: string; confirm: string; cancel: string; started: string; error: string }
-type Quote = { id: string; maximumCredits: number }
+type Labels = { quote: string; quoting: string; max: string; confirm: string; cancel: string; started: string; error: string; unknown: string }
+type Quote = { id: string; maximumCredits: number; priceKnown?: boolean }
 
 // Quotes all 5 views first, shows the sum, then starts each view after the explicit confirmation.
 export function CharacterViewsButton({ input, labels, locale }: { input: Record<string, unknown>; labels: Labels; locale: string }) {
@@ -26,7 +26,7 @@ export function CharacterViewsButton({ input, labels, locale }: { input: Record<
       {state === 'busy' && <p className="note">{labels.quoting}</p>}
       {state === 'quoted' && (
         <div className="lock" style={{ display: 'grid', gap: 10 }}>
-          <span>{labels.max.replace('{c}', new Intl.NumberFormat(locale).format(total))}</span>
+          <span>{quotes.some((q) => q.priceKnown === false) ? labels.unknown : labels.max.replace('{c}', new Intl.NumberFormat(locale).format(total))}</span>
           <div className="row">
             <button type="button" className="btn primary" onClick={async () => {
               setState('busy')

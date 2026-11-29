@@ -8,7 +8,8 @@ export function estimate(model:ModelSpec,input:z.infer<typeof generationInput>){
   const d=input.duration;if(!d||model.minDuration===undefined||model.maxDuration===undefined||d<model.minDuration||d>model.maxDuration||model.durations&&!model.durations.includes(d))throw new Error('unsupported_duration')
   if(input.maxAttempts!==1)throw new Error('clips_never_auto_retry')
  }else if(input.duration!==undefined)throw new Error('image_duration')
- const p=model.prices.find(p=>p.resolution===input.resolution);if(!p)throw new Error('price_unavailable')
+ // No price on file: the job still runs. Buzzy bills its own rate; the platform shows the cost as unknown.
+ const p=model.prices.find(p=>p.resolution===input.resolution);if(!p)return 0
  return Math.ceil(p.credits*(p.per==='second'?input.duration??1:1)*10000)/10000
 }
 export interface BuzzyProvider{call(tool:'list_model'|'upload_file'|'generate_image'|'generate_video'|'get_task',input:Record<string,unknown>):Promise<unknown>}

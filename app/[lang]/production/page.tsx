@@ -55,7 +55,7 @@ export default async function ProductionPage() {
               </div>
             </article>
             <article className="panel block" id="prices">
-              <div className="top2"><h2>{t.prices}</h2><span className={`chip s-${priced === 0 ? 'korrigieren' : 'frei'}`}>{t.pricedCount.replace('{n}', String(priced)).replace('{m}', String(models.length))}</span></div>
+              <div className="top2"><h2>{t.prices}</h2><span className={`chip s-${priced === 0 ? 'offen' : 'frei'}`}>{t.pricedCount.replace('{n}', String(priced)).replace('{m}', String(models.length))}</span></div>
               <p className="note">{t.pricesLead}</p>
               {models.length === 0 && <p className="note">{t.modelsNone}</p>}
               {models.map((m) => (

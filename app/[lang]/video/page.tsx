@@ -107,7 +107,7 @@ export default async function VideoPage() {
                       <div className="promptbox" style={{ whiteSpace: 'pre-wrap' }}>{b.prompt || b.plan.prompt}</div>
                       <GenerateButton locale={lang} attempts={1}
                         input={{ projectId, blockId: b.id, model: model.id, prompt: b.prompt || b.plan.prompt, resolution: b.quality === 'draft' ? pick(model.resolutions, ['480p', '720p']) : pick(model.resolutions, ['1080p', '720p']), aspectRatio: pick(model.aspectRatios, ['16:9']), duration: b.generation_duration, references: refs }}
-                        labels={{ quote: g.clip, quoting: g.quoting, max: g.maxClip, confirm: g.confirm, cancel: g.cancel, started: g.started, error: g.error }} />
+                        labels={{ quote: g.clip, quoting: g.quoting, max: g.maxClip, confirm: g.confirm, cancel: g.cancel, started: g.started, error: g.error, unknown: dict.production.priceUnknown }} />
                     </div>
                   ) : models.length > 0 && <p className="note">{t.notSetup}</p>}
 
