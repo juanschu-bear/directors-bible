@@ -62,7 +62,9 @@
     "emptyTitle": "Todavía no hay película",
     "emptyText": "Primero escribe la idea, el guion y el plan de tomas.",
     "autoShort": "1 clic genera todas las imágenes pendientes. El supervisor las revisa y aprueba las que pasan. Después solo ves las tomas que te necesitan.",
-    "clipDone": "clip listo"
+    "clipDone": "clip listo",
+    "recheckLead": "El supervisor ahora también revisa personajes y nitidez.",
+    "recheckAll": "Revisar todas las imágenes otra vez (no cuesta créditos)"
   },
   "steps": [
     "Idea",

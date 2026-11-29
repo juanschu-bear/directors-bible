@@ -62,7 +62,9 @@
     "emptyTitle": "No film yet",
     "emptyText": "Write the idea, script and shot plan first.",
     "autoShort": "1 click generates all open images. The supervisor checks them and approves the ones that pass. Afterwards you only see the shots that need you.",
-    "clipDone": "clip done"
+    "clipDone": "clip done",
+    "recheckLead": "The supervisor now also checks figures and sharpness.",
+    "recheckAll": "Check all images again (costs no credits)"
   },
   "steps": [
     "Idea",

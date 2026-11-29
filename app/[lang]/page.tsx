@@ -4,6 +4,7 @@ import { listShots, formatSeconds } from '@/lib/shots'
 import { listProjects, getProjectId } from '@/lib/projects'
 import { listJobs } from '@/lib/production'
 import { AutoRefresh } from '@/components/AutoRefresh'
+import { recheckAll } from './board-actions'
 import { CharacterViewsButton } from '@/components/CharacterViewsButton'
 import { catalog, pick, modelLabel } from '@/lib/catalog'
 
@@ -71,6 +72,9 @@ export default async function BoardPage() {
             </>
           )}
         </div>
+        {shots.some((s) => s.thumbnailUrl) && running.size === 0 && (
+          <form action={recheckAll} className="bd-need"><span>{t.recheckLead}</span><button className="btn ghost" type="submit">{t.recheckAll}</button></form>
+        )}
         {needYou.length > 0 && running.size === 0 && (
           <div className="bd-need">
             <span>{t.autoNeed.replace('{n}', String(needYou.length))}</span>

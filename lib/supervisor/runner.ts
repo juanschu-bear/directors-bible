@@ -65,7 +65,10 @@ export async function runSupervisor(runId:string,provider:AIProvider=new Anthrop
  merged.promptFix=results.filter(r=>r.result.verdict==='fix').map(r=>r.result.promptFix).filter((s,i,a)=>a.indexOf(s)===i).join(' ').slice(0,4000)
  const final=normalizeVerdict(merged,checkRules)
  const details={shotRevisions:Object.fromEntries(shots.map(s=>[String(s.id),s.review_revision])),frames:results,duration,plannedCuts,detectedCuts,referenceLabels:labels,ruleIds:rules.map(r=>r.id)}
- const {error}=await db.rpc('finish_supervisor',{p_run:runId,p_result:final as Json,p_details:details as unknown as Json});if(error)throw error;return final
+ const {error}=await db.rpc('finish_supervisor',{p_run:runId,p_result:final as Json,p_details:details as unknown as Json});if(error)throw error
+ // A still that was already approved and passes again stays approved; the database step alone would set it back to "to check".
+ if(final.verdict==='pass'&&t.decision==='approved'&&t.shot_id&&t.kind==='still')await db.from('shots').update({stillStatus:'frei'}).eq('id',t.shot_id).eq('user_id',run.user_id)
+ return final
  }catch{
   await db.from('supervisor_runs').update({status:'failed',error:'check_failed',completed_at:new Date().toISOString()}).eq('id',runId)
   await db.from('tries').update({check_status:'failed'}).eq('id',t.id)
