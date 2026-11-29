@@ -17,9 +17,9 @@ export async function submitJob(id:string,provider?:BuzzyProvider){
   const refs=[]
   for(const path of z.array(z.string()).parse(j.references_json)){
    const {data,error}=await db.storage.from('production-media').createSignedUrl(path,900);if(error)throw error
-   const uploaded=z.object({file_id:z.string().min(1)}).parse(await api.call('upload_file',{url:data.signedUrl}));refs.push(uploaded.file_id)
+   refs.push(data.signedUrl)
   }
-  const response=taskSchema.parse(await api.call(j.kind==='image'?'generate_image':'generate_video',{model:j.model,prompt:j.prompt,...j.parameters as object,references:refs}))
+  const response=z.object({task_id:z.string().min(1)}).parse(await api.call(j.kind==='image'?'generate_image':'generate_video',{model:j.model,prompt:j.prompt,...j.parameters as object,image_urls:refs}))
   const {error}=await db.from('production_jobs').update({status:'polling',buzzy_task_id:response.task_id}).eq('id',id);if(error)throw error
   return 'polling'
  }catch{await db.from('production_jobs').update({status:'needs_juan',error:'submission_uncertain_do_not_retry'}).eq('id',id);return 'needs_juan'}
