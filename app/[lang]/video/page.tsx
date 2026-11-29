@@ -17,7 +17,7 @@ import { setupBlock, split, merge, decide, finalCut, setNarrator } from './actio
 import { VoiceCast } from '@/components/VoiceCast'
 import { RecordLineButton } from '@/components/RecordLineButton'
 import { ModelResolution } from '@/components/ModelResolution'
-import { listVoiceLines } from '@/lib/voices'
+import { buzzyAudioLinks, listVoiceLines } from '@/lib/voices'
 import { listAssets } from '@/lib/assets'
 import { loc } from '@/lib/loc'
 
@@ -32,6 +32,7 @@ export default async function VideoPage() {
   const t = dict.video
   const g = dict.gen
   const [shots, blocks, exportsList, models, projectId, jobs, voiceLines, assets] = await Promise.all([listShots(), listBlocks(), listMediaExports(), catalog('clip'), getProjectId(), listJobs(), listVoiceLines(), listAssets()])
+  const audioLinks = await buzzyAudioLinks()
   const figures = assets.filter((a) => a.kind === 'character')
   const speakers = [...figures].sort((a, b) => Number(voiceLines.some((l) => l.speakerId === b.id)) - Number(voiceLines.some((l) => l.speakerId === a.id))).map((a) => ({ assetId: a.id, name: loc(a.name_i18n, lang, a.name), voiceId: a.voice_id, voiceName: a.voice_name, previewUrl: a.voice_preview_url, voiceSource: (a.voice_source === 'account' ? 'account' : 'buzzy') as 'account' | 'buzzy', shots: voiceLines.filter((l) => l.speakerId === a.id).map((l) => l.no), lines: voiceLines.filter((l) => l.speakerId === a.id).map((l) => l.line) }))
   const voiceBusy = voiceLines.some((l) => l.running)
@@ -120,6 +121,13 @@ export default async function VideoPage() {
                   <div className="stepno">3</div>
                   <h3 style={{ margin: '6px 0' }}>{t.vStep3}</h3>
                   <p className="note">{t.vStep3Text}</p>
+                  {audioLinks.count > 0 && (
+                    <div className="vc-links">
+                      <b>{t.vLinksTitle}</b>
+                      <p className="note" style={{ margin: 0 }}>{fill(t.vLinksNote, { n: audioLinks.count })}</p>
+                      <div><CopyButton text={audioLinks.text} label={t.vLinks} done={t.vLinksDone} /></div>
+                    </div>
+                  )}
                   {voiceLines.map((l) => {
                     const who = figures.find((a) => a.id === l.speakerId)
                     return (

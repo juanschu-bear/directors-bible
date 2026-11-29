@@ -691,3 +691,5 @@ footer.end{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--mute
 .vc-give{grid-column:1/-1;min-height:40px;align-self:end}
 
 .vc-tab .vc-act{margin-top:6px;font-weight:600;color:var(--brassink);font-size:.84rem}
+
+.vc-links{display:grid;gap:8px;padding:14px 16px;margin:10px 0 4px;border:1px solid var(--line);border-radius:12px;background:color-mix(in oklab,var(--ink) 4%,transparent)}
