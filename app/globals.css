@@ -682,10 +682,10 @@ footer.end{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--mute
 .vc-sub{font-size:.9rem;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vc-tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
 .vc-tag{font-size:.8rem;font-weight:600;line-height:1.5;padding:2px 10px;border-radius:999px;background:var(--surface);color:var(--muted);border:1px solid var(--line)}
-.vc-tag.lang{background:var(--brassbg);color:var(--brassink);border-color:transparent}
-.vc-tag.gender{background:var(--slatebg);color:var(--slate);border-color:transparent}
-.vc-tag.age{background:var(--tealbg);color:var(--teal);border-color:transparent}
-.vc-tag.tone{background:var(--coralbg);color:var(--coral);border-color:transparent}
+.vc-tag.t-lang{background:var(--brassbg);color:var(--brassink);border-color:transparent}
+.vc-tag.t-gender{background:var(--slatebg);color:var(--slate);border-color:transparent}
+.vc-tag.t-age{background:var(--tealbg);color:var(--teal);border-color:transparent}
+.vc-tag.t-tone{background:var(--coralbg);color:var(--coral);border-color:transparent}
 .vc-desc{grid-column:1/-1;margin:0;font-size:.92rem;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .vc-card:hover .vc-desc,.vc-card:focus-within .vc-desc{-webkit-line-clamp:unset}
 .vc-give{grid-column:1/-1;min-height:40px;align-self:end}

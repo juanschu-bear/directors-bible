@@ -178,7 +178,7 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
                       <strong>{n.head}</strong>
                       {n.sub && <span className="vc-sub">{n.sub}</span>}
                     </div>
-                    <div className="vc-tags">{bits.map(([k, x]) => <span key={k} className={`vc-tag ${k}`}>{x}</span>)}</div>
+                    <div className="vc-tags">{bits.map(([k, x]) => <span key={k} className={`vc-tag t-${k}`}>{x}</span>)}</div>
                     {v.description && <p className="vc-desc">{v.description}</p>}
                     <button type="button" className={mine ? 'btn ghost vc-give' : 'btn primary vc-give'} disabled={mine || giving === v.voiceId} onClick={async () => {
                       setGiving(v.voiceId)
