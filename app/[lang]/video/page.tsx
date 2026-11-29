@@ -9,6 +9,7 @@ import { CopyButton } from '@/components/CopyButton'
 import { GenerateButton } from '@/components/GenerateButton'
 import { UploadDrop } from '@/components/UploadDrop'
 import { AutoRefresh } from '@/components/AutoRefresh'
+import { VoiceScript } from '@/components/VoiceScript'
 import { setupBlock, split, merge, decide, finalCut } from './actions'
 
 export const instant = false
@@ -144,6 +145,11 @@ export default async function VideoPage() {
                     : <span className="note">{t.exportRunning}</span>}
                 </div>
               ))}
+            </div>
+            <div className="panel sp" style={{ display: 'grid', gap: 10 }}>
+              <h3>{t.voice}</h3>
+              <p className="note">{t.voiceLead}</p>
+              <VoiceScript labels={{ make: t.makeVoice, busy: dict.write.running, copy: t.voiceCopy, copied: t.copied, error: dict.production.failed }} />
             </div>
             <div className="panel sp">
               <h3>{t.howTitle}</h3>

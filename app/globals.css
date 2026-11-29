@@ -468,3 +468,6 @@ footer.end{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--mute
 .assets{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
 .asset .b{min-width:0;justify-items:start}
 .asset .b h3{overflow-wrap:anywhere}
+/* App: the menu wraps onto a second line instead of hiding entries off-screen */
+.nav{flex-wrap:wrap;overflow:visible;row-gap:0}
+.nav a{padding:9px 11px}

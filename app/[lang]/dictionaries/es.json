@@ -14,7 +14,8 @@
     "guide": "Guía",
     "export": "Exportación",
     "write": "Escribir",
-    "production": "Producción"
+    "production": "Producción",
+    "prompts": "Prompts"
   },
   "board": {
     "shots": "shots",
@@ -210,7 +211,10 @@
     "reference": "Referencias del plan de shots",
     "referenceLead": "Estas vistas previas vienen de la preparación. Pasarán a la biblioteca cuando se ejecute la importación.",
     "delete": "Quitar",
-    "usedShots": "Se usa en el shot {x}"
+    "usedShots": "Se usa en el shot {x}",
+    "genViews": "Generar 5 vistas con Buzzy",
+    "genNeed": "Para esto el personaje necesita prompts de vistas aprobados en la etapa 6 (Escribir) y un precio para el modelo.",
+    "genMax": "Como máximo {c} créditos por 5 vistas, hasta 3 intentos cada una."
   },
   "video": {
     "title": "Vídeo",
@@ -264,7 +268,11 @@
     "download": "Descargar película",
     "edl": "Lista de cortes (CSV)",
     "exportRunning": "Montando …",
-    "exportFailed": "El montaje falló: {x}"
+    "exportFailed": "El montaje falló: {x}",
+    "voice": "Guion de voz",
+    "voiceLead": "Crea un guion con etiquetas de emoción para ElevenLabs a partir de las líneas habladas. Las palabras no cambian.",
+    "makeVoice": "Crear guion",
+    "voiceCopy": "Copiar guion"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -503,7 +511,11 @@
     "errUpstream": "Aprueba primero las etapas anteriores.",
     "errFailed": "La escritura falló. Inténtalo de nuevo.",
     "history": "{n} versiones anteriores",
-    "counts": "Contiene: {x}"
+    "counts": "Contiene: {x}",
+    "editResult": "Corregir el resultado a mano",
+    "saveResult": "Guardar corrección",
+    "editHint": "El resultado en su forma de datos. Cambia solo los textos entre comillas.",
+    "editError": "La corrección no coincide con la forma de esta etapa y no se guardó."
   },
   "gen": {
     "quote": "Calcular coste",
@@ -545,5 +557,17 @@
     "working": "En curso …",
     "failed": "No funcionó.",
     "caveat": "Importante: La plataforma encarga exactamente 1 generación por trabajo y lo revisa después. Con la conexión a través de Claude este límite no se puede imponer técnicamente. Si ocurre más, el trabajo queda en \"Te necesita\"."
+  },
+  "prompts": {
+    "title": "Biblioteca de prompts",
+    "lead": "Las plantillas con las que escribe la plataforma. Cada cambio crea una versión nueva y la anterior se conserva.",
+    "stage": "Etapa {n}",
+    "noStage": "Sin etapa",
+    "version": "Versión {n}",
+    "fields": "Campos: {x}",
+    "noFields": "Sin campos",
+    "view": "Ver y cambiar el texto",
+    "save": "Guardar como versión nueva",
+    "hint": "Escribe los campos entre corchetes, por ejemplo [IDEA]."
   }
 }

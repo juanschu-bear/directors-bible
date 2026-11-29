@@ -14,7 +14,8 @@
     "guide": "Guide",
     "export": "Export",
     "write": "Write",
-    "production": "Production"
+    "production": "Production",
+    "prompts": "Prompts"
   },
   "board": {
     "shots": "shots",
@@ -210,7 +211,10 @@
     "reference": "References from the shot plan",
     "referenceLead": "These previews come from the preparation. They move into the library once the import runs.",
     "delete": "Remove",
-    "usedShots": "Used in shot {x}"
+    "usedShots": "Used in shot {x}",
+    "genViews": "Generate 5 views through Buzzy",
+    "genNeed": "This needs approved view prompts from stage 6 (Write) and a price for the model.",
+    "genMax": "At most {c} credits for 5 views, up to 3 attempts each."
   },
   "video": {
     "title": "Video",
@@ -264,7 +268,11 @@
     "download": "Download film",
     "edl": "Edit list (CSV)",
     "exportRunning": "Assembling …",
-    "exportFailed": "Assembly failed: {x}"
+    "exportFailed": "Assembly failed: {x}",
+    "voice": "Voice script",
+    "voiceLead": "Creates a script with emotion tags for ElevenLabs from the spoken lines. The words stay unchanged.",
+    "makeVoice": "Create script",
+    "voiceCopy": "Copy script"
   },
   "login": {
     "title": "Sign in",
@@ -503,7 +511,11 @@
     "errUpstream": "Approve the earlier stages first.",
     "errFailed": "Writing failed. Try again.",
     "history": "{n} earlier versions",
-    "counts": "Contains: {x}"
+    "counts": "Contains: {x}",
+    "editResult": "Correct the result by hand",
+    "saveResult": "Save correction",
+    "editHint": "The result in its data form. Change only the texts between the quotation marks.",
+    "editError": "The correction doesn't match this stage's form and was not saved."
   },
   "gen": {
     "quote": "Calculate cost",
@@ -545,5 +557,17 @@
     "working": "Working …",
     "failed": "That didn't work.",
     "caveat": "Important: The platform orders exactly 1 generation per job and audits it afterwards. With the connection through Claude this limit can't be technically enforced. If more happens, the job is set to \"Needs you\"."
+  },
+  "prompts": {
+    "title": "Prompt library",
+    "lead": "The templates the platform writes with. Every change becomes a new version, the old one is kept.",
+    "stage": "Stage {n}",
+    "noStage": "No stage",
+    "version": "Version {n}",
+    "fields": "Fields: {x}",
+    "noFields": "No fields",
+    "view": "View and change text",
+    "save": "Save as new version",
+    "hint": "Write fields in square brackets, for example [IDEA]."
   }
 }

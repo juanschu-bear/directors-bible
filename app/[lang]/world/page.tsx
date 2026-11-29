@@ -4,6 +4,9 @@ import { listAssets } from '@/lib/assets'
 import { loc } from '@/lib/loc'
 import { UploadDrop } from '@/components/UploadDrop'
 import { addAsset, removeAsset } from './actions'
+import { catalog, pick } from '@/lib/catalog'
+import { getProjectId } from '@/lib/projects'
+import { CharacterViewsButton } from '@/components/CharacterViewsButton'
 
 export const instant = false
 
@@ -11,7 +14,10 @@ export default async function WorldPage() {
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.world
-  const assets = await listAssets()
+  const [assets, imageModels, projectId] = await Promise.all([listAssets(), catalog('image'), getProjectId()])
+  const g = dict.gen
+  // Seedream 5.5 is Juan's default image model (spec D6).
+  const charModel = imageModels.find((m) => m.id.includes('seedream-5-5')) ?? imageModels[0]
   const ts = dict.shot
   const labels = { title: t.viewUpload, sub: '', choose: ts.choose, uploading: ts.uploading, error: ts.uploadError, tooBig: ts.tooBig }
   const viewName: Record<string, string> = { front: t.front, side: t.side, back: t.back, 'full body': t.full, 'face close-up': t.face, main: t.image, overview: t.image, 'required reference': t.image }
@@ -49,6 +55,13 @@ export default async function WorldPage() {
                           <p className="note">{`${have} / ${views.length}`}</p>
                           {a.used_in_shots.length > 0 && (
                             <p className="note">{t.usedShots.split('{x}')[0]}{a.used_in_shots.map((n, i) => <span key={n}>{i > 0 && ', '}<Link href={`/${lang}/shots/${n}`}>{n}</Link></span>)}{t.usedShots.split('{x}')[1]}</p>
+                          )}
+                          {kind === 'character' && charModel && (
+                            <>
+                              <CharacterViewsButton locale={lang}
+                                input={{ projectId, assetId: a.id, model: charModel.id, resolution: pick(charModel.resolutions, ['2k', '1k']), aspectRatio: pick(charModel.aspectRatios, ['2:3', '3:4', '9:16']) }}
+                                labels={{ quote: t.genViews, quoting: g.quoting, max: t.genMax, confirm: g.confirm, cancel: g.cancel, started: g.started, error: t.genNeed }} />
+                            </>
                           )}
                           <form action={removeAsset.bind(null, a.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{t.delete}</button></form>
                         </div>

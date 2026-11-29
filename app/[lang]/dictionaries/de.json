@@ -14,7 +14,8 @@
     "guide": "Anleitung",
     "export": "Export",
     "write": "Schreiben",
-    "production": "Produktion"
+    "production": "Produktion",
+    "prompts": "Prompts"
   },
   "board": {
     "shots": "Shots",
@@ -210,7 +211,10 @@
     "reference": "Referenzen aus dem Shot-Plan",
     "referenceLead": "Diese Vorschauen stammen aus der Vorbereitung. Sie wandern in die Bibliothek, sobald der Import läuft.",
     "delete": "Entfernen",
-    "usedShots": "Gebraucht in Shot {x}"
+    "usedShots": "Gebraucht in Shot {x}",
+    "genViews": "5 Ansichten über Buzzy erzeugen",
+    "genNeed": "Dafür braucht die Figur freigegebene Ansichts-Prompts aus Stufe 6 (Schreiben) und einen Preis für das Modell.",
+    "genMax": "Höchstens {c} Credits für 5 Ansichten, je bis zu 3 Versuche."
   },
   "video": {
     "title": "Video",
@@ -264,7 +268,11 @@
     "download": "Film laden",
     "edl": "Schnittliste (CSV)",
     "exportRunning": "Wird geschnitten …",
-    "exportFailed": "Schnitt fehlgeschlagen: {x}"
+    "exportFailed": "Schnitt fehlgeschlagen: {x}",
+    "voice": "Sprech-Script",
+    "voiceLead": "Erzeugt aus den Sprechzeilen ein Script mit Gefühls-Tags für ElevenLabs. Die Worte bleiben unverändert.",
+    "makeVoice": "Script erzeugen",
+    "voiceCopy": "Script kopieren"
   },
   "login": {
     "title": "Anmelden",
@@ -503,7 +511,11 @@
     "errUpstream": "Gib zuerst die Stufen davor frei.",
     "errFailed": "Das Schreiben ist fehlgeschlagen. Versuch es noch einmal.",
     "history": "{n} frühere Fassungen",
-    "counts": "Enthält: {x}"
+    "counts": "Enthält: {x}",
+    "editResult": "Ergebnis von Hand korrigieren",
+    "saveResult": "Korrektur speichern",
+    "editHint": "Das Ergebnis in seiner Datenform. Ändere nur die Texte zwischen den Anführungszeichen.",
+    "editError": "Die Korrektur passt nicht zur Form dieser Stufe und wurde nicht gespeichert."
   },
   "gen": {
     "quote": "Kosten berechnen",
@@ -545,5 +557,17 @@
     "working": "Wird ausgeführt …",
     "failed": "Das hat nicht geklappt.",
     "caveat": "Wichtig: Die Plattform beauftragt pro Auftrag genau 1 Erzeugung und prüft das danach. Technisch erzwingen lässt sich diese Grenze bei der Verbindung über Claude nicht. Passiert doch mehr, steht der Auftrag auf \"Braucht dich\"."
+  },
+  "prompts": {
+    "title": "Prompt-Bibliothek",
+    "lead": "Die Vorlagen, mit denen die Plattform schreibt. Jede Änderung wird eine neue Version, die alte bleibt erhalten.",
+    "stage": "Stufe {n}",
+    "noStage": "Ohne Stufe",
+    "version": "Version {n}",
+    "fields": "Felder: {x}",
+    "noFields": "Keine Felder",
+    "view": "Text ansehen und ändern",
+    "save": "Als neue Version speichern",
+    "hint": "Felder schreibst du in eckigen Klammern, zum Beispiel [IDEA]."
   }
 }

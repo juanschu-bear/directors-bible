@@ -1,17 +1,25 @@
 import { getDictionary, getLocale } from '../dictionaries'
 import { listPrompts, listStageRuns } from '@/lib/stages'
 import { dependencies } from '@/lib/stage-contract'
-import { approveStage, reopenStage } from '@/lib/stage-actions'
+import { redirect } from 'next/navigation'
+import { approveStage, reopenStage, editStageRun } from '@/lib/stage-actions'
 import { StageRunner } from '@/components/StageRunner'
 
 export const instant = false
 
 async function approve(id: string) { 'use server'; await approveStage(id) }
 async function reopen(id: string) { 'use server'; await reopenStage(id) }
+async function correct(id: string, lang: string, stage: number, form: FormData) {
+  'use server'
+  let ok = true
+  try { await editStageRun(id, JSON.parse(String(form.get('output') ?? ''))) } catch { ok = false }
+  redirect(`/${lang}/write?${ok ? 'saved' : 'error'}=${stage}#stage-${stage}`)
+}
 
 type Output = { text?: string; directions?: { title: string; concept: string }[]; recommendation?: number; assets?: unknown[]; rules?: unknown[]; sheets?: unknown[]; shots?: unknown[] }
 
-export default async function WritePage() {
+export default async function WritePage({ searchParams }: PageProps<'/[lang]/write'>) {
+  const failedStage = Number((await searchParams).error)
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.write
@@ -62,6 +70,17 @@ export default async function WritePage() {
                     )}
                     {counts && <p className="note">{t.counts.replace('{x}', counts)}</p>}
                     {(out?.text || run.raw_text) && <details className="help" open={run.status === 'draft'}><summary>{t.result}</summary><div className="promptbox" style={{ whiteSpace: 'pre-wrap', marginTop: 10, maxHeight: 520, overflow: 'auto' }}>{out?.text ?? run.raw_text}</div></details>}
+                    {run.status === 'draft' && out && (
+                      <details className="help" open={failedStage === n}>
+                        <summary>{t.editResult}</summary>
+                        {failedStage === n && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 600, marginTop: 8 }}>{t.editError}</p>}
+                        <form action={correct.bind(null, run.id, lang, n)} style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+                          <span className="note">{t.editHint}</span>
+                          <textarea className="input" name="output" defaultValue={JSON.stringify(out, null, 2)} style={{ minHeight: 320, fontFamily: 'ui-monospace,Menlo,monospace', fontSize: '.85rem' }} aria-label={t.editResult}></textarea>
+                          <button className="btn ghost" type="submit" style={{ justifySelf: 'start' }}>{t.saveResult}</button>
+                        </form>
+                      </details>
+                    )}
                     <div className="row">
                       {run.status === 'draft' && out && <form action={approve.bind(null, run.id)}><button className="btn primary" type="submit">{t.approve}</button></form>}
                       {run.status === 'approved' && <form action={reopen.bind(null, run.id)}><button className="btn ghost" type="submit">{t.reopen}</button></form>}
