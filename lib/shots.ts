@@ -42,7 +42,6 @@ export async function listShots(projectId?: string): Promise<ShotSummary[]> {
     .order('created_at', { referencedTable: 'tries', ascending: false })
     .order('id', { referencedTable: 'tries', ascending: false }).limit(1, { referencedTable: 'tries' })
     .order('created_at', { referencedTable: 'stills', ascending: false })
-    .order('id', { referencedTable: 'stills', ascending: false }).limit(1, { referencedTable: 'stills' })
   if (error) throw error
   return Promise.all(data.map(async ({ tries, stills, ...shot }) => ({
     ...shot, latestTry: tries[0] ?? null,

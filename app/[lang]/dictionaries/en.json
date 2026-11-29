@@ -252,7 +252,7 @@
     "sumPass": "{n} rules passed",
     "sumFail": "{n} broken:",
     "sumUnclear": "{n} not recognisable",
-    "toClip": "On to the clip",
+    "toClip": "Open the clip page",
     "approveBtn": "Approve",
     "regenBtn": "Generate again",
     "triesLabel": "Attempts",
