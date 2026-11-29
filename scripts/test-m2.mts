@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import {submitJob,pollJob,checkJob} from '../lib/buzzy/runner'
 import {runSupervisor} from '../lib/supervisor/runner'
+import {createRelay,processRelay,type RelayTransport} from '../lib/buzzy/relay'
 import type {AIProvider} from '../lib/ai/provider'
 import type {BuzzyProvider} from '../lib/buzzy/contracts'
 import seed from '../data/shots.json'
@@ -40,6 +41,14 @@ try{
  assert.equal(ok(await user.from('credit_ledger').select('*').eq('job_id',j.id))[0].status,'spent')
  for(const table of ['production_jobs','credit_ledger','supervisor_runs','media_exports','model_catalog'])assert.deepEqual(ok(await other.from(table).select('*')),[])
  assert.ok((await user.from('buzzy_connections').select('*')).error);assert.ok((await user.from('buzzy_oauth_states').select('*')).error)
+ const capability=await createRelay(u.id,'generate_image',{model:'fixture',prompt:'exact prompt'});let forwarded=0
+ const transport:RelayTransport=async(_relay,message)=>{forwarded++;await new Promise(r=>setTimeout(r,30));return {jsonrpc:'2.0',id:message.id,result:{content:[{type:'text',text:'{"task_id":"one-paid-task","status":"pending"}'}]}}}
+ const call={jsonrpc:'2.0' as const,id:1,method:'tools/call',params:{name:'generate_image',arguments:{model:'fixture',prompt:'exact prompt'}}}
+ const altered=await processRelay(capability.token,{...call,params:{name:'generate_image',arguments:{model:'other',prompt:'exact prompt'}}},undefined,transport);assert.ok(altered&&'error' in altered);assert.equal(forwarded,0)
+ await Promise.all([processRelay(capability.token,call,undefined,transport),processRelay(capability.token,{...call,id:2},undefined,transport)]);assert.equal(forwarded,1)
+ const replay=await processRelay(capability.token,{...call,id:3},undefined,transport);assert.ok(replay&&'result' in replay);assert.equal(forwarded,1)
+ assert.ok((await user.from('buzzy_relay_calls').select('*')).error)
+ console.log('PASS exact-call MCP relay: altered model rejected before upstream, concurrent duplicates forwarded once, cached replay, private capability storage')
  console.log('M2 integration: split/merge/reorder, cross-owner denial, atomic credit cap, one submission, generated image storage, fake supervisor, explicit approval, ledger, private OAuth tables passed. No live generation or Claude calls.')
 }catch(e){console.error(e instanceof Error?e.message:(e as {message?:string}).message??'integration_failed');process.exitCode=1}
 finally{if(objects.length)await admin.storage.from('production-media').remove(objects.filter(Boolean));for(const id of accounts)await admin.auth.admin.deleteUser(id)}
