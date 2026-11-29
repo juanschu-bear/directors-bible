@@ -5,6 +5,6 @@ async function rpc(message:unknown){const response=await fetch(resource,{method:
 const init=await rpc({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'directors-bible-inspection',version:'1.0.0'}}});if(init.error)throw Error('Initialize rejected')
 await rpc({jsonrpc:'2.0',method:'notifications/initialized'})
 const result=await rpc({jsonrpc:'2.0',id:2,method:'tools/list',params:{}});if(result.error)throw Error('Tools list rejected')
-const allow=['list_model','upload_file','generate_image','generate_video','get_task'];const tools=result.result.tools.filter((t:{name:string})=>allow.includes(t.name))
+const allow=['list_model','upload_file','generate_image','generate_video','get_task','list_voices','generate_audio'];const tools=result.result.tools.filter((t:{name:string})=>allow.includes(t.name))
 await writeFile('.env.buzzy-tools.json',JSON.stringify(tools,null,2),{mode:0o600})
 for(const tool of tools)console.log(JSON.stringify({name:tool.name,inputSchema:tool.inputSchema}))

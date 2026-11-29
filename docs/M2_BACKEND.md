@@ -215,3 +215,7 @@ Claude’s latest frontend integration for parts 6–8 (`6cf8d45`) is now merged
 Frontend contracts in `lib/prices.ts`: `listPrices(): Promise<Price[]>`; `setPrice(model: string, resolution: string, credits: number, per: 'generation' | 'second'): Promise<Price>`. Price includes user_id, model, resolution, credits, per, updated_at. Inputs must match an owned catalog model/resolution; image rates must be per generation. GET `/api/production?view=prices`; POST `/api/production` with `{action:'setPrice',model,resolution,credits,per}`. Existing catalog reads now include these prices. Claude can wire the Production price editor to these endpoints; frontend files remain his responsibility.
 
 `listJobs()` and the default production GET expose each try's `quotedCredits`, nullable `actualCredits`, and nullable `creditDifference` (actual minus quote). Unknown actual spend stays null, never represented as a measured quote. The runner records provider-reported credits when present. Live Buzzy task resource/credit schema verification remains outstanding as described above.
+
+## Voices via Buzzy
+
+See [M2_VOICES.md](./M2_VOICES.md) for voice selection, quote/batch contracts, API actions, schema fields, clip audio ordering and final-cut voiceover. Live Buzzy voice catalog verified; no paid generation during development. Speech review explicitly requires human listening because the existing supervisor receives frames only.

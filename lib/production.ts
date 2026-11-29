@@ -6,7 +6,7 @@ import {getProjectId} from './projects'
 import {BuzzyConnector} from './buzzy/connector'
 import {normalizeCatalog} from './buzzy/catalog-adapter'
 import {adminClient} from './supabase/admin'
-export async function listModels(kind?:'image'|'clip'){
+export async function listModels(kind?:'image'|'clip'|'voice'){
  const {supabase}=await requireUser();let q=supabase.from('model_catalog').select('*').order('name');if(kind)q=q.eq('kind',kind);const {data,error}=await q;if(error)throw error;const prices=await listPrices();return data.map(m=>({...m,spec:{...modelSpec.parse(m.spec),prices:prices.filter(p=>p.model===m.id).map(p=>({resolution:p.resolution,credits:p.credits,per:p.per}))}}))
 }
 export async function syncModels(){

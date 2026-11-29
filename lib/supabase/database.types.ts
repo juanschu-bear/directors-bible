@@ -96,6 +96,10 @@ export type Database = {
           still_status: string
           used_in_shots: number[]
           user_id: string
+          voice_id: string | null
+          voice_name: string | null
+          voice_preview_url: string | null
+          voice_provider: string | null
         }
         Insert: {
           created_at?: string
@@ -112,6 +116,10 @@ export type Database = {
           still_status?: string
           used_in_shots?: number[]
           user_id?: string
+          voice_id?: string | null
+          voice_name?: string | null
+          voice_preview_url?: string | null
+          voice_provider?: string | null
         }
         Update: {
           created_at?: string
@@ -128,6 +136,10 @@ export type Database = {
           still_status?: string
           used_in_shots?: number[]
           user_id?: string
+          voice_id?: string | null
+          voice_name?: string | null
+          voice_preview_url?: string | null
+          voice_provider?: string | null
         }
         Relationships: [
           {
@@ -450,6 +462,7 @@ export type Database = {
         Row: {
           asset_view_id: string | null
           attempt: number
+          audio_paths: Json
           block_id: string | null
           buzzy_task_id: string | null
           created_at: string
@@ -472,6 +485,7 @@ export type Database = {
         Insert: {
           asset_view_id?: string | null
           attempt?: number
+          audio_paths?: Json
           block_id?: string | null
           buzzy_task_id?: string | null
           created_at?: string
@@ -494,6 +508,7 @@ export type Database = {
         Update: {
           asset_view_id?: string | null
           attempt?: number
+          audio_paths?: Json
           block_id?: string | null
           buzzy_task_id?: string | null
           created_at?: string
@@ -798,6 +813,7 @@ export type Database = {
           purpose: string
           review_revision: number
           size: string
+          speaker_asset_id: string | null
           stillStatus: string
           user_id: string
           video_model: string | null
@@ -827,6 +843,7 @@ export type Database = {
           purpose: string
           review_revision?: number
           size: string
+          speaker_asset_id?: string | null
           stillStatus?: string
           user_id?: string
           video_model?: string | null
@@ -856,6 +873,7 @@ export type Database = {
           purpose?: string
           review_revision?: number
           size?: string
+          speaker_asset_id?: string | null
           stillStatus?: string
           user_id?: string
           video_model?: string | null
@@ -867,6 +885,13 @@ export type Database = {
             columns: ["project_id", "user_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "shots_speaker_asset_id_user_id_fkey"
+            columns: ["speaker_asset_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
             referencedColumns: ["id", "user_id"]
           },
         ]
@@ -1203,6 +1228,7 @@ export type Database = {
           prompt_form: string
           quality: string
           reference_paths: Json
+          resolution: string | null
           shot_from: number
           shot_to: number
           status: string
@@ -1222,6 +1248,7 @@ export type Database = {
           prompt_form?: string
           quality?: string
           reference_paths?: Json
+          resolution?: string | null
           shot_from: number
           shot_to: number
           status?: string
@@ -1241,6 +1268,7 @@ export type Database = {
           prompt_form?: string
           quality?: string
           reference_paths?: Json
+          resolution?: string | null
           shot_from?: number
           shot_to?: number
           status?: string
@@ -1481,6 +1509,7 @@ export type Database = {
         Returns: {
           asset_view_id: string | null
           attempt: number
+          audio_paths: Json
           block_id: string | null
           buzzy_task_id: string | null
           created_at: string

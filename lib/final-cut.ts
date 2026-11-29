@@ -21,8 +21,9 @@ export async function renderFinalCut(exportId:string){
  }
  const paths=[...new Set(segments.map(s=>s.path))],sources=[]
  for(const path of paths){const signed=await db.storage.from('production-media').createSignedUrl(path,1800);if(signed.error)throw signed.error;sources.push(signed.data.signedUrl)}
+ let voiceover: {url:string;start:number}|undefined;const closing=shots.find(s=>s.no===31);if(closing?.vo){const {data:v,error:ve}=await db.from('tries').select('file_path').eq('shot_id',closing.id).eq('user_id',e.user_id).eq('kind','voice').eq('decision','approved').maybeSingle();if(ve)throw ve;if(!v)throw Error('missing_approved_voiceover');const signed=await db.storage.from('production-media').createSignedUrl(v.file_path,1800);if(signed.error)throw signed.error;voiceover={url:signed.data.signedUrl,start:segments.find(s=>s.shot===31)!.timelineIn}}
  const path=`${e.user_id}/exports/${e.id}.mp4`,edlPath=`${e.user_id}/exports/${e.id}.csv`,upload=await db.storage.from('production-media').createSignedUploadUrl(path,{upsert:true});if(upload.error)throw upload.error
- await runMediaScript(finalCutScript,{sources,segments:segments.map(s=>({...s,source:paths.indexOf(s.path)})),upload:upload.data.signedUrl})
+ await runMediaScript(finalCutScript,{sources,voiceover,segments:segments.map(s=>({...s,source:paths.indexOf(s.path)})),upload:upload.data.signedUrl})
  const edl=await db.storage.from('production-media').upload(edlPath,edlCsv(segments),{contentType:'text/csv',upsert:true});if(edl.error)throw edl.error
  const saved=await db.from('media_exports').update({status:'complete',file_path:path,edl_path:edlPath}).eq('id',exportId);if(saved.error)throw saved.error
  }catch(error){await db.from('media_exports').update({status:'failed',error:error instanceof Error&&['missing_approved_clip','clip_duration_unverified','no_shots'].includes(error.message)?error.message:'render_failed'}).eq('id',exportId);throw new Error('render_failed')}

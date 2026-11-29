@@ -65,6 +65,7 @@ export async function runSupervisor(runId:string,provider:AIProvider=new Anthrop
   merged.checks.push({ruleId:'cuts',result:missed.length||extra.length||duration!==null&&duration+0.1<total?'fail':'pass',note:JSON.stringify({plannedCuts,detectedCuts,missing:missed,extra,duration,plannedDuration:total})})
  }
  merged.promptFix=results.filter(r=>r.result.verdict==='fix').map(r=>r.result.promptFix).filter((s,i,a)=>a.indexOf(s)===i).join(' ').slice(0,4000)
+ if(t.kind==='clip'&&shots.some(s=>s.vo&&s.no!==31))merged.checks.push({ruleId:'speech',result:'unclear',note:'Human listening review required: the assigned figure speaks the complete line, nobody else speaks, no music, and lips match the supplied track. Frame-only vision cannot verify audio or lip synchronization.'})
  const final=normalizeVerdict(merged,checkRules)
  const details={shotRevisions:Object.fromEntries(shots.map(s=>[String(s.id),s.review_revision])),frames:results,duration,plannedCuts,detectedCuts,referenceLabels:labels,ruleIds:rules.map(r=>r.id)}
  const {error}=await db.rpc('finish_supervisor',{p_run:runId,p_result:final as Json,p_details:details as unknown as Json});if(error)throw error

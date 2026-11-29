@@ -4,7 +4,7 @@ export type Verdict=z.infer<typeof verdictSchema>
 export type CheckRule={id:string;severity:string;name:string;check_text:string;category:string}
 /** Model verdict cannot waive a missing/unclear blocker; likeness never decides. */
 export function normalizeVerdict(raw:unknown,rules:CheckRule[]):Verdict{
- const v=verdictSchema.parse(raw),allowed=new Set([...rules.map(r=>r.id),'composition','artifacts','cuts'])
+ const v=verdictSchema.parse(raw),allowed=new Set([...rules.map(r=>r.id),'composition','artifacts','cuts','speech'])
  // The model sometimes answers with the rule's name instead of its id. Map it back, so a real assessment is not thrown away as unknown.
  for(const c of v.checks)if(!allowed.has(c.ruleId)){const key=c.ruleId.trim().toLowerCase(),hit=rules.find(r=>r.name.trim().toLowerCase()===key);if(hit)c.ruleId=hit.id}
  v.checks=v.checks.filter(c=>allowed.has(c.ruleId))

@@ -19,7 +19,8 @@ export async function submitJob(id:string,provider?:BuzzyProvider){
    const {data,error}=await db.storage.from('production-media').createSignedUrl(path,900);if(error)throw error
    refs.push(data.signedUrl)
   }
-  const response=z.object({task_id:z.string().min(1)}).parse(await api.call(j.kind==='image'?'generate_image':'generate_video',{model:j.model,prompt:j.prompt,...j.parameters as object,image_urls:refs}))
+  const audio=[];for(const path of z.array(z.string()).parse(j.audio_paths)){const signed=await db.storage.from('production-media').createSignedUrl(path,1800);if(signed.error)throw signed.error;audio.push(signed.data.signedUrl)}
+  const response=z.object({task_id:z.string().min(1)}).parse(await api.call(j.kind==='voice'?'generate_audio':j.kind==='image'?'generate_image':'generate_video',{model:j.model,prompt:j.prompt,...j.parameters as object,...(j.kind==='voice'?{}:{image_urls:refs,...(audio.length?{audio_urls:audio}:{})})}))
   const {error}=await db.from('production_jobs').update({status:'polling',buzzy_task_id:response.task_id}).eq('id',id);if(error)throw error
   return 'polling'
  }catch(e){console.error('buzzy_submit_failed',id,e instanceof Error?e.message:e);await db.from('production_jobs').update({status:'needs_juan',error:'submission_uncertain_do_not_retry'}).eq('id',id);return 'needs_juan'}
@@ -33,11 +34,11 @@ export async function pollJob(id:string,provider?:BuzzyProvider){
  if(!result.url||!result.content_type)throw new Error('missing_output')
  const url=new URL(result.url),hosts=(process.env.BUZZY_MEDIA_HOSTS??'buzzy.now').split(',').map(s=>s.trim())
  if(url.protocol!=='https:'||url.username||url.password||url.port||!hosts.some(h=>url.hostname===h||url.hostname.endsWith('.'+h)))throw new Error('unverified_media_host')
- if((j.kind==='image')!==result.content_type.startsWith('image/'))throw new Error('unexpected_media_type')
+ if(!result.content_type.startsWith(j.kind==='voice'?'audio/':j.kind==='image'?'image/':'video/'))throw new Error('unexpected_media_type')
  const existing=await db.from('tries').select('id').eq('job_id',id).eq('job_attempt',j.attempt).maybeSingle()
  let tryId=existing.data?.id
  if(!tryId){
-  const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'}[result.content_type],path=`${j.user_id}/job-${id}-${j.attempt}.${ext}`;let thumbnail:string|undefined
+  const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm','audio/mpeg':'mp3','audio/wav':'wav','audio/mp4':'m4a'}[result.content_type],path=`${j.user_id}/job-${id}-${j.attempt}.${ext}`;let thumbnail:string|undefined
   if(j.kind==='image'){
    const r=await fetch(url,{redirect:'error'});if(!r.ok)throw new Error('download_failed')
    const reader=r.body!.getReader(),parts:Uint8Array[]=[];let size=0
@@ -50,11 +51,11 @@ export async function pollJob(id:string,provider?:BuzzyProvider){
    await runMediaScript(String.raw`const fs=require('node:fs');const {pipeline}=require('node:stream/promises');const {Transform}=require('node:stream');(async()=>{const p=JSON.parse(fs.readFileSync('input.json'));const r=await fetch(p.url,{redirect:'error'});if(!r.ok)throw Error();let size=0;await pipeline(r.body,new Transform({transform(c,e,cb){size+=c.length;cb(size>500*1024*1024?Error('too_large'):null,c)}}),fs.createWriteStream('clip'));const u=await fetch(p.upload,{method:'PUT',headers:{'Content-Type':p.mime},body:fs.createReadStream('clip'),duplex:'half'});if(!u.ok)throw Error();fs.writeFileSync('result.json',JSON.stringify({size}));})().catch(()=>process.exit(1));`,{url:result.url,upload:signed.data.signedUrl,mime:result.content_type})
   }
   let assetId:string|undefined;if(j.asset_view_id){const {data,error}=await db.from('asset_views').select('asset_id').eq('id',j.asset_view_id).eq('user_id',j.user_id).single();if(error)throw error;assetId=data.asset_id}
-  const {data:t,error}=await db.from('tries').insert({user_id:j.user_id,shot_id:j.shot_id,asset_id:assetId,asset_view_id:j.asset_view_id,block_id:j.block_id,kind:j.kind==='image'?'still':'clip',file_path:path,thumbnail_path:thumbnail,source:'buzzy',prompt_used:j.prompt,credits_used:result.credits??j.credits,actual_credits:result.credits??null,decision:'pending',job_id:id,job_attempt:j.attempt}).select().single();if(error)throw error;tryId=t.id
+  const {data:t,error}=await db.from('tries').insert({user_id:j.user_id,shot_id:j.shot_id,asset_id:assetId,asset_view_id:j.asset_view_id,block_id:j.block_id,kind:j.kind==='image'?'still':j.kind==='voice'?'voice':'clip',file_path:path,thumbnail_path:thumbnail,source:'buzzy',prompt_used:j.prompt,credits_used:result.credits??j.credits,actual_credits:result.credits??null,decision:'pending',job_id:id,job_attempt:j.attempt}).select().single();if(error)throw error;tryId=t.id
   if(j.asset_view_id)await db.from('asset_views').update({image:path}).eq('id',j.asset_view_id).eq('user_id',j.user_id)
  }
  await db.from('credit_ledger').update({status:'spent',amount:result.credits??j.credits}).eq('job_id',id).eq('attempt',j.attempt)
- await db.from('production_jobs').update({status:'checking'}).eq('id',id)
+ await db.from('production_jobs').update({status:j.kind==='voice'?'complete':'checking'}).eq('id',id)
  return {done:true,tryId}
 }
 export async function checkJob(id:string){

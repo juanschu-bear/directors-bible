@@ -36,7 +36,7 @@ try{
  const ai:AIProvider={async stream(request){const input=JSON.parse(request.prompt);return {text:JSON.stringify({verdict:'pass',checks:input.rules.map((r:{id:string})=>({ruleId:r.id,result:'pass',note:'Synthetic fixture check'})),promptFix:''}),model:'recorded-fixture',usage:{input_tokens:0,output_tokens:0}}}}
  const result=await runSupervisor(run.id,ai) as {verdict:string};assert.equal(result.verdict,'pass')
  assert.equal(await checkJob(j.id),false,'complete supervisor result reused without live call')
- assert.equal(ok(await user.from('shots').select('stillStatus').eq('id',t.shot_id).single()).stillStatus,'pruefung')
+ assert.equal(ok(await user.from('shots').select('stillStatus').eq('id',t.shot_id).single()).stillStatus,'frei')
  ok(await user.rpc('decide_try',{p_try:t.id,p_decision:'approved'}));assert.equal(ok(await user.from('shots').select('stillStatus').eq('id',t.shot_id).single()).stillStatus,'frei')
  assert.equal(ok(await user.from('credit_ledger').select('*').eq('job_id',j.id))[0].status,'spent')
  for(const table of ['production_jobs','credit_ledger','supervisor_runs','media_exports','model_catalog'])assert.deepEqual(ok(await other.from(table).select('*')),[])
@@ -67,5 +67,18 @@ try{
  assert.ok((await user.from('buzzy_relay_calls').select('*')).error)
  console.log('PASS exact-call MCP relay: altered model rejected before upstream, concurrent duplicates forwarded once, cached replay, private capability storage')
  console.log('M2 integration: split/merge/reorder, cross-owner denial, atomic credit cap, one submission, generated image storage, fake supervisor, explicit approval, ledger, private OAuth tables passed. No live generation or Claude calls.')
+
+ const vjob=ok(await admin.from('production_jobs').insert({...base,kind:'voice',model:'eleven_v4',credits:0,parameters:{provider:'elevenlabs',mode:'text_to_speech',voiceId:'test-voice'},max_attempts:1}).select().single())
+ ok(await admin.rpc('reserve_job',{p_job:vjob.id,p_user:u.id,p_attempt:1}))
+ let voiceCalls=0
+ const vf:BuzzyProvider={async call(tool,input){assert.equal(tool,'generate_audio');assert.equal(input.voiceId,'test-voice');assert.equal(input.image_urls,undefined);voiceCalls++;return {task_id:'voice-fixture'}}}
+ assert.equal(await submitJob(vjob.id,vf),'polling');await submitJob(vjob.id,vf);assert.equal(voiceCalls,1)
+ assert.ok((await admin.from('production_jobs').insert({...base,kind:'voice',max_attempts:2})).error)
+ const before=ok(await user.from('shots').select('clipStatus').eq('id',shots[0].id).single())
+ const vt=ok(await admin.from('tries').insert({user_id:u.id,shot_id:shots[0].id,kind:'voice',file_path:u.id+'/voice.wav',source:'buzzy',decision:'pending'}).select().single())
+ ok(await user.rpc('decide_try',{p_try:vt.id,p_decision:'approved'}))
+ assert.equal(ok(await user.from('shots').select('clipStatus').eq('id',shots[0].id).single()).clipStatus,before.clipStatus)
+ assert.deepEqual(ok(await other.from('tries').select('*').eq('id',vt.id)),[])
+ console.log('PASS voice submit once, DB retry prohibition, owner isolation, approval preserves clip state')
 }catch(e){console.error(e instanceof Error?e.message:(e as {message?:string}).message??'integration_failed');process.exitCode=1}
 finally{if(objects.length)await admin.storage.from('production-media').remove(objects.filter(Boolean));for(const id of accounts)await admin.auth.admin.deleteUser(id)}

@@ -15,12 +15,14 @@ export async function quoteGeneration(input:z.input<typeof generationInput>){
  const p=generationInput.parse(input),{supabase,userId}=await requireUser(),projectId=await getProjectId(p.projectId)
  const {data:m,error}=await supabase.from('model_catalog').select('*').eq('id',p.model).single();if(error)throw error
  if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw new Error('model_catalog_stale')
- const model=modelSpec.parse({...m.spec as object,prices:(await listPrices()).filter(v=>v.model===p.model)});if(input.maxAttempts===undefined)p.maxAttempts=model.kind==='image'?3:1;const credits=estimate(model,p)
+ const model=modelSpec.parse({...m.spec as object,prices:(await listPrices()).filter(v=>v.model===p.model)});if(model.kind==='voice')throw Error('use_quote_voice_line');
+ if(p.blockId&&model.kind==='clip'){const {data:b,error:be}=await supabase.from('video_blocks').select('shot_from,shot_to,resolution').eq('id',p.blockId).eq('project_id',projectId).single();if(be)throw be;if(b.resolution)p.resolution=b.resolution;const {data:ss,error:se}=await supabase.from('shots').select('id,no,vo,tries(kind,decision,file_path)').eq('project_id',projectId).is('archived_at',null).gte('no',b.shot_from).lte('no',b.shot_to).order('no');if(se)throw se;const speaking=ss.filter(s=>s.vo&&s.no!==31);if(speaking.length&&!model.maxAudios)throw Error('model_takes_no_audio');p.audio=speaking.map(s=>{const t=s.tries.find(t=>t.kind==='voice'&&t.decision==='approved');if(!t)throw Error('approved_voice_missing');return t.file_path})}
+ if(input.maxAttempts===undefined)p.maxAttempts=model.kind==='image'?3:1;const credits=estimate(model,p)
  if(p.shotId){const {error}=await supabase.from('shots').select('id').eq('id',p.shotId).eq('project_id',projectId).is('archived_at',null).single();if(error)throw error}
  if(p.blockId){const {error}=await supabase.from('video_blocks').select('id').eq('id',p.blockId).eq('project_id',projectId).single();if(error)throw error;if(model.kind!=='clip')throw new Error('block_requires_clip')}
  if(p.assetViewId){const {data:v,error}=await supabase.from('asset_views').select('asset_id').eq('id',p.assetViewId).is('deleted_at',null).single();if(error)throw error;const {error:le}=await supabase.from('project_assets').select('asset_id').eq('asset_id',v.asset_id).eq('project_id',projectId).single();if(le)throw le;if(model.kind!=='image')throw new Error('view_requires_image')}
- for(const path of p.references){if(!path.startsWith(userId+'/'))throw new Error('foreign_reference');const {error}=await supabase.storage.from('production-media').info(path);if(error)throw error}
- const {data,error:je}=await adminClient().from('production_jobs').insert({user_id:userId,project_id:projectId,kind:model.kind,shot_id:p.shotId,asset_view_id:p.assetViewId,block_id:p.blockId,model:p.model,prompt:p.prompt,parameters:{resolution:p.resolution,aspect_ratio:p.aspectRatio,...p.duration?{duration:p.duration}:{}},references_json:p.references,credits,max_attempts:p.maxAttempts}).select().single();if(je)throw je
+ for(const path of [...p.references,...p.audio]){if(!path.startsWith(userId+'/'))throw new Error('foreign_reference');const {error}=await supabase.storage.from('production-media').info(path);if(error)throw error}
+ const {data,error:je}=await adminClient().from('production_jobs').insert({user_id:userId,project_id:projectId,kind:model.kind,shot_id:p.shotId,asset_view_id:p.assetViewId,block_id:p.blockId,model:p.model,prompt:p.prompt,parameters:{resolution:p.resolution,aspect_ratio:p.aspectRatio,...p.duration?{duration:p.duration}:{}},references_json:p.references,audio_paths:p.audio,credits,max_attempts:p.maxAttempts}).select().single();if(je)throw je
  return {...data,maximumCredits:credits*p.maxAttempts,priceKnown:model.prices.some(v=>v.resolution===p.resolution)}
 }
 export async function startGeneration(jobId:string,confirmedMaximumCredits:number){
@@ -114,7 +116,7 @@ export async function quoteAllBlocks(input:{projectId:string;model:string;qualit
   // A shot without an approved still would be invented by the model, so its block waits.
   if(paths.length<mine.length){skipped.push({no,reason:'still_missing'});continue}
   try{
-   const cfg=await configureBlock(b.id,{model:p.model,quality:p.quality,strategy:mine.length===1&&b.strategy==='single'?'single':'combined',promptForm:b.prompt_form==='timestamped'?'timestamped':'continuous'})
+   const cfg=await configureBlock(b.id,{model:p.model,quality:p.quality,resolution:p.resolution,strategy:mine.length===1&&b.strategy==='single'?'single':'combined',promptForm:b.prompt_form==='timestamped'?'timestamped':'continuous'})
    quotes.push({no,...await quoteGeneration({projectId,blockId:b.id,model:p.model,prompt:cfg.prompt,resolution:p.resolution,aspectRatio:p.aspectRatio,duration:cfg.generation_duration??undefined,references:paths.slice(0,p.maxRefs),maxAttempts:1})})
   }catch(e){skipped.push({no,reason:e instanceof Error?e.message.slice(0,60):'quote_failed'})}
  }
