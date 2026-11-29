@@ -8,6 +8,7 @@ const uuid = z.uuid()
 const shotPatch = z.object({
   stillStatus: z.enum(['frei','pruefung','korrigieren','prompt','offen']).optional(),
   clipStatus: z.enum(['frei','pruefung','prompt','offen']).optional(),
+  prompt: z.string().trim().min(1).max(20000).optional(),
   notes: z.string().max(20000).optional(), image_model: z.string().min(1).max(200).optional(),
   video_model: z.string().min(1).max(200).nullable().optional(),
   // Approving a reviewed still may clear the recheck flag; it can never be set from the UI.

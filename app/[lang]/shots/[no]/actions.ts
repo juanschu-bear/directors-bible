@@ -57,3 +57,9 @@ export async function removeTry(shotId: string, tryId: string) {
   const { revalidatePath } = await import('next/cache')
   revalidatePath('/[lang]/shots/[no]', 'page')
 }
+
+export async function savePrompt(id: string, form: FormData) {
+  const prompt = String(form.get('prompt') ?? '').trim()
+  if (!prompt) throw new Error('Prompt required')
+  await updateShot(id, { prompt })
+}

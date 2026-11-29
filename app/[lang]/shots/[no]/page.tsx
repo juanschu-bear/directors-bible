@@ -12,7 +12,7 @@ import { getProjectId } from '@/lib/projects'
 import { GenerateButton } from '@/components/GenerateButton'
 import { CopyButton } from '@/components/CopyButton'
 import { UploadDrop } from '@/components/UploadDrop'
-import { setStillStatus, saveNotes, recheck, useReferenceAsStill, removeTry } from './actions'
+import { setStillStatus, saveNotes, recheck, useReferenceAsStill, removeTry, savePrompt } from './actions'
 import { listShotReferences } from '@/lib/assets'
 import { readCheckResults } from '@/lib/supervisor'
 import { loc } from '@/lib/loc'
@@ -194,7 +194,11 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
           <summary>{t.promptModel}<span>{modelLabel(im.name)} · {fill(t.charsShort, { n: nf.format(n) })}</span></summary>
           <div>
             <div className="top2"><span className="note">{t.imagePrompt}</span><div className="actions"><CopyButton text={shot.prompt} label={t.copy} done={t.copied} /></div></div>
-            <div className="promptbox">{shot.prompt}</div>
+            <form action={savePrompt.bind(null, shot.id)} style={{ display: 'grid', gap: 8 }}>
+              <textarea className="input" name="prompt" defaultValue={shot.prompt} rows={9} maxLength={im.maxPrompt} aria-label={t.imagePrompt} style={{ width: '100%', resize: 'vertical', lineHeight: 1.5 }} required></textarea>
+              <span className="note">{t.promptEditHint}</span>
+              <SubmitButton className="btn primary" style={{ justifySelf: 'start' }}>{t.promptSave}</SubmitButton>
+            </form>
             {refRows.some((r) => r.asset_views?.assets?.kind === 'character' && r.asset_views.image) && <><span className="note">{t.alsoSent}</span><div className="promptbox" style={{ opacity: .8 }}>{FIGURE_LINE}</div></>}
             <div className="countrow"><span>{fill(t.chars, { n: nf.format(n), max: nf.format(im.maxPrompt), model: modelLabel(im.name) })}</span><div className="meter" role="img" aria-label={`${pct} %`}><i style={{ width: `${pct}%` }}></i></div></div>
             <div className="pickbox" style={{ display: 'block' }}>

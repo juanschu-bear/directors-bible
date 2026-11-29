@@ -271,7 +271,9 @@
     "ruleHeadcount": "Anzahl Personen",
     "fixLabel": "Was soll beim nächsten Versuch anders sein? (optional)",
     "fixHint": "z. B. Die Frau ist zu groß, der Tisch muss ihr bis zur Hüfte reichen",
-    "alsoSent": "Geht bei Shots mit Figuren automatisch mit:"
+    "alsoSent": "Geht bei Shots mit Figuren automatisch mit:",
+    "promptEditHint": "Du kannst den Prompt hier ändern. Der nächste Versuch nimmt die gespeicherte Fassung.",
+    "promptSave": "Prompt speichern"
   },
   "world": {
     "lead": "Orte, Figuren und Gegenstände des Films. Jedes Element ist einmal festgelegt und wird in jedem Shot wiederverwendet.",

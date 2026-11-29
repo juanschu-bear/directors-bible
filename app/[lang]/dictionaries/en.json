@@ -271,7 +271,9 @@
     "ruleHeadcount": "People count",
     "fixLabel": "What should be different in the next attempt? (optional)",
     "fixHint": "e.g. The woman is too tall, the table must reach her hips",
-    "alsoSent": "Sent along automatically for shots with figures:"
+    "alsoSent": "Sent along automatically for shots with figures:",
+    "promptEditHint": "You can change the prompt here. The next attempt uses the saved version.",
+    "promptSave": "Save prompt"
   },
   "world": {
     "lead": "Locations, characters and props of the film. Every element is defined once and reused in every shot.",

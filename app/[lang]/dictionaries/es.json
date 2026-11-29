@@ -271,7 +271,9 @@
     "ruleHeadcount": "Número de personas",
     "fixLabel": "¿Qué debe cambiar en el próximo intento? (opcional)",
     "fixHint": "p. ej. La mujer es demasiado alta, la mesa debe llegarle a la cadera",
-    "alsoSent": "Se envía automáticamente en tomas con personajes:"
+    "alsoSent": "Se envía automáticamente en tomas con personajes:",
+    "promptEditHint": "Puedes cambiar el prompt aquí. El próximo intento usa la versión guardada.",
+    "promptSave": "Guardar prompt"
   },
   "world": {
     "lead": "Localizaciones, personajes y objetos de la película. Cada elemento se define una vez y se reutiliza en cada shot.",
