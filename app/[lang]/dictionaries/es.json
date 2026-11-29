@@ -263,7 +263,8 @@
     "ownShort": "en vez de generar",
     "checkDetail": "Revisión en detalle",
     "notesHas": "hay notas",
-    "notesNone": "vacío"
+    "notesNone": "vacío",
+    "ruleFigures": "Personajes"
   },
   "world": {
     "lead": "Localizaciones, personajes y objetos de la película. Cada elemento se define una vez y se reutiliza en cada shot.",
@@ -684,7 +685,8 @@
     "checkFix": "rechazado, por eso se generó de nuevo o se te entregó.",
     "ruleComposition": "Composición",
     "ruleArtifacts": "Fallos de imagen",
-    "ruleCuts": "Cortes"
+    "ruleCuts": "Cortes",
+    "ruleFigures": "Personajes"
   },
   "prompts": {
     "title": "Biblioteca de prompts",

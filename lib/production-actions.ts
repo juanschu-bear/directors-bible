@@ -7,6 +7,7 @@ import {getProjectId} from './projects'
 import {generationInput,modelSpec,estimate} from './buzzy/contracts'
 import {produceMedia} from '../workflows/production'
 import {listPrices} from './prices'
+import {FIGURE_LINE} from './blocks'
 import {syncModels as sync} from './production'
 export async function syncModelCatalog(){return sync()}
 export async function setMonthlyCreditLimit(projectId:string,limit:number){const {supabase}=await requireUser();const {data,error}=await supabase.from('projects').update({monthly_credit_limit:z.number().nonnegative().max(1000000).parse(limit)}).eq('id',z.uuid().parse(projectId)).select().single();if(error)throw error;return data}
@@ -87,7 +88,7 @@ export async function quoteAllShots(input:{projectId:string;model:string;resolut
    if(!has){const {bindImageToShot}=await import('./bind-image-actions');await bindImageToShot(s.id,src.id);bound++}
    continue
   }
-  try{quotes.push({no:s.no,...await quoteGeneration({projectId,shotId:s.id,model:p.model,prompt:s.prompt,resolution:p.resolution,aspectRatio:p.aspectRatio,references:mine.map(r=>r.asset_views!.image as string).filter(x=>x.startsWith(userId+'/')).slice(0,p.maxRefs),maxAttempts:3})})}
+  try{quotes.push({no:s.no,...await quoteGeneration({projectId,shotId:s.id,model:p.model,prompt:mine.some(r=>r.asset_views?.assets?.kind==='character')?s.prompt+'\n'+FIGURE_LINE:s.prompt,resolution:p.resolution,aspectRatio:p.aspectRatio,references:mine.map(r=>r.asset_views!.image as string).filter(x=>x.startsWith(userId+'/')).slice(0,p.maxRefs),maxAttempts:3})})}
   catch(e){skipped.push({no:s.no,reason:e instanceof Error?e.message.slice(0,60):'quote_failed'})}
  }
  return {quotes,skipped,bound,maximumCredits:quotes.reduce((n,q)=>n+q.maximumCredits,0)}

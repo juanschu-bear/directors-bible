@@ -263,7 +263,8 @@
     "ownShort": "instead of generating",
     "checkDetail": "Check in detail",
     "notesHas": "present",
-    "notesNone": "empty"
+    "notesNone": "empty",
+    "ruleFigures": "Figures"
   },
   "world": {
     "lead": "Locations, characters and props of the film. Every element is defined once and reused in every shot.",
@@ -684,7 +685,8 @@
     "checkFix": "rejected, so generated again or handed to you.",
     "ruleComposition": "Composition",
     "ruleArtifacts": "Image flaws",
-    "ruleCuts": "Cuts"
+    "ruleCuts": "Cuts",
+    "ruleFigures": "Figures"
   },
   "prompts": {
     "title": "Prompt library",

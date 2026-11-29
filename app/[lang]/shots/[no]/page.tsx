@@ -4,6 +4,7 @@ import { getDictionary, getLocale } from '../../dictionaries'
 import { getShot, listShots, formatSeconds } from '@/lib/shots'
 import { imageModels as fallbackImage, videoModels as fallbackVideo } from '@/lib/models'
 import { catalog, pick, modelLabel } from '@/lib/catalog'
+import { FIGURE_LINE } from '@/lib/blocks'
 import { listJobs } from '@/lib/production'
 import { listRules } from '@/lib/rules'
 import { getProjectId } from '@/lib/projects'
@@ -45,7 +46,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const checking = checkRun?.status === 'pending' || checkRun?.status === 'running'
   type Verdict = { verdict?: string; checks?: { ruleId: string; result: string; note: string }[]; promptFix?: string }
   const resLabel: Record<string, [string, string, string]> = { pass: ['pass', '✓', t.rPass], fail: ['fail', '✕', t.rFail], unclear: ['unclear', '?', t.rUnclear] }
-  const ruleName = (id: string) => id === 'composition' ? t.ruleComposition : id === 'artifacts' ? t.ruleArtifacts : id === 'cuts' ? t.ruleCuts : bibleRules.find((r) => r.id === id)?.name ?? id
+  const ruleName = (id: string) => id === 'composition' ? t.ruleComposition : id === 'artifacts' ? t.ruleArtifacts : id === 'cuts' ? t.ruleCuts : id === 'figures' ? t.ruleFigures : bibleRules.find((r) => r.id === id)?.name ?? id
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const sp = await searchParams
   const im = imageModels.find((m) => m.id === sp.im) ?? imageModels[0]
@@ -77,7 +78,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
     if (!m) return <p className="note">{dict.gen.needCatalog}</p>
     const paths = refRows.flatMap((r) => (r.asset_views?.image ? [r.asset_views.image] : [])).slice(0, m.maxRefs)
     return <GenerateButton locale={lang} attempts={3} quiet={quiet}
-      input={{ projectId, shotId: shot.id, model: m.id, prompt: shot.prompt, resolution: pick(m.resolutions, ['2k', '1k']), aspectRatio: pick(m.aspectRatios, ['16:9']), references: paths }}
+      input={{ projectId, shotId: shot.id, model: m.id, prompt: refRows.some((r) => r.asset_views?.assets?.kind === 'character' && r.asset_views.image) ? `${shot.prompt}\n${FIGURE_LINE}` : shot.prompt, resolution: pick(m.resolutions, ['2k', '1k']), aspectRatio: pick(m.aspectRatios, ['16:9']), references: paths }}
       labels={{ quote: label, quoting: dict.gen.quoting, max: dict.gen.max, confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error, unknown: dict.production.priceUnknown, runTitle: t.runTitle, runText: fill(t.runText, { a: 1, m: 3 }) }} />
   }
   const checkRow = (c: { ruleId: string; result: string; note: string }, k: number) => {

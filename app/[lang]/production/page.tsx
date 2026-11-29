@@ -25,7 +25,7 @@ export default async function ProductionPage() {
   const tryIds = jobs.flatMap((j) => j.tries.map((x) => x.id))
   const { data: checks } = tryIds.length ? await adminClient().from('supervisor_runs').select('try_id,status,result').eq('user_id', userId).in('try_id', tryIds) : { data: [] }
   const { data: ruleNames } = await adminClient().from('bible_rules').select('id,name').eq('user_id', userId)
-  const ruleName = (id: string) => id === 'composition' ? t.ruleComposition : id === 'artifacts' ? t.ruleArtifacts : id === 'cuts' ? t.ruleCuts : ruleNames?.find((r) => r.id === id)?.name ?? id
+  const ruleName = (id: string) => id === 'composition' ? t.ruleComposition : id === 'artifacts' ? t.ruleArtifacts : id === 'cuts' ? t.ruleCuts : id === 'figures' ? t.ruleFigures : ruleNames?.find((r) => r.id === id)?.name ?? id
   const verdictOf = (tryId: string) => (checks ?? []).find((c) => c.try_id === tryId)?.result as { verdict?: string; checks?: { ruleId: string; result: string; note: string }[] } | null | undefined
   const relayText = (r: unknown) => { const c = (r as { result?: { content?: { text?: string }[]; isError?: boolean }; error?: { message?: string } } | null); return (c?.error?.message ?? c?.result?.content?.map((x) => x.text ?? '').join(' ') ?? '').slice(0, 600) }
   const status = conn?.status ?? 'disconnected'

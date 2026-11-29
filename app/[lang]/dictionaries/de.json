@@ -263,7 +263,8 @@
     "ownShort": "statt zu erzeugen",
     "checkDetail": "Prüfung im Detail",
     "notesHas": "vorhanden",
-    "notesNone": "leer"
+    "notesNone": "leer",
+    "ruleFigures": "Figuren"
   },
   "world": {
     "lead": "Orte, Figuren und Gegenstände des Films. Jedes Element ist einmal festgelegt und wird in jedem Shot wiederverwendet.",
@@ -684,7 +685,8 @@
     "checkFix": "abgelehnt, deshalb neu erzeugt oder an dich übergeben.",
     "ruleComposition": "Bildaufbau",
     "ruleArtifacts": "Bildfehler",
-    "ruleCuts": "Schnitte"
+    "ruleCuts": "Schnitte",
+    "ruleFigures": "Figuren"
   },
   "prompts": {
     "title": "Prompt-Bibliothek",

@@ -56,3 +56,6 @@ export function blockPrompt(block: Block, modelLine: string, shotCount: number) 
   out += `\n${modelLine}\n`
   return out
 }
+
+/** Added to every shot image prompt: image models drift toward an average slim body unless told to hold the reference. */
+export const FIGURE_LINE = 'Every person keeps exactly the body build, weight, height, age, hair and clothing of their reference image. Do not slim anyone down. The main subject is in sharp focus with fine detail.'
