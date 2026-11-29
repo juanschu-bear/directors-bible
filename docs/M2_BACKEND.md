@@ -208,3 +208,10 @@ Vercel's supported automation bypass is configured so Anthropic can reach this a
 The Buzzy connection form's CSP explicitly allows redirects to Buzzy's advertised authorization hosts. Missing app sessions redirect to login. Real OAuth completion and token exchange succeeded.
 
 Claude’s latest frontend integration for parts 6–8 (`6cf8d45`) is now merged as well: Production, cost-confirmed generation, live catalog, video blocks/approvals/final-cut controls and PDF/XLSX/ZIP links. Build passes against that combined state. Additional integration tests prove three retained image attempts and ledger entries, a hard stop after the third fix, and no automatic clip retry. Buzzy dynamic client registration and PKCE setup were also live-verified successfully; user authorization/token exchange subsequently succeeded.
+
+## Part 11 — Juan-maintained prices (Weg A)
+`model_prices` is initially empty and isolated per user with RLS. Catalog refresh never changes manual prices. No approximate observed price was seeded. Quotes join manual rates by model/resolution and remain blocked when missing. Each job keeps its original quote even if a rate is later edited.
+
+Frontend contracts in `lib/prices.ts`: `listPrices(): Promise<Price[]>`; `setPrice(model: string, resolution: string, credits: number, per: 'generation' | 'second'): Promise<Price>`. Price includes user_id, model, resolution, credits, per, updated_at. Inputs must match an owned catalog model/resolution; image rates must be per generation. GET `/api/production?view=prices`; POST `/api/production` with `{action:'setPrice',model,resolution,credits,per}`. Existing catalog reads now include these prices. Claude can wire the Production price editor to these endpoints; frontend files remain his responsibility.
+
+`listJobs()` and the default production GET expose each try's `quotedCredits`, nullable `actualCredits`, and nullable `creditDifference` (actual minus quote). Unknown actual spend stays null, never represented as a measured quote. The runner records provider-reported credits when present. Live Buzzy task resource/credit schema verification remains outstanding as described above.
