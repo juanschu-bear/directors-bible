@@ -28,7 +28,7 @@
     "allShots": "Alle {n} Shots",
     "stills": "Stills",
     "clips": "Clips",
-    "noStill": "Noch kein Still",
+    "noStill": "Noch kein Bild",
     "statusStills": "Status aller {n} Stills",
     "statusClips": "Status aller {n} Clips",
     "nextNone": "Noch ist kein Still abgelegt. Öffne Shot 1, kopiere den Prompt und leg dein erstes Bild ab.",
@@ -40,7 +40,9 @@
     "nextRunning": "Das Bild für Shot {n} wird gerade erzeugt.",
     "nextAllDone": "Alle Bilder sind freigegeben. Weiter geht es mit den Clips.",
     "cardsHint": "Jede Kachel ist 1 Shot. Ein erzeugtes Bild erscheint automatisch in seiner Kachel. Klick auf eine Kachel öffnet den Shot.",
-    "cardRunning": "Bild wird erzeugt …"
+    "cardRunning": "Bild wird erzeugt …",
+    "chipImage": "Bild",
+    "chipClip": "Clip"
   },
   "steps": [
     "Idee",
@@ -150,7 +152,7 @@
     "uploadError": "Das Bild konnte nicht gespeichert werden: {x}",
     "tooBig": "Die Datei ist größer als 30 MB.",
     "try": "Versuch {n}",
-    "noTriesYet": "Noch kein Versuch. Leg dein erstes Bild ab.",
+    "noTriesYet": "Noch kein Bild für diesen Shot.",
     "approve": "Still freigeben",
     "needsFix": "Korrigieren",
     "reopen": "Zurück auf Prüfung",

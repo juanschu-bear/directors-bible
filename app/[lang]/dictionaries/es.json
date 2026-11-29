@@ -28,7 +28,7 @@
     "allShots": "Los {n} shots",
     "stills": "Stills",
     "clips": "Clips",
-    "noStill": "Aún sin still",
+    "noStill": "Aún sin imagen",
     "statusStills": "Estado de los {n} stills",
     "statusClips": "Estado de los {n} clips",
     "nextNone": "Todavía no hay ningún still. Abre el shot 1, copia el prompt y añade tu primera imagen.",
@@ -40,7 +40,9 @@
     "nextRunning": "Se está generando la imagen de la toma {n}.",
     "nextAllDone": "Todas las imágenes están aprobadas. Ahora siguen los clips.",
     "cardsHint": "Cada tarjeta es 1 toma. Una imagen generada aparece sola en su tarjeta. Un clic en la tarjeta abre la toma.",
-    "cardRunning": "Generando imagen …"
+    "cardRunning": "Generando imagen …",
+    "chipImage": "Imagen",
+    "chipClip": "Clip"
   },
   "steps": [
     "Idea",
@@ -150,7 +152,7 @@
     "uploadError": "No se pudo guardar la imagen: {x}",
     "tooBig": "El archivo supera los 30 MB.",
     "try": "Intento {n}",
-    "noTriesYet": "Todavía no hay intentos. Añade tu primera imagen.",
+    "noTriesYet": "Esta toma aún no tiene imagen.",
     "approve": "Aprobar still",
     "needsFix": "Corregir",
     "reopen": "Volver a revisión",

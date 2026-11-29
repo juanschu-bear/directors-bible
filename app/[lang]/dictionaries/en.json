@@ -28,7 +28,7 @@
     "allShots": "All {n} shots",
     "stills": "Stills",
     "clips": "Clips",
-    "noStill": "No still yet",
+    "noStill": "No image yet",
     "statusStills": "Status of all {n} stills",
     "statusClips": "Status of all {n} clips",
     "nextNone": "No still has been added yet. Open shot 1, copy the prompt and add your first image.",
@@ -40,7 +40,9 @@
     "nextRunning": "The image for shot {n} is being generated.",
     "nextAllDone": "All images are approved. Next come the clips.",
     "cardsHint": "Each tile is 1 shot. A generated image appears in its tile automatically. Click a tile to open the shot.",
-    "cardRunning": "Generating image …"
+    "cardRunning": "Generating image …",
+    "chipImage": "Image",
+    "chipClip": "Clip"
   },
   "steps": [
     "Idea",
@@ -150,7 +152,7 @@
     "uploadError": "The image could not be saved: {x}",
     "tooBig": "The file is larger than 30 MB.",
     "try": "Attempt {n}",
-    "noTriesYet": "No attempt yet. Add your first image.",
+    "noTriesYet": "No image for this shot yet.",
     "approve": "Approve still",
     "needsFix": "Needs a fix",
     "reopen": "Back to check",

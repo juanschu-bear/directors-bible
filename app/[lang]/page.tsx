@@ -102,8 +102,8 @@ export default async function BoardPage() {
                       )}
                       <div className="body">
                         <p className="desc">{s.desc}</p>
-                        <div className="meta"><span>{s.size} · {formatSeconds(s.dur, lang)}</span><span className={`chip s-${s.stillStatus}`}>{dict.still[s.stillStatus]}</span></div>
-                        <div className="clipline"><span className={`chip s-${s.clipStatus}`}>{dict.clip[s.clipStatus]}</span>{s.needs_recheck && s.thumbnailUrl && <span className="chip s-korrigieren">{t.recheck}</span>}</div>
+                        <div className="meta"><span>{s.size} · {formatSeconds(s.dur, lang)}</span><span className={`chip s-${s.stillStatus}`}>{t.chipImage}: {dict.still[s.stillStatus]}</span></div>
+                        <div className="clipline"><span className={`chip s-${s.clipStatus}`}>{t.chipClip}: {dict.clip[s.clipStatus]}</span>{s.needs_recheck && s.thumbnailUrl && <span className="chip s-korrigieren">{t.recheck}</span>}</div>
                       </div>
                     </article>
                   ))}
