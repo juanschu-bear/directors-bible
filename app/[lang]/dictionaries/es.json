@@ -214,7 +214,9 @@
     "usedShots": "Se usa en el shot {x}",
     "genViews": "Generar las vistas que faltan con Buzzy",
     "genNeed": "No funcionó. Revisa la conexión con Buzzy en Producción e inténtalo otra vez.",
-    "genMax": "Como máximo {c} créditos por las vistas que faltan, hasta 3 intentos cada una."
+    "genMax": "Como máximo {c} créditos por las vistas que faltan, hasta 3 intentos cada una.",
+    "genRunning": "Se están generando {n} vistas",
+    "viewRunning": "generando …"
   },
   "video": {
     "title": "Vídeo",

@@ -7,6 +7,8 @@ import { addAsset, removeAsset } from './actions'
 import { catalog, pick } from '@/lib/catalog'
 import { getProjectId } from '@/lib/projects'
 import { CharacterViewsButton } from '@/components/CharacterViewsButton'
+import { listJobs } from '@/lib/production'
+import { AutoRefresh } from '@/components/AutoRefresh'
 
 export const instant = false
 
@@ -14,7 +16,9 @@ export default async function WorldPage() {
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.world
-  const [assets, imageModels, projectId] = await Promise.all([listAssets(), catalog('image'), getProjectId()])
+  const [assets, imageModels, projectId, jobs] = await Promise.all([listAssets(), catalog('image'), getProjectId(), listJobs()])
+  // Views with a job that is still running: the slot says so and the button stays away, so nobody starts it twice.
+  const running = new Set(jobs.filter((j) => j.asset_view_id && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status)).map((j) => j.asset_view_id as string))
   const g = dict.gen
   // Seedream 5.5 is Juan's default image model (spec D6).
   const charModel = imageModels.find((m) => m.id.includes('seedream-5-5')) ?? imageModels[0]
@@ -27,6 +31,7 @@ export default async function WorldPage() {
 
   return (
     <section className="screen" id="welt">
+      {running.size > 0 && <AutoRefresh seconds={8} />}
       <div className="banner">
         <img className="only-light" src="/banners/b_light_world.jpg" alt="" />
         <img className="only-dark" src="/banners/b_dark_world.jpg" alt="" />
@@ -56,13 +61,14 @@ export default async function WorldPage() {
                           {a.used_in_shots.length > 0 && (
                             <p className="note">{t.usedShots.split('{x}')[0]}{a.used_in_shots.map((n, i) => <span key={n}>{i > 0 && ', '}<Link href={`/${lang}/shots/${n}`}>{n}</Link></span>)}{t.usedShots.split('{x}')[1]}</p>
                           )}
-                          {kind === 'character' && charModel && have < views.length && (
+                          {kind === 'character' && charModel && have < views.length && !views.some((v) => running.has(v.id)) && (
                             <>
                               <CharacterViewsButton locale={lang}
                                 input={{ projectId, assetId: a.id, model: charModel.id, resolution: pick(charModel.resolutions, ['2k', '1k']), aspectRatio: pick(charModel.aspectRatios, ['2:3', '3:4', '9:16']) }}
                                 labels={{ quote: t.genViews, quoting: g.quoting, max: t.genMax, confirm: g.confirm, cancel: g.cancel, started: g.started, error: t.genNeed, unknown: dict.production.priceUnknown }} />
                             </>
                           )}
+                          {views.some((v) => running.has(v.id)) && <p className="note" role="status"><span className="chip s-prompt">{t.genRunning.replace('{n}', String(views.filter((v) => running.has(v.id)).length))}</span></p>}
                           <form action={removeAsset.bind(null, a.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{t.delete}</button></form>
                         </div>
                         <div className="views" style={wide ? { gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' } : undefined}>
@@ -70,7 +76,7 @@ export default async function WorldPage() {
                             <div className="view" key={v.id}>
                               {v.signedUrl
                                 ? <div className="f" style={wide ? { aspectRatio: '16/9' } : undefined}><img src={v.signedUrl} alt="" /></div>
-                                : <div className="f miss" style={wide ? { aspectRatio: '16/9' } : undefined}>{viewName[v.view] ?? v.view} {t.missingView}</div>}
+                                : <div className="f miss" style={wide ? { aspectRatio: '16/9' } : undefined}>{running.has(v.id) ? t.viewRunning : `${viewName[v.view] ?? v.view} ${t.missingView}`}</div>}
                               <b>{viewName[v.view] ?? v.view}</b>
                               <UploadDrop compact target={{ assetViewId: v.id }} labels={labels} />
                             </div>

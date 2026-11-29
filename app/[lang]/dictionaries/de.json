@@ -214,7 +214,9 @@
     "usedShots": "Gebraucht in Shot {x}",
     "genViews": "Fehlende Ansichten über Buzzy erzeugen",
     "genNeed": "Das hat nicht geklappt. Prüf die Buzzy-Verbindung unter Produktion und versuch es noch einmal.",
-    "genMax": "Höchstens {c} Credits für die fehlenden Ansichten, je bis zu 3 Versuche."
+    "genMax": "Höchstens {c} Credits für die fehlenden Ansichten, je bis zu 3 Versuche.",
+    "genRunning": "{n} Ansichten werden gerade erzeugt",
+    "viewRunning": "wird erzeugt …"
   },
   "video": {
     "title": "Video",
