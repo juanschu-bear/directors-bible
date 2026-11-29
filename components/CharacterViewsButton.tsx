@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-type Labels = { quote: string; quoting: string; max: string; confirm: string; cancel: string; started: string; error: string; unknown: string; skipped?: string; none?: string }
+type Labels = { quote: string; quoting: string; max: string; confirm: string; cancel: string; started: string; error: string; unknown: string; skipped?: string; none?: string; chars?: string }
 type Quote = { id: string; maximumCredits: number; priceKnown?: boolean }
 
 // Quotes all 5 views first, shows the sum, then starts each view after the explicit confirmation.
@@ -29,7 +29,7 @@ export function CharacterViewsButton({ input, labels, locale, action = 'characte
         <div className="lock" style={{ display: 'grid', gap: 10 }}>
           {skipped.length > 0 && labels.skipped && <span style={{ color: 'var(--coral)' }}>{labels.skipped.replace('{x}', skipped.join(', '))}</span>}
           {quotes.length === 0 && labels.none ? <span>{labels.none}</span> : null}
-          <span style={quotes.length === 0 && labels.none ? { display: 'none' } : undefined}>{quotes.some((q) => q.priceKnown === false) ? labels.unknown : labels.max.replace('{c}', new Intl.NumberFormat(locale).format(total)).replace('{n}', String(quotes.length))}</span>
+          <span style={quotes.length === 0 && labels.none ? { display: 'none' } : undefined}>{labels.chars && quotes.length > 0 && quotes.every((q) => (q as { voice_source?: string }).voice_source === 'account') ? labels.chars.replace('{n}', String(quotes.length)).replace('{z}', new Intl.NumberFormat(locale).format(quotes.reduce((n, q) => n + ((q as { character_count?: number }).character_count ?? 0), 0))) : quotes.some((q) => q.priceKnown === false) ? labels.unknown : labels.max.replace('{c}', new Intl.NumberFormat(locale).format(total)).replace('{n}', String(quotes.length))}</span>
           <div className="row">
             <button type="button" className="btn primary" disabled={quotes.length === 0} onClick={async () => {
               setState('busy')

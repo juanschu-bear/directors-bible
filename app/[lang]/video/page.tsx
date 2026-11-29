@@ -32,7 +32,7 @@ export default async function VideoPage() {
   const g = dict.gen
   const [shots, blocks, exportsList, models, projectId, jobs, voiceLines, assets] = await Promise.all([listShots(), listBlocks(), listMediaExports(), catalog('clip'), getProjectId(), listJobs(), listVoiceLines(), listAssets()])
   const figures = assets.filter((a) => a.kind === 'character')
-  const speakers = figures.filter((a) => voiceLines.some((l) => l.speakerId === a.id)).map((a) => ({ assetId: a.id, name: loc(a.name_i18n, lang, a.name), voiceId: a.voice_id, voiceName: a.voice_name, previewUrl: a.voice_preview_url, shots: voiceLines.filter((l) => l.speakerId === a.id).map((l) => l.no) }))
+  const speakers = figures.filter((a) => voiceLines.some((l) => l.speakerId === a.id)).map((a) => ({ assetId: a.id, name: loc(a.name_i18n, lang, a.name), voiceId: a.voice_id, voiceName: a.voice_name, previewUrl: a.voice_preview_url, voiceSource: (a.voice_source === 'account' ? 'account' : 'buzzy') as 'account' | 'buzzy', shots: voiceLines.filter((l) => l.speakerId === a.id).map((l) => l.no) }))
   const voiceBusy = voiceLines.some((l) => l.running)
   const resOf = (m: { resolutions: string[] }, quality: string) => (quality === 'draft' ? pick(m.resolutions, ['480p', '720p']) : pick(m.resolutions, ['1080p', '720p']))
   // Clip jobs that are still on their way, by block. The block shows the state itself and the page keeps refreshing.
@@ -104,7 +104,7 @@ export default async function VideoPage() {
                       <SubmitButton className="btn ghost">{t.vSetWho}</SubmitButton>
                     </form>
                   ))}
-                  <VoiceCast speakers={speakers} labels={{ load: t.vLoad, loading: t.vLoading, loadError: t.vLoadError, search: t.vSearch, choose: t.vChoose, save: t.vSave, saved: t.vSaved, none: t.vNone, current: t.vCurrent, shots: t.vShots, count: t.vCount, library: t.vLibrary, libraryNote: t.vLibraryNote }} />
+                  <VoiceCast speakers={speakers} labels={{ load: t.vLoad, loading: t.vLoading, loadError: t.vLoadError, search: t.vSearch, choose: t.vChoose, save: t.vSave, saved: t.vSaved, none: t.vNone, current: t.vCurrent, shots: t.vShots, count: t.vCount, library: t.vLibrary, libraryNote: t.vLibraryNote, libraryNoteMine: t.vLibraryNoteMine, acctTitle: t.vAcctTitle, acctLead: t.vAcctLead, acctKey: t.vAcctKey, acctConnect: t.vAcctConnect, acctConnecting: t.vAcctConnecting, acctOn: t.vAcctOn, acctOff: t.vAcctOff, acctOffDone: t.vAcctOffDone, acctTip: t.vAcctTip, srcMine: t.vSrcMine, srcBuzzy: t.vSrcBuzzy, srcNeed: t.vSrcNeed, tagMine: t.vTagMine, tagBuzzy: t.vTagBuzzy, empty: t.vEmpty, errInvalid: t.vErrInvalid, errQuota: t.vErrQuota, errVoice: t.vErrVoice, errNot: t.vErrNot, errOther: t.vErrOther }} />
                 </div>
                 <div>
                   <div className="stepno">2</div>
@@ -113,7 +113,7 @@ export default async function VideoPage() {
                   {voiceLines.some((l) => l.takes.every((x) => x.decision !== 'approved') && !l.running) && (
                     <CharacterViewsButton primary locale={lang} action="quoteAllVoiceLines"
                       input={{ projectId, model: 'eleven_v4' }}
-                      labels={{ quote: t.vMake, quoting: g.quoting, max: t.vMax, confirm: g.confirm, cancel: g.cancel, started: t.vStarted, error: g.error, unknown: t.vUnknown, skipped: t.vSkipped, none: t.vNoneReady }} />
+                      labels={{ quote: t.vMake, quoting: g.quoting, max: t.vMax, confirm: g.confirm, cancel: g.cancel, started: t.vStarted, error: g.error, unknown: t.vUnknown, skipped: t.vSkipped, none: t.vNoneReady, chars: t.vChars }} />
                   )}
                 </div>
                 <div>
