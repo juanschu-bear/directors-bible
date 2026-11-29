@@ -571,7 +571,17 @@
     "perGeneration": "Clip",
     "perImage": "pro Bild",
     "savePrices": "Preise speichern",
-    "priceUnknown": "Für dieses Modell ist kein Preis hinterlegt. Buzzy rechnet nach seinem eigenen Tarif ab. Jetzt starten?"
+    "priceUnknown": "Für dieses Modell ist kein Preis hinterlegt. Buzzy rechnet nach seinem eigenen Tarif ab. Jetzt starten?",
+    "errors": {
+      "submission_uncertain_do_not_retry": "Das Abschicken an Buzzy ist nicht sauber durchgelaufen. Prüf in Buzzy, ob das Bild trotzdem entstanden ist, bevor du neu startest.",
+      "buzzy_task_failed": "Buzzy meldet: Erzeugen fehlgeschlagen.",
+      "retry_budget_blocked": "Der nächste Versuch passt nicht mehr in die Monatsgrenze.",
+      "runner_failed_reservation_retained": "Der Ablauf ist abgebrochen. Prüf in Buzzy, ob ein Ergebnis da ist."
+    },
+    "diag": "Diagnose",
+    "diagLead": "Was Buzzy auf die letzten Aufrufe geantwortet hat",
+    "diagNone": "Noch keine Aufrufe.",
+    "diagEmpty": "Keine Antwort gespeichert."
   },
   "prompts": {
     "title": "Prompt-Bibliothek",

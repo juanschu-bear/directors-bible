@@ -571,7 +571,17 @@
     "perGeneration": "Clip",
     "perImage": "per image",
     "savePrices": "Save prices",
-    "priceUnknown": "No price is on file for this model. Buzzy bills at its own rate. Start now?"
+    "priceUnknown": "No price is on file for this model. Buzzy bills at its own rate. Start now?",
+    "errors": {
+      "submission_uncertain_do_not_retry": "Sending to Buzzy didn't complete cleanly. Check in Buzzy whether the image exists before you start again.",
+      "buzzy_task_failed": "Buzzy reports: generation failed.",
+      "retry_budget_blocked": "The next attempt doesn't fit the monthly limit.",
+      "runner_failed_reservation_retained": "The run stopped. Check in Buzzy whether a result exists."
+    },
+    "diag": "Diagnostics",
+    "diagLead": "What Buzzy answered to the last calls",
+    "diagNone": "No calls yet.",
+    "diagEmpty": "No answer stored."
   },
   "prompts": {
     "title": "Prompt library",

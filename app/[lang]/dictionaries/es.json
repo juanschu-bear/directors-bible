@@ -571,7 +571,17 @@
     "perGeneration": "Clip",
     "perImage": "por imagen",
     "savePrices": "Guardar precios",
-    "priceUnknown": "No hay precio guardado para este modelo. Buzzy cobra según su propia tarifa. ¿Empezar ahora?"
+    "priceUnknown": "No hay precio guardado para este modelo. Buzzy cobra según su propia tarifa. ¿Empezar ahora?",
+    "errors": {
+      "submission_uncertain_do_not_retry": "El envío a Buzzy no terminó bien. Revisa en Buzzy si la imagen existe antes de empezar otra vez.",
+      "buzzy_task_failed": "Buzzy informa: la generación falló.",
+      "retry_budget_blocked": "El siguiente intento ya no cabe en el límite mensual.",
+      "runner_failed_reservation_retained": "El proceso se detuvo. Revisa en Buzzy si hay un resultado."
+    },
+    "diag": "Diagnóstico",
+    "diagLead": "Lo que Buzzy respondió a las últimas llamadas",
+    "diagNone": "Aún no hay llamadas.",
+    "diagEmpty": "No hay respuesta guardada."
   },
   "prompts": {
     "title": "Biblioteca de prompts",

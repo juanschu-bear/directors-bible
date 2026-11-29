@@ -22,7 +22,7 @@ export async function submitJob(id:string,provider?:BuzzyProvider){
   const response=z.object({task_id:z.string().min(1)}).parse(await api.call(j.kind==='image'?'generate_image':'generate_video',{model:j.model,prompt:j.prompt,...j.parameters as object,image_urls:refs}))
   const {error}=await db.from('production_jobs').update({status:'polling',buzzy_task_id:response.task_id}).eq('id',id);if(error)throw error
   return 'polling'
- }catch{await db.from('production_jobs').update({status:'needs_juan',error:'submission_uncertain_do_not_retry'}).eq('id',id);return 'needs_juan'}
+ }catch(e){console.error('buzzy_submit_failed',id,e instanceof Error?e.message:e);await db.from('production_jobs').update({status:'needs_juan',error:'submission_uncertain_do_not_retry'}).eq('id',id);return 'needs_juan'}
 }
 export async function pollJob(id:string,provider?:BuzzyProvider){
  const db=adminClient(),j=await job(id);if(j.status!=='polling')return {done:true}

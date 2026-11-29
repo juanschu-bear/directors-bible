@@ -19,6 +19,9 @@ export default async function ProductionPage() {
     adminClient().from('buzzy_connections').select('status,expires_at,updated_at').eq('user_id', userId).maybeSingle(),
     listModels(), creditLedger(), listJobs(), listShots(),
   ])
+  // What Buzzy answered to the last calls. Read-only, so a failed job can be explained without paying for another run.
+  const { data: relays } = await adminClient().from('buzzy_relay_calls').select('id,tool,status,response,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(8)
+  const relayText = (r: unknown) => { const c = (r as { result?: { content?: { text?: string }[]; isError?: boolean }; error?: { message?: string } } | null); return (c?.error?.message ?? c?.result?.content?.map((x) => x.text ?? '').join(' ') ?? '').slice(0, 600) }
   const status = conn?.status ?? 'disconnected'
   const nf = new Intl.NumberFormat(lang)
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
@@ -45,15 +48,23 @@ export default async function ProductionPage() {
                   return (
                     <div className="r" key={j.id}>
                       <span className="no">{j.kind === 'clip' ? t.kClip : t.kImage}</span>
-                      <span className="t">{no ? <Link href={`/${lang}/shots/${no}`}>Shot {no}</Link> : j.model} · {j.model} · {t.attempt.replace('{a}', String(Math.max(1, j.attempt))).replace('{m}', String(j.max_attempts))}{j.error ? ` · ${j.error}` : ''}</span>
+                      <span className="t">{no ? <Link href={`/${lang}/shots/${no}`}>Shot {no}</Link> : j.model} · {j.model} · {t.attempt.replace('{a}', String(Math.max(1, j.attempt))).replace('{m}', String(j.max_attempts))}</span>
                       <span className="z d">{nf.format(j.credits)}</span>
                       <span className="z s">{df.format(new Date(j.created_at))}</span>
                       <span className={`chip s-${cls}`}>{label}</span>
+                      {j.error && <span className="note" style={{ gridColumn: '1 / -1', color: 'var(--coral)' }}>{t.errors[j.error as keyof typeof t.errors] ?? j.error}</span>}
                     </div>
                   )
                 })}
               </div>
             </article>
+            <details className="panel block">
+              <summary style={{ cursor: 'pointer' }}><strong>{t.diag}</strong> <span className="note">{t.diagLead}</span></summary>
+              {(relays ?? []).length === 0 && <p className="note">{t.diagNone}</p>}
+              {(relays ?? []).map((r) => (
+                <p className="note" key={r.id} style={{ overflowWrap: 'anywhere' }}><b>{r.tool}</b> · {r.status} · {df.format(new Date(r.created_at))}<br />{relayText(r.response) || t.diagEmpty}</p>
+              ))}
+            </details>
             <article className="panel block" id="prices">
               <div className="top2"><h2>{t.prices}</h2><span className={`chip s-${priced === 0 ? 'offen' : 'frei'}`}>{t.pricedCount.replace('{n}', String(priced)).replace('{m}', String(models.length))}</span></div>
               <p className="note">{t.pricesLead}</p>
