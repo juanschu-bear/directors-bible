@@ -100,6 +100,7 @@ export type Database = {
           voice_name: string | null
           voice_preview_url: string | null
           voice_provider: string | null
+          voice_source: string
         }
         Insert: {
           created_at?: string
@@ -120,6 +121,7 @@ export type Database = {
           voice_name?: string | null
           voice_preview_url?: string | null
           voice_provider?: string | null
+          voice_source?: string
         }
         Update: {
           created_at?: string
@@ -140,6 +142,7 @@ export type Database = {
           voice_name?: string | null
           voice_preview_url?: string | null
           voice_provider?: string | null
+          voice_source?: string
         }
         Relationships: [
           {
@@ -354,6 +357,27 @@ export type Database = {
           },
         ]
       }
+      elevenlabs_connections: {
+        Row: {
+          key_ciphertext: string
+          key_hint: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          key_ciphertext: string
+          key_hint: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          key_ciphertext?: string
+          key_hint?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       media_exports: {
         Row: {
           created_at: string
@@ -465,6 +489,7 @@ export type Database = {
           audio_paths: Json
           block_id: string | null
           buzzy_task_id: string | null
+          character_count: number | null
           created_at: string
           credits: number
           error: string | null
@@ -475,11 +500,13 @@ export type Database = {
           parameters: Json
           project_id: string
           prompt: string
+          provider_status: number | null
           quote_expires_at: string
           references_json: Json
           shot_id: string | null
           status: string
           user_id: string
+          voice_source: string
           workflow_id: string | null
         }
         Insert: {
@@ -488,6 +515,7 @@ export type Database = {
           audio_paths?: Json
           block_id?: string | null
           buzzy_task_id?: string | null
+          character_count?: number | null
           created_at?: string
           credits: number
           error?: string | null
@@ -498,11 +526,13 @@ export type Database = {
           parameters: Json
           project_id: string
           prompt: string
+          provider_status?: number | null
           quote_expires_at?: string
           references_json?: Json
           shot_id?: string | null
           status?: string
           user_id: string
+          voice_source?: string
           workflow_id?: string | null
         }
         Update: {
@@ -511,6 +541,7 @@ export type Database = {
           audio_paths?: Json
           block_id?: string | null
           buzzy_task_id?: string | null
+          character_count?: number | null
           created_at?: string
           credits?: number
           error?: string | null
@@ -521,11 +552,13 @@ export type Database = {
           parameters?: Json
           project_id?: string
           prompt?: string
+          provider_status?: number | null
           quote_expires_at?: string
           references_json?: Json
           shot_id?: string | null
           status?: string
           user_id?: string
+          voice_source?: string
           workflow_id?: string | null
         }
         Relationships: [
@@ -1512,6 +1545,7 @@ export type Database = {
           audio_paths: Json
           block_id: string | null
           buzzy_task_id: string | null
+          character_count: number | null
           created_at: string
           credits: number
           error: string | null
@@ -1522,11 +1556,13 @@ export type Database = {
           parameters: Json
           project_id: string
           prompt: string
+          provider_status: number | null
           quote_expires_at: string
           references_json: Json
           shot_id: string | null
           status: string
           user_id: string
+          voice_source: string
           workflow_id: string | null
         }
         SetofOptions: {

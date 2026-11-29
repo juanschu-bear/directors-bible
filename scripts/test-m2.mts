@@ -1,3 +1,6 @@
+import {saveAccount,accountClient} from '../lib/elevenlabs/account'
+import {ElevenClient} from '../lib/elevenlabs/client'
+import {unseal} from '../lib/buzzy/crypto'
 import {createClient} from '@supabase/supabase-js'
 import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
@@ -80,5 +83,18 @@ try{
  assert.equal(ok(await user.from('shots').select('clipStatus').eq('id',shots[0].id).single()).clipStatus,before.clipStatus)
  assert.deepEqual(ok(await other.from('tries').select('*').eq('id',vt.id)),[])
  console.log('PASS voice submit once, DB retry prohibition, owner isolation, approval preserves clip state')
+
+ await assert.rejects(accountClient(u.id),/elevenlabs_not_connected/)
+ const validate=new ElevenClient('test-key',async()=>Response.json({voices:[],has_more:false}))
+ await saveAccount(u.id,'test-key',validate)
+ const stored=ok(await admin.from('elevenlabs_connections').select('*').eq('user_id',u.id).single());assert.equal(stored.key_hint,'-key');assert.ok(!stored.key_ciphertext.includes('test-key'));assert.equal(unseal(stored.key_ciphertext,'elevenlabs:'+u.id),'test-key');assert.ok((await user.from('elevenlabs_connections').select('*')).error)
+ await assert.rejects(saveAccount(u.id,'bad-key',new ElevenClient('bad-key',async()=>Response.json({}, {status:401}))),/elevenlabs_key_invalid/)
+ assert.equal(ok(await admin.from('elevenlabs_connections').select('key_hint').eq('user_id',u.id).single()).key_hint,'-key')
+ const aj=ok(await admin.from('production_jobs').insert({...base,kind:'voice',voice_source:'account',credits:0,character_count:5,parameters:{voiceId:'test-voice'},max_attempts:1}).select().single());ok(await admin.rpc('reserve_job',{p_job:aj.id,p_user:u.id,p_attempt:1}))
+ let directCalls=0;const direct=new ElevenClient('test-key',async()=>{directCalls++;return new Response(new Uint8Array([73,68,51,1]),{headers:{'content-type':'audio/mpeg'}})})
+ const noBuzzy:BuzzyProvider={async call(){throw Error('account job must not call Buzzy')}}
+ assert.equal(await submitJob(aj.id,noBuzzy,direct),'complete');await submitJob(aj.id,noBuzzy,direct);assert.equal(directCalls,1)
+ const at=ok(await admin.from('tries').select('*').eq('job_id',aj.id).single());objects.push(at.file_path);assert.equal(at.source,'elevenlabs');assert.equal(at.actual_credits,0);assert.equal(at.decision,'pending')
+ console.log('PASS encrypted ElevenLabs key storage, invalid key preserves existing key, private access, direct/Buzzy routing and no resubmit')
 }catch(e){console.error(e instanceof Error?e.message:(e as {message?:string}).message??'integration_failed');process.exitCode=1}
 finally{if(objects.length)await admin.storage.from('production-media').remove(objects.filter(Boolean));for(const id of accounts)await admin.auth.admin.deleteUser(id)}

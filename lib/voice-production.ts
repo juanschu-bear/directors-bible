@@ -1,5 +1,6 @@
 'use server'
 import {z} from 'zod'
+import {accountClient} from './elevenlabs/account'
 import {normalizeVoices,voiceText} from './buzzy/voice-contracts'
 import {requireUser} from './auth'
 import {getProjectId} from './projects'
@@ -7,14 +8,14 @@ import {adminClient} from './supabase/admin'
 import {BuzzyConnector} from './buzzy/connector'
 import {modelSpec} from './buzzy/contracts'
 import {listPrices} from './prices'
-export async function listVoices(provider:string){
+export async function listVoices(provider:string,source:'buzzy'|'account'='buzzy',search?:string){
  z.enum(['elevenlabs']).parse(provider)
- const {userId}=await requireUser(),raw=await new BuzzyConnector(userId).call('list_voices',{provider})
+ z.enum(['buzzy','account']).parse(source);const {userId}=await requireUser();if(source==='account')return (await accountClient(userId)).voices(search);const raw=await new BuzzyConnector(userId).call('list_voices',{provider})
  return normalizeVoices(raw)
 }
-export async function setAssetVoice(assetId:string,input:{provider:string;voiceId:string;name:string;previewUrl?:string|null}){
- const p=z.object({provider:z.literal('elevenlabs'),voiceId:z.string().min(1).max(256),name:z.string().min(1).max(256),previewUrl:z.url().refine(v=>new URL(v).protocol==='https:').nullable().optional()}).strict().parse(input)
- const {supabase}=await requireUser(),{data,error}=await supabase.from('assets').update({voice_provider:p.provider,voice_id:p.voiceId,voice_name:p.name,voice_preview_url:p.previewUrl??null}).eq('id',z.uuid().parse(assetId)).eq('kind','character').is('deleted_at',null).select().single();if(error)throw error;return data
+export async function setAssetVoice(assetId:string,input:{provider:string;voiceId:string;name:string;previewUrl?:string|null;source?:'buzzy'|'account'}){
+ const p=z.object({source:z.enum(['buzzy','account']).default('buzzy'),provider:z.literal('elevenlabs'),voiceId:z.string().min(1).max(256),name:z.string().min(1).max(256),previewUrl:z.url().refine(v=>new URL(v).protocol==='https:').nullable().optional()}).strict().parse(input)
+ const {supabase}=await requireUser(),{data,error}=await supabase.from('assets').update({voice_source:p.source,voice_provider:p.provider,voice_id:p.voiceId,voice_name:p.name,voice_preview_url:p.previewUrl??null}).eq('id',z.uuid().parse(assetId)).eq('kind','character').is('deleted_at',null).select().single();if(error)throw error;return data
 }
 export async function setShotSpeaker(shotId:string,assetId:string){
  const {supabase}=await requireUser();const {data:a,error:ae}=await supabase.from('assets').select('id').eq('id',z.uuid().parse(assetId)).eq('kind','character').is('deleted_at',null).single();if(ae)throw ae
@@ -28,14 +29,15 @@ export async function quoteVoiceLine(input:{projectId:string;shotId:string;model
  const {data:a,error:ae}=await supabase.from('assets').select('*').eq('id',s.speaker_asset_id).is('deleted_at',null).single();if(ae)throw ae
  if(!a.voice_id||a.voice_provider!=='elevenlabs')throw Error('voice_missing')
  const prompt=voiceText(s.vo??'');if(!prompt)throw Error('line_missing')
+ const {data:busy,error:be}=await supabase.from('production_jobs').select('id').eq('shot_id',s.id).eq('kind','voice').in('status',['queued','submitting','polling','checking']);if(be)throw be;if(busy.length)throw Error('voice_running')
+ let credits=0,priceKnown=true
+ if(a.voice_source==='account'){await accountClient(userId);if(prompt.length>100000)throw Error('voice_model_limits')}else{
  const {data:m,error:me}=await supabase.from('model_catalog').select('spec,synced_at').eq('id',p.model).single();if(me)throw me
  if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw Error('model_catalog_stale')
- const {data:busy,error:be}=await supabase.from('production_jobs').select('id').eq('shot_id',s.id).eq('kind','voice').in('status',['queued','submitting','polling','checking']);if(be)throw be;if(busy.length)throw Error('voice_running')
- const model=modelSpec.parse(m.spec);if(model.kind!=='voice'||prompt.length>model.maxPrompt)throw Error('voice_model_limits')
- // No price on file never blocks a generation (Juan's rule): the line still runs, the cost shows as unknown.
- const rate=(await listPrices()).find(r=>r.model===p.model&&r.resolution==='voice'&&r.per==='generation')
- const {data,error:je}=await adminClient().from('production_jobs').insert({user_id:userId,project_id:projectId,shot_id:s.id,kind:'voice',model:p.model,prompt,parameters:{provider:'elevenlabs',mode:'text_to_speech',voiceId:a.voice_id},credits:rate?.credits??0,max_attempts:1}).select().single();if(je)throw je
- return {...data,maximumCredits:rate?.credits??0,priceKnown:!!rate}
+ const model=modelSpec.parse(m.spec);if(model.kind!=='voice'||prompt.length>model.maxPrompt)throw Error('voice_model_limits');const rate=(await listPrices()).find(r=>r.model===p.model&&r.resolution==='voice'&&r.per==='generation');credits=rate?.credits??0;priceKnown=!!rate
+ }
+ const {data,error:je}=await adminClient().from('production_jobs').insert({user_id:userId,project_id:projectId,shot_id:s.id,kind:'voice',model:p.model,prompt,parameters:{provider:'elevenlabs',mode:'text_to_speech',voiceId:a.voice_id},credits,voice_source:a.voice_source,character_count:Array.from(prompt).length,max_attempts:1}).select().single();if(je)throw je
+ return {...data,maximumCredits:credits,priceKnown}
 }
 export async function quoteAllVoiceLines(input:{projectId:string;model:string}){
  const {supabase}=await requireUser(),projectId=await getProjectId(input.projectId)
