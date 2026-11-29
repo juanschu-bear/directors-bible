@@ -63,8 +63,8 @@ export default async function VideoPage() {
                     <div className="trim" role="img" aria-label={t.cuts} style={{ height: 'auto', minHeight: 40 }}>
                       {b.plan.cuts.map((c, i) => (
                         <Link key={c.shot} href={`/${lang}/shots/${c.shot}`} title={`Shot ${c.shot}: ${sec(c.start)} – ${sec(c.end)}`}
-                          style={{ flex: c.duration, display: 'grid', placeItems: 'center', padding: '8px 4px', textDecoration: 'none', background: i % 2 ? 'var(--surface2)' : 'var(--teal)', color: i % 2 ? 'var(--ink)' : 'var(--bg)' }}>
-                          {c.shot}
+                          style={{ flex: c.duration, display: 'grid', placeItems: 'center', padding: '8px 4px', textDecoration: 'none', background: 'var(--teal)', color: 'var(--bg)', borderLeft: i ? '3px solid var(--surface)' : 'none', fontWeight: 600 }}>
+                          {`Shot ${c.shot}`}
                         </Link>
                       ))}
                     </div>
