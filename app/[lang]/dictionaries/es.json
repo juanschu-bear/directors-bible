@@ -208,7 +208,9 @@
     "checkSum": "{p} reglas cumplidas, {f} incumplidas, {u} no reconocibles.",
     "unclearTitle": "{n} reglas no reconocibles",
     "passedTitle": "{n} reglas cumplidas",
-    "verdictUnclear": "Nada incumplido, pero no todo se reconoce. Tú decides."
+    "verdictUnclear": "Nada incumplido, pero no todo se reconoce. Tú decides.",
+    "approveThis": "Aprobar este intento",
+    "deleteTry": "Borrar intento"
   },
   "world": {
     "lead": "Localizaciones, personajes y objetos de la película. Cada elemento se define una vez y se reutiliza en cada shot.",

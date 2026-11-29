@@ -46,7 +46,8 @@ export async function listShots(projectId?: string): Promise<ShotSummary[]> {
   if (error) throw error
   return Promise.all(data.map(async ({ tries, stills, ...shot }) => ({
     ...shot, latestTry: tries[0] ?? null,
-    thumbnailUrl: stills[0] ? await signedMediaUrl(stills[0].thumbnail_path ?? stills[0].file_path) : null,
+    // The approved still represents the shot; without one, the newest attempt does.
+    thumbnailUrl: await (async () => { const pick = stills.find((x) => x.decision === 'approved') ?? [...stills].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]; return pick ? signedMediaUrl(pick.thumbnail_path ?? pick.file_path) : null })(),
   }))) as Promise<ShotSummary[]>
 }
 

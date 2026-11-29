@@ -208,7 +208,9 @@
     "checkSum": "{p} rules passed, {f} broken, {u} not recognisable.",
     "unclearTitle": "{n} rules not recognisable",
     "passedTitle": "{n} rules passed",
-    "verdictUnclear": "Nothing broken, but not everything recognisable. You decide."
+    "verdictUnclear": "Nothing broken, but not everything recognisable. You decide.",
+    "approveThis": "Approve this attempt",
+    "deleteTry": "Delete attempt"
   },
   "world": {
     "lead": "Locations, characters and props of the film. Every element is defined once and reused in every shot.",

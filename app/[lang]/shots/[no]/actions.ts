@@ -8,7 +8,13 @@ export async function setStillStatus(id: string, tryId: string, status: 'frei' |
   if (status === 'frei') await decideTry(tryId, 'approved')
   if (status === 'korrigieren') await decideTry(tryId, 'rejected')
   // An approved still unlocks the clip stage for this shot and clears the recheck flag.
-  await updateShot(id, status === 'frei' ? { stillStatus: 'frei', clipStatus: 'prompt', needs_recheck: false } : { stillStatus: status, clipStatus: 'offen' })
+  // decideTry already sets the still status for exactly this attempt. Passing it again here would re-decide the newest attempt instead.
+  await updateShot(id, status === 'frei' ? { clipStatus: 'prompt', needs_recheck: false } : status === 'korrigieren' ? { clipStatus: 'offen' } : { stillStatus: 'pruefung', clipStatus: 'offen' })
+  if (status === 'pruefung') {
+    const { requireUser } = await import('@/lib/auth')
+    const { supabase } = await requireUser()
+    await supabase.from('tries').update({ decision: 'pending' }).eq('id', tryId)
+  }
 }
 
 export async function saveNotes(id: string, form: FormData) {
@@ -32,6 +38,22 @@ export async function useReferenceAsStill(shotId: string, viewId: string) {
   if (!source) throw new Error('reference_try_missing')
   const { bindImageToShot } = await import('@/lib/bind-image-actions')
   await bindImageToShot(shotId, source.id)
+  const { revalidatePath } = await import('next/cache')
+  revalidatePath('/[lang]/shots/[no]', 'page')
+}
+
+/** Remove one attempt from a shot. The image file stays in storage because a reference view can share it. */
+export async function removeTry(shotId: string, tryId: string) {
+  const { requireUser } = await import('@/lib/auth')
+  const { supabase } = await requireUser()
+  const { data: gone, error } = await supabase.from('tries').delete().eq('id', tryId).eq('shot_id', shotId).select('decision,kind').single()
+  if (error) throw error
+  if (gone.kind === 'still') {
+    const { data: left, error: le } = await supabase.from('tries').select('decision').eq('shot_id', shotId).eq('kind', 'still')
+    if (le) throw le
+    // Without an approved still the shot is open again; the clip stage locks with it.
+    if (!left.some((x) => x.decision === 'approved')) await updateShot(shotId, { stillStatus: left.length ? 'pruefung' : 'offen', clipStatus: 'offen' })
+  }
   const { revalidatePath } = await import('next/cache')
   revalidatePath('/[lang]/shots/[no]', 'page')
 }

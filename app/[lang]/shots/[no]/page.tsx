@@ -11,7 +11,7 @@ import { getProjectId } from '@/lib/projects'
 import { GenerateButton } from '@/components/GenerateButton'
 import { CopyButton } from '@/components/CopyButton'
 import { UploadDrop } from '@/components/UploadDrop'
-import { setStillStatus, saveNotes, recheck, useReferenceAsStill } from './actions'
+import { setStillStatus, saveNotes, recheck, useReferenceAsStill, removeTry } from './actions'
 import { listShotReferences } from '@/lib/assets'
 import { readCheckResults } from '@/lib/supervisor'
 import { loc } from '@/lib/loc'
@@ -181,7 +181,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
                 <div className="att" key={x.id}>
                   {x.signedUrl ? <a href={x.signedUrl} target="_blank" rel="noreferrer"><img src={x.signedUrl} alt="" /></a> : <div className="ph"></div>}
                   <div>
-                    <h3>{fill(t.try, { n: tries.length - i })}{i === 0 && <span className="note"> · {t.newest}</span>}</h3>
+                    <h3>{fill(t.try, { n: tries.length - i })}{i === 0 && <span className="note"> · {t.newest}</span>} {x.decision === 'approved' && <span className="chip s-frei">{dict.still.frei}</span>}</h3>
                     <p className="note">{df.format(new Date(x.created_at))} · {x.source === 'manual' ? t.srcManual : x.source}</p>
                     {i === 0 && (() => {
                       const v = (x.supervisor_result ?? checkRun?.result ?? null) as Verdict | null
@@ -217,13 +217,12 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
                         </div>
                       )
                     })()}
-                    {i === 0 && (
-                      <div className="row" style={{ marginTop: 12 }}>
-                        {shot.stillStatus !== 'frei' && <form action={setStillStatus.bind(null, shot.id, x.id, 'frei')}><button className="btn primary" type="submit">{t.approve}</button></form>}
-                        {shot.stillStatus !== 'korrigieren' && <form action={setStillStatus.bind(null, shot.id, x.id, 'korrigieren')}><button className="btn ghost" type="submit">{t.needsFix}</button></form>}
-                        {shot.stillStatus !== 'pruefung' && <form action={setStillStatus.bind(null, shot.id, x.id, 'pruefung')}><button className="btn ghost" type="submit">{t.reopen}</button></form>}
-                      </div>
-                    )}
+                    <div className="row" style={{ marginTop: 12 }}>
+                      {x.decision !== 'approved' && <form action={setStillStatus.bind(null, shot.id, x.id, 'frei')}><button className={i === 0 ? 'btn primary' : 'btn ghost'} type="submit">{t.approveThis}</button></form>}
+                      {i === 0 && shot.stillStatus !== 'korrigieren' && x.decision !== 'approved' && <form action={setStillStatus.bind(null, shot.id, x.id, 'korrigieren')}><button className="btn ghost" type="submit">{t.needsFix}</button></form>}
+                      {x.decision === 'approved' && <form action={setStillStatus.bind(null, shot.id, x.id, 'pruefung')}><button className="btn ghost" type="submit">{t.reopen}</button></form>}
+                      <form action={removeTry.bind(null, shot.id, x.id)}><button className="btn ghost" type="submit">{t.deleteTry}</button></form>
+                    </div>
                   </div>
                 </div>
               ))}

@@ -208,7 +208,9 @@
     "checkSum": "{p} Regeln bestanden, {f} verletzt, {u} nicht erkennbar.",
     "unclearTitle": "{n} Regeln nicht erkennbar",
     "passedTitle": "{n} Regeln bestanden",
-    "verdictUnclear": "Nichts verletzt, aber nicht alles erkennbar. Du entscheidest."
+    "verdictUnclear": "Nichts verletzt, aber nicht alles erkennbar. Du entscheidest.",
+    "approveThis": "Diesen Versuch freigeben",
+    "deleteTry": "Versuch löschen"
   },
   "world": {
     "lead": "Orte, Figuren und Gegenstände des Films. Jedes Element ist einmal festgelegt und wird in jedem Shot wiederverwendet.",
