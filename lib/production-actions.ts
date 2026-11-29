@@ -95,3 +95,28 @@ export async function quoteAllShots(input:{projectId:string;model:string;resolut
  }
  return {quotes,skipped,bound,maximumCredits:quotes.reduce((n,q)=>n+q.maximumCredits,0)}
 }
+
+/** Sets up every block that has no approved clip yet with one model and quality, attaches the approved stills of its shots and quotes it. Nothing starts here: starting needs the explicit confirmation. */
+export async function quoteAllBlocks(input:{projectId:string;model:string;quality:'draft'|'final';resolution:string;aspectRatio:string;maxRefs:number}){
+ const p=z.object({projectId:z.uuid(),model:z.string(),quality:z.enum(['draft','final']),resolution:z.string(),aspectRatio:z.string(),maxRefs:z.number().int().min(0).max(16)}).strict().parse(input)
+ const {supabase}=await requireUser(),projectId=await getProjectId(p.projectId)
+ const {configureBlock}=await import('./video-actions')
+ const {data:blocks,error}=await supabase.from('video_blocks').select('id,position,shot_from,shot_to,strategy,prompt_form,tries(kind,decision)').eq('project_id',projectId).is('archived_at',null).order('position');if(error)throw error
+ const {data:busy,error:be}=await supabase.from('production_jobs').select('block_id').in('block_id',blocks.map(b=>b.id)).in('status',['queued','running','submitting','executing','polling','checking','retry_ready','uncertain']);if(be)throw be
+ const {data:shots,error:se}=await supabase.from('shots').select('id,no').eq('project_id',projectId).is('archived_at',null).order('no');if(se)throw se
+ const {data:stills,error:te}=await supabase.from('tries').select('shot_id,file_path').in('shot_id',shots.map(s=>s.id)).eq('kind','still').eq('decision','approved');if(te)throw te
+ const quotes=[],skipped:{no:number;reason:string}[]=[]
+ for(const [i,b] of blocks.entries()){
+  const no=i+1
+  if(b.tries.some(t=>t.kind==='clip'&&t.decision==='approved')||busy.some(x=>x.block_id===b.id))continue
+  const mine=shots.filter(s=>s.no>=b.shot_from&&s.no<=b.shot_to)
+  const paths=mine.map(s=>stills.find(t=>t.shot_id===s.id)?.file_path).filter((x):x is string=>!!x)
+  // A shot without an approved still would be invented by the model, so its block waits.
+  if(paths.length<mine.length){skipped.push({no,reason:'still_missing'});continue}
+  try{
+   const cfg=await configureBlock(b.id,{model:p.model,quality:p.quality,strategy:mine.length===1&&b.strategy==='single'?'single':'combined',promptForm:b.prompt_form==='timestamped'?'timestamped':'continuous'})
+   quotes.push({no,...await quoteGeneration({projectId,blockId:b.id,model:p.model,prompt:cfg.prompt,resolution:p.resolution,aspectRatio:p.aspectRatio,duration:cfg.generation_duration??undefined,references:paths.slice(0,p.maxRefs),maxAttempts:1})})
+  }catch(e){skipped.push({no,reason:e instanceof Error?e.message.slice(0,60):'quote_failed'})}
+ }
+ return {quotes,skipped,maximumCredits:quotes.reduce((n,q)=>n+q.maximumCredits,0)}
+}

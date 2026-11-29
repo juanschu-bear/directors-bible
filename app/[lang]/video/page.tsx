@@ -8,6 +8,7 @@ import { catalog, pick } from '@/lib/catalog'
 import { listJobs } from '@/lib/production'
 import { CopyButton } from '@/components/CopyButton'
 import { GenerateButton } from '@/components/GenerateButton'
+import { CharacterViewsButton } from '@/components/CharacterViewsButton'
 import { UploadDrop } from '@/components/UploadDrop'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { VoiceScript } from '@/components/VoiceScript'
@@ -45,6 +46,28 @@ export default async function VideoPage() {
         <div className="shotgrid">
           <div className="stack">
             <p className="note">{fill(t.sum, { n: blocks.length, dur: sec(totalDuration) })}</p>
+            {(() => {
+              // The first block that is set up is the template: its model and quality go to every block that has no approved clip yet.
+              const tpl = blocks.find((b) => b.model && models.some((m) => m.id === b.model))
+              const m = tpl && models.find((x) => x.id === tpl.model)
+              const open = blocks.filter((b) => !b.tries.some((x) => x.kind === 'clip' && x.decision === 'approved') && !live.has(b.id))
+              const done = blocks.length - blocks.filter((b) => !b.tries.some((x) => x.kind === 'clip' && x.decision === 'approved')).length
+              if (open.length === 0 && live.size === 0) return null
+              return (
+                <div className="pickbox" style={{ padding: '1.25rem 1.5rem', display: 'grid', gap: 10 }}>
+                  <strong style={{ fontSize: '1.15rem' }}>{t.allTitle}</strong>
+                  <p className="note" style={{ margin: 0 }}>{fill(t.allState, { done, n: blocks.length, live: live.size })}</p>
+                  {tpl && m ? (
+                    <>
+                      <p className="note" style={{ margin: 0 }}>{fill(t.allWith, { m: m.name, q: tpl.quality === 'draft' ? t.draft : t.finalQ })}</p>
+                      {open.length > 0 && <CharacterViewsButton primary locale={lang} action="allBlocks"
+                        input={{ projectId, model: m.id, quality: tpl.quality === 'final' ? 'final' : 'draft', resolution: tpl.quality === 'draft' ? pick(m.resolutions, ['480p', '720p']) : pick(m.resolutions, ['1080p', '720p']), aspectRatio: pick(m.aspectRatios, ['16:9']), maxRefs: m.maxRefs }}
+                        labels={{ quote: fill(t.allBtn, { n: open.length }), quoting: g.quoting, max: t.allMax, confirm: g.confirm, cancel: g.cancel, started: t.runStarted, error: g.error, unknown: fill(t.allUnknown, { n: open.length }), skipped: t.allSkipped, none: t.allNone }} />}
+                    </>
+                  ) : <p className="note" style={{ margin: 0 }}>{t.allNeed}</p>}
+                </div>
+              )
+            })()}
             {blocks.map((b, bi) => {
               const list = shots.filter((s) => s.no >= b.shot_from && s.no <= b.shot_to)
               const agent = planBlocks(shots, [[b.shot_from, b.shot_to]])[0]

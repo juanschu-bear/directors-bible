@@ -389,7 +389,16 @@
     "runText": "Gestartet {time}. Ein Clip braucht meist einige Minuten. Die Seite lädt sich selbst neu, der fertige Clip erscheint hier im Block.",
     "runStarted": "Gestartet. Der Stand erscheint gleich hier im Block.",
     "runFailed": "Der letzte Versuch ist fehlgeschlagen. Den Grund siehst du unter Produktion.",
-    "finalQ": "Fertiger Film: höchste Auflösung des Modells, bis 1080p"
+    "finalQ": "Fertiger Film: höchste Auflösung des Modells, bis 1080p",
+    "allTitle": "Alle Clips auf 1 Klick",
+    "allState": "{done} von {n} Blöcken haben einen freigegebenen Clip. Gerade in Arbeit: {live}.",
+    "allWith": "Einstellung wie im ersten eingerichteten Block: {m}, {q}.",
+    "allBtn": "{n} offene Blöcke einrichten und Kosten zeigen",
+    "allMax": "Höchstens {c} Credits für {n} Clips. Jeder Clip läuft genau 1 Mal, nichts wird automatisch wiederholt.",
+    "allUnknown": "Für dieses Modell ist kein Preis hinterlegt, die Kosten siehst du danach bei Buzzy. Jeder Clip läuft genau 1 Mal.",
+    "allSkipped": "Übersprungen, weil ein Shot kein freigegebenes Bild hat oder die Einstellung nicht passt: Block {x}",
+    "allNone": "Kein Block ist startbereit.",
+    "allNeed": "Richte zuerst 1 Block ein, mit Modell und Qualität. Dieser Block ist dann die Vorlage für alle anderen."
   },
   "login": {
     "title": "Anmelden",

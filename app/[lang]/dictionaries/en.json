@@ -389,7 +389,16 @@
     "runText": "Started {time}. A clip usually takes a few minutes. The page refreshes itself, the finished clip appears here in the block.",
     "runStarted": "Started. The state appears right here in the block.",
     "runFailed": "The last attempt failed. You see the reason under Production.",
-    "finalQ": "Final film: highest resolution of the model, up to 1080p"
+    "finalQ": "Final film: highest resolution of the model, up to 1080p",
+    "allTitle": "All clips in 1 click",
+    "allState": "{done} of {n} blocks have an approved clip. In progress right now: {live}.",
+    "allWith": "Settings as in the first block that is set up: {m}, {q}.",
+    "allBtn": "Set up {n} open blocks and show the cost",
+    "allMax": "At most {c} credits for {n} clips. Every clip runs exactly once, nothing is retried automatically.",
+    "allUnknown": "No price is stored for this model, you see the cost at Buzzy afterwards. Every clip runs exactly once.",
+    "allSkipped": "Skipped because a shot has no approved image or the settings do not fit: block {x}",
+    "allNone": "No block is ready to start.",
+    "allNeed": "Set up 1 block first, with model and quality. That block is then the template for all others."
   },
   "login": {
     "title": "Sign in",
