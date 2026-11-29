@@ -169,6 +169,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
               {x.signedUrl && <img src={x.signedUrl} alt="" />}<em>{tries.length - i}{x.decision === 'approved' ? ' ✓' : i === 0 ? ` ${t.newShort}` : ''}</em>
             </Link>
           ))}
+          {sel && approved && !job && !noGen && gen(t.regenBtn, true)}
           {sel && <form action={removeTry.bind(null, shot.id, sel.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{fill(t.deleteSel, { n: tries.length - tries.findIndex((x) => x.id === sel.id) })}</button></form>}
         </div>
       )}
