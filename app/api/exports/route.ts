@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     const { supabase } = await requireUser()
     const params = new URL(request.url).searchParams
     const format = params.get('format') ?? 'txt'
-    if(format==='handover'){const block=params.get('block');const bytes=await blockPackage(block&&block!=='all'?block:undefined,params.get('projectId')??undefined);return new Response(new Uint8Array(bytes).buffer,{headers:{'Content-Type':'application/zip','Content-Disposition':`attachment; filename="${block&&block!=='all'?'Buzzy_Block':'Buzzy_alle_Blocks'}.zip"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
+    if(format==='handover'){const block=params.get('block');const stream=await blockPackage(block&&block!=='all'?block:undefined,params.get('projectId')??undefined);return new Response(stream,{headers:{'Content-Type':'application/zip','Content-Disposition':`attachment; filename="${block&&block!=='all'?'Buzzy_Block':'Buzzy_alle_Blocks'}.zip"`,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
     if (!['txt','csv','pdf','xlsx','zip'].includes(format)) return Response.json({ error: 'invalid_format' }, { status: 400 })
     if(format==='zip')return new Response(await projectPackage(params.get('projectId')??undefined),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename=directors-bible.zip','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
     let query = supabase.from('shots').select('*').is('archived_at',null).eq('project_id', await getProjectId(params.get('projectId') ?? undefined)).order('no')
