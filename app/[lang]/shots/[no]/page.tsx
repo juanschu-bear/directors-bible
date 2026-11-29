@@ -58,243 +58,233 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const pct = Math.min(100, Math.round((n / im.maxPrompt) * 100))
   const refs = refRows.length > 0 ? refRows.map((r) => r.original_label) : shot.attach.split(',').map((x) => x.trim()).filter(Boolean)
   const refPct = Math.min(100, Math.round((refs.length / im.maxRefs) * 100))
+  // The print on the stage: the one picked in the row, else the approved one, else the newest.
+  const sel = tries.find((x) => x.id === sp.try) ?? tries.find((x) => x.decision === 'approved') ?? tries[0]
+  const behind = tries.filter((x) => x.id !== sel?.id).slice(0, 2)
+  const verdict = (sel ? (sel.supervisor_result ?? (sel.id === tries[0]?.id ? checkRun?.result : null) ?? null) : null) as Verdict | null
+  const vChecks = verdict?.checks ?? []
+  const vFail = vChecks.filter((c) => c.result === 'fail'), vUnclear = vChecks.filter((c) => c.result === 'unclear'), vPass = vChecks.filter((c) => c.result === 'pass')
+  const approved = sel?.decision === 'approved'
+  const idx = shots.findIndex((x) => x.no === shot.no)
+  const from = Math.max(0, Math.min(idx - 2, shots.length - 9))
+  const reel = shots.slice(from, from + 9)
+  const glow = sel?.signedUrl ?? refRows.find((r) => r.signedUrl)?.signedUrl ?? null
+  const step = approved ? 2 : sel ? 1 : 0
   const short = shot.dur < vm.min
   const dur = formatSeconds(shot.dur, lang)
   const min = formatSeconds(vm.min, lang)
 
+  const gen = (label: string, quiet: boolean) => {
+    const m = catImage.find((c) => c.id === im.id)
+    if (!m) return <p className="note">{dict.gen.needCatalog}</p>
+    const paths = refRows.flatMap((r) => (r.asset_views?.image ? [r.asset_views.image] : [])).slice(0, m.maxRefs)
+    return <GenerateButton locale={lang} attempts={3} quiet={quiet}
+      input={{ projectId, shotId: shot.id, model: m.id, prompt: shot.prompt, resolution: pick(m.resolutions, ['2k', '1k']), aspectRatio: pick(m.aspectRatios, ['16:9']), references: paths }}
+      labels={{ quote: label, quoting: dict.gen.quoting, max: dict.gen.max, confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error, unknown: dict.production.priceUnknown, runTitle: t.runTitle, runText: fill(t.runText, { a: 1, m: 3 }) }} />
+  }
+  const checkRow = (c: { ruleId: string; result: string; note: string }, k: number) => {
+    const [cls, icon, label] = resLabel[c.result] ?? ['na', '–', c.result]
+    return <div className={`ci ${cls}`} key={k}><span className="ic">{icon}</span><div><h3>{ruleName(c.ruleId)} · {label}</h3><p>{c.note === 'No assessment returned.' ? t.noAssessment : c.note}</p></div></div>
+  }
+
   return (
-    <section className="screen" id="shot">
-      <div className="banner">
-        <img className="only-light" src="/banners/b_light_shot.jpg" alt="" />
-        <img className="only-dark" src="/banners/b_dark_shot.jpg" alt="" />
+    <section className="screen vr" id="shot">
+      {(job || checking) && <AutoRefresh seconds={6} />}
+      {glow && <div className="vr-spill" style={{ backgroundImage: `url(${glow})` }}></div>}
+
+      <nav className="vr-strip" aria-label={t.stripLabel}>
+        <div className="vr-reel">
+          {reel.map((x) => (
+            <Link key={x.no} className={`vr-cell${x.no === shot.no ? ' cur' : ''}`} href={`/${lang}/shots/${x.no}`} aria-label={`Shot ${x.no}`} aria-current={x.no === shot.no ? 'page' : undefined}>
+              <span>{x.no}</span>
+              {x.thumbnailUrl && <img src={x.thumbnailUrl} alt="" />}
+            </Link>
+          ))}
+        </div>
+      </nav>
+
+      <div className="vr-head">
+        <div>
+          <p className="vr-crumb"><Link href={`/${lang}`}>{dict.nav.board}</Link> / {fill(t.act, { n: shot.act })}, {shot.actSub}</p>
+          <h1>Shot {shot.no}</h1>
+          <p>{shot.desc}</p>
+        </div>
+        <ol className="vr-path">
+          {[t.pathImage, t.pathApprove, t.pathClip].map((name, i) => <li key={name} className={i < step ? 'done' : i === step ? 'now' : undefined}><i></i>{name}</li>)}
+        </ol>
       </div>
-      <div className="wrap">
-        <div className="crumbs">
-          <Link href={`/${lang}`}>{dict.nav.board}</Link><span>/</span>
-          <span>{fill(t.act, { n: shot.act })}, {shot.actSub}</span><span>/</span><span>Shot {shot.no}</span>
-        </div>
-        <div className="head">
-          <div>
-            <h1>Shot {shot.no}</h1>
-            <div className="sub">
-              <span><b>{shot.size}</b></span><span>{dur}</span><span>{shot.angle}</span>
-              <span className={`chip s-${shot.stillStatus}`}>{dict.still[shot.stillStatus]}</span>
-            </div>
-          </div>
-          <div className="pager">
-            {shot.no > 1 && <Link className="btn ghost" href={`/${lang}/shots/${shot.no - 1}`}>Shot {shot.no - 1}</Link>}
-            {shot.no < shots.length && <Link className="btn ghost" href={`/${lang}/shots/${shot.no + 1}`}>Shot {shot.no + 1}</Link>}
-          </div>
-        </div>
 
-        <div className="shotgrid">
-          <div className="stack">
-            <article className="panel block" id="shot-bild">
-              <div className="top2"><h2>{t.whatHappens}</h2></div>
-              <p>{shot.desc}</p>
-              <p className="note">{shot.action}</p>
-              <dl className="facts">
-                <div><dt>{t.purpose}</dt><dd>{shot.purpose}</dd></div>
-                <div><dt>{t.camera}</dt><dd>{shot.move}</dd></div>
-                <div><dt>{t.angle}</dt><dd>{shot.angle}</dd></div>
-                <div><dt>{t.length}</dt><dd>{dur}</dd></div>
-              </dl>
-              {shot.vo && <div><div className="note">{t.voiceover}</div><p>{shot.vo}</p></div>}
-              <details className="help"><summary>{t.help}</summary><p>{t.helpDesc}</p></details>
-            </article>
-
-            <article className="panel block" id="shot-prompt">
-              <div className="top2"><h2>{t.imagePrompt}</h2><div className="actions"><CopyButton text={shot.prompt} label={t.copy} done={t.copied} /></div></div>
-              <div className="promptbox">{shot.prompt}</div>
-              <div className="countrow">
-                <span>{fill(t.chars, { n: nf.format(n), max: nf.format(im.maxPrompt), model: modelLabel(im.name) })}</span>
-                <div className="meter" role="img" aria-label={`${pct} %`}><i style={{ width: `${pct}%` }}></i></div>
+      <div className="vr-stage">
+        <div className="vr-deck">
+          {!job && behind[1]?.signedUrl && <Link className="vr-print vr-b2" href={`${base}?try=${behind[1].id}`} scroll={false} aria-label={t.bringFront}><img src={behind[1].signedUrl} alt="" /></Link>}
+          {!job && behind[0]?.signedUrl && <Link className="vr-print vr-b1" href={`${base}?try=${behind[0].id}`} scroll={false} aria-label={t.bringFront}><img src={behind[0].signedUrl} alt="" /></Link>}
+          <div className="vr-print vr-main" key={job ? 'job' : sel?.id ?? 'empty'}>
+            {job ? (
+              <div className="vr-dev">
+                {glow && <img src={glow} alt="" />}
+                <i className="vr-scan"></i>
+                <div className="vr-devtext" role="status"><div><b>{t.runTitle}</b><span>{fill(t.runShort, { a: Math.max(1, job.attempt), m: job.max_attempts })}</span></div></div>
               </div>
-              <details className="pickbox">
-                <summary><span className="lab">{t.imageModel}</span><b>{modelLabel(im.name)}</b>{im.id === imageModels[0].id && <span className="chip s-frei">{t.standard}</span>}<span className="chg">{t.changeModel}</span></summary>
-                <h3>{t.imageModelsTitle}</h3>
-                <p className="hint">{t.imageModelsHint}</p>
-                <div className="picklist">
-                  {imageModels.map((m) => (
-                    <Link key={m.id} className={m.id === im.id ? 'on' : undefined} href={href(m.id, vm.id, 'shot-prompt')} scroll={false}>
-                      <b>{modelLabel(m.name)}</b><span>{fill(t.imgModelDesc, { refs: m.maxRefs, res: m.maxRes, max: nf.format(m.maxPrompt) })}</span><span className="pick">{m.id === im.id ? t.chosen : t.choose1}</span>
-                    </Link>
-                  ))}
-                </div>
-              </details>
-              <details className="help"><summary>{t.help}</summary><p>{t.helpPrompt}</p></details>
-            </article>
+            ) : sel?.signedUrl ? <a href={sel.signedUrl} target="_blank" rel="noreferrer"><img src={sel.signedUrl} alt={shot.desc} /></a>
+              : <div className="vr-empty"><div><h2>{t.emptyTitle}</h2><p>{noGen ? fill(t.noGen, { x: refs[0] ?? '' }) : fill(t.emptyText, { n: refs.length })}</p></div></div>}
+          </div>
+        </div>
+      </div>
 
-            <article className="panel block" id="shot-bilder">
-              <div className="top2"><h2>{t.attached}</h2>{refs.length > im.maxRefs && <span className="chip s-korrigieren">{t.tooMany}</span>}</div>
-              {refs.length === 0 ? <p className="note">{t.noRefs}</p> : (
-                <>
-                  <div className="countrow">
-                    <span>{fill(t.attachedCount, { n: refs.length, max: im.maxRefs, model: modelLabel(im.name) })}</span>
-                    <div className="meter" role="img" aria-label={`${refs.length} / ${im.maxRefs}`}><i style={{ width: `${refPct}%` }}></i></div>
-                    <span>{t.order}</span>
-                  </div>
-                  <div className="refs">
-                    {refRows.length > 0 ? refRows.map((r, i) => (
-                      <div className="ref" key={r.id} style={r.signedUrl ? undefined : { gridTemplateColumns: '34px minmax(0,1fr)' }}>
-                        <span className="no">{i + 1}</span>
-                        {r.signedUrl && <img src={r.signedUrl} alt="" />}
-                        <div><h3>{r.asset_views?.assets ? loc(r.asset_views.assets.name_i18n, lang, r.asset_views.assets.name) : r.original_label}</h3><p>{r.original_label}{!r.signedUrl && ` · ${t.refMissing}`}</p></div>
-                      </div>
-                    )) : refs.map((r, i) => (
-                      <div className="ref" key={r} style={{ gridTemplateColumns: '34px minmax(0,1fr)' }}><span className="no">{i + 1}</span><div><h3>{r}</h3></div></div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </article>
-
-            <article className="panel block" id="shot-versuche">
-              <div className="top2"><h2 style={{ display: 'flex', alignItems: 'center' }}><span className="stepno">1</span>{t.tries}</h2><span className={`chip s-${shot.stillStatus}`}>{dict.still[shot.stillStatus]}</span></div>
-              {shot.needs_recheck && tries.length > 0 && <div className="lock"><span>{t.recheck}</span></div>}
-              <p className="note">{t.stillLead}</p>
-              {(job || checking) && <AutoRefresh seconds={6} />}
-              {job ? <Progress title={t.runTitle} text={fill(t.runText, { a: Math.max(1, job.attempt), m: job.max_attempts })} />
-                : noGen ? (() => {
-                  const r = refRows.find((x) => x.asset_views?.image)
-                  return (
-                    <div className="lock" style={{ display: 'grid', gap: 10 }}>
-                      <span>{fill(t.noGen, { x: refs[0] ?? '' })}</span>
-                      {r?.asset_views && tries.length === 0 && <form action={useReferenceAsStill.bind(null, shot.id, r.asset_views.id)}><button className="btn primary" type="submit">{fill(t.noGenUse, { x: r.original_label })}</button></form>}
-                    </div>
-                  )
-                })()
-                : (() => {
-                  const m = catImage.find((c) => c.id === im.id)
-                  if (!m) return <p className="note">{dict.gen.needCatalog}</p>
-                  const paths = refRows.flatMap((r) => (r.asset_views?.image ? [r.asset_views.image] : [])).slice(0, m.maxRefs)
-                  return <GenerateButton locale={lang} attempts={3}
-                    input={{ projectId, shotId: shot.id, model: m.id, prompt: shot.prompt, resolution: pick(m.resolutions, ['2k', '1k']), aspectRatio: pick(m.aspectRatios, ['16:9']), references: paths }}
-                    labels={{ quote: tries.length > 0 ? t.genAgain : dict.gen.image, quoting: dict.gen.quoting, max: dict.gen.max, confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error, unknown: dict.production.priceUnknown, runTitle: t.runTitle, runText: fill(t.runText, { a: 1, m: 3 }) }} />
-                })()}
-              <details className="pickbox">
-                <summary><span className="lab">{t.ownImage}</span><span className="chg">{t.open1}</span></summary>
-                <div style={{ padding: 16 }}><UploadDrop target={{ shotId: shot.id }} labels={{ title: t.dropTitle, sub: t.dropSub, choose: t.choose, uploading: t.uploading, error: t.uploadError, tooBig: t.tooBig }} /></div>
-              </details>
-              {tries.length === 0 && <p className="note">{t.noTriesYet}</p>}
-              {tries.map((x, i) => (
-                <div className="att" key={x.id}>
-                  {x.signedUrl ? <a href={x.signedUrl} target="_blank" rel="noreferrer"><img src={x.signedUrl} alt="" /></a> : <div className="ph"></div>}
-                  <div>
-                    <h3>{fill(t.try, { n: tries.length - i })}{i === 0 && <span className="note"> · {t.newest}</span>} {x.decision === 'approved' && <span className="chip s-frei">{dict.still.frei}</span>}</h3>
-                    <p className="note">{df.format(new Date(x.created_at))} · {x.source === 'manual' ? t.srcManual : x.source}</p>
-                    {i === 0 && (() => {
-                      const v = (x.supervisor_result ?? checkRun?.result ?? null) as Verdict | null
-                      return (
-                        <div style={{ marginTop: 12, display: 'grid', gap: 8 }}>
-                          <div className="note">{t.checkTitle}</div>
-                          {checking ? <p className="note">{t.checkRunning}</p>
-                            : checkRun?.status === 'failed' ? <p className="note" style={{ color: 'var(--coral)' }}>{fill(t.checkFailed, { x: checkRun.error ?? '' })}</p>
-                            : !v ? <p className="note">{t.checkNone}</p>
-                            : (
-                              <>
-                                <div><span className={`chip s-${v.verdict === 'pass' ? 'frei' : 'korrigieren'}`}>{v.verdict === 'pass' ? t.verdictPass : (v.checks ?? []).some((c) => c.result === 'fail') ? t.verdictFix : t.verdictUnclear}</span></div>
-                                {(() => {
-                                  const all = v.checks ?? []
-                                  const row = (c: { ruleId: string; result: string; note: string }, k: number) => {
-                                    const [cls, icon, label] = resLabel[c.result] ?? ['na', '–', c.result]
-                                    return <div className={`ci ${cls}`} key={k}><span className="ic">{icon}</span><div><h3>{ruleName(c.ruleId)} · {label}</h3><p>{c.note === 'No assessment returned.' ? t.noAssessment : c.note}</p></div></div>
-                                  }
-                                  const failed = all.filter((c) => c.result === 'fail'), unclear = all.filter((c) => c.result === 'unclear'), passed = all.filter((c) => c.result === 'pass')
-                                  return (
-                                    <>
-                                      <p className="note">{fill(t.checkSum, { p: passed.length, f: failed.length, u: unclear.length })}</p>
-                                      {failed.length > 0 && <div className="attlist">{failed.map(row)}</div>}
-                                      {unclear.length > 0 && <details className="pickbox"><summary><span className="lab">{fill(t.unclearTitle, { n: unclear.length })}</span><span className="chg">{t.open1}</span></summary><div className="attlist" style={{ padding: 16 }}>{unclear.map(row)}</div></details>}
-                                      {passed.length > 0 && <details className="pickbox"><summary><span className="lab">{fill(t.passedTitle, { n: passed.length })}</span><span className="chg">{t.open1}</span></summary><div className="attlist" style={{ padding: 16 }}>{passed.map(row)}</div></details>}
-                                    </>
-                                  )
-                                })()}
-                                {v.promptFix && <div><div className="note">{t.promptFix}</div><div className="promptbox" style={{ marginTop: 6 }}>{v.promptFix}</div></div>}
-                              </>
-                            )}
-                          {!checking && <form action={recheck.bind(null, x.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{t.rerun}</button></form>}
-                        </div>
-                      )
-                    })()}
-                    <div className="row" style={{ marginTop: 12 }}>
-                      {x.decision !== 'approved' && <form action={setStillStatus.bind(null, shot.id, x.id, 'frei')}><button className={i === 0 ? 'btn primary' : 'btn ghost'} type="submit">{t.approveThis}</button></form>}
-                      {i === 0 && shot.stillStatus !== 'korrigieren' && x.decision !== 'approved' && <form action={setStillStatus.bind(null, shot.id, x.id, 'korrigieren')}><button className="btn ghost" type="submit">{t.needsFix}</button></form>}
-                      {x.decision === 'approved' && <form action={setStillStatus.bind(null, shot.id, x.id, 'pruefung')}><button className="btn ghost" type="submit">{t.reopen}</button></form>}
-                      <form action={removeTry.bind(null, shot.id, x.id)}><button className="btn ghost" type="submit">{t.deleteTry}</button></form>
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <p className="note">{t.checkSoon}</p>
-              <details className="help"><summary>{t.help}</summary><p>{t.helpTries}</p></details>
-            </article>
-
-            <article className="panel block" id="shot-clip">
-              <div className="top2"><h2 style={{ display: 'flex', alignItems: 'center' }}><span className="stepno">2</span>{t.clip}</h2><span className={`chip s-${shot.clipStatus}`}>{shot.stillStatus === 'frei' ? dict.clip[shot.clipStatus] : t.locked}</span></div>
-              {shot.stillStatus === 'frei'
-                ? (
-                  <>
-                    <div className="row"><Link className="btn primary" href={`/${lang}/video`}>{dict.nav.video}</Link></div>
-                    <UploadDrop kind="clip" target={{ shotId: shot.id }} labels={{ title: t.clipDrop, sub: t.clipSub, choose: t.clipChoose, uploading: t.uploading, error: t.uploadError, tooBig: t.clipTooBig }} />
-                    {clips.map((x, i) => (
-                      <div className="att" key={x.id}>
-                        {x.signedUrl ? <video src={x.signedUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 10 }}></video> : <div className="ph"></div>}
-                        <div><h3>{fill(t.clipTry, { n: clips.length - i })}</h3><p className="note">{df.format(new Date(x.created_at))}</p></div>
-                      </div>
-                    ))}
-                  </>
-                )
-                : <div className="lock"><span>{t.lockNote}</span></div>}
-              <details className="pickbox">
-                <summary><span className="lab">{t.videoModel}</span><b>{modelLabel(vm.name)}</b><span className="chg">{t.changeModel}</span></summary>
-                <h3>{t.videoModelsTitle}</h3>
-                <p className="hint">{t.videoModelsHint}</p>
-                <div className="picklist">
-                  {videoModels.map((m) => (
-                    <Link key={m.id} className={m.id === vm.id ? 'on' : undefined} href={href(im.id, m.id, 'shot-clip')} scroll={false}>
-                      <b>{modelLabel(m.name)}</b><span>{m.range}, {m.maxRes}</span><span className="pick">{m.id === vm.id ? t.chosen : t.choose1}</span>
-                    </Link>
-                  ))}
-                </div>
-              </details>
+      <div className="vr-console">
+        <div className="vr-glass">
+          {job ? (
+            <div><h2>{t.runCalm}</h2><p>{t.runWhere}</p></div>
+          ) : !sel ? (
+            <>
+              <div><h2>{noGen ? t.noGenTitle : t.makeTitle}</h2><p>{noGen ? t.nextNoGen : t.makeText}</p></div>
+              <div className="vr-acts">
+                {noGen ? (() => { const r = refRows.find((x) => x.asset_views?.image); return r?.asset_views ? <form action={useReferenceAsStill.bind(null, shot.id, r.asset_views.id)}><button className="btn primary" type="submit">{fill(t.noGenUse, { x: r.original_label })}</button></form> : <p className="note">{t.refMissing}</p> })() : gen(t.makeBtn, false)}
+              </div>
+            </>
+          ) : (
+            <>
               <div>
-                <div className="note" style={{ marginBottom: 8 }}>{fill(short ? t.tooShort : t.fits, { dur, model: modelLabel(vm.name), min })}</div>
-                {short && (
-                  <>
-                    <div className="trim" role="img" aria-label={`${min}: ${dur}`}>
-                      <div className="keep" style={{ flex: shot.dur }}>{fill(t.keep, { x: dur })}</div>
-                      <div className="cut" style={{ flex: vm.min - shot.dur }}>{fill(t.cut, { x: formatSeconds(vm.min - shot.dur, lang) })}</div>
-                    </div>
-                    <p className="note" style={{ marginTop: 8 }}>{fill(t.twoWays, { min })}</p>
-                  </>
-                )}
-                <p className="note" style={{ marginTop: 8 }}>{t.clipCost}</p>
+                <h2>{approved ? t.approvedTitle : t.question}</h2>
+                <p>
+                  {checking && sel.id === tries[0]?.id ? t.checkRunning
+                    : !verdict ? t.checkNone
+                    : <><span className="ok">{fill(t.sumPass, { n: vPass.length })}</span>{vFail.length > 0 && <> · <span className="bad">{fill(t.sumFail, { n: vFail.length })}</span> {ruleName(vFail[0].ruleId)}: {vFail[0].note}</>}{vUnclear.length > 0 && <> · {fill(t.sumUnclear, { n: vUnclear.length })}</>}</>}
+                </p>
               </div>
-            </article>
-          </div>
-          <aside className="sidepanel">
-            <div className="panel sp">
-              <h3>{fill(t.sideTitle, { n: shot.no })}</h3>
-              <ol className="steps">
-                <li className="done"><a href="#shot-bild"><span className="d2">✓</span><span className="sl">{t.sDesc}</span><span className="sr">{t.sDone}</span></a></li>
-                <li className="done"><a href="#shot-prompt"><span className="d2">✓</span><span className="sl">{t.imagePrompt}</span><span className="sr">{t.sDone}</span></a></li>
-                <li className="done"><a href="#shot-bilder"><span className="d2">✓</span><span className="sl">{t.attached}</span><span className="sr">{fill(t.sCount, { n: refs.length })}</span></a></li>
-                <li className={tries.length > 0 ? 'done' : undefined}><a href="#shot-versuche"><span className="d2">{tries.length > 0 ? '✓' : 4}</span><span className="sl">{t.sStill}</span><span className="sr">{fill(t.tryCount, { n: tries.length })}</span></a></li>
-                <li className={shot.stillStatus === 'frei' ? 'done' : shot.stillStatus === 'korrigieren' ? 'bad' : undefined}><a href="#shot-versuche"><span className="d2">{shot.stillStatus === 'frei' ? '✓' : 5}</span><span className="sl">{t.sApproval}</span><span className="sr">{dict.still[shot.stillStatus]}</span></a></li>
-                <li><a href="#shot-clip"><span className="d2">6</span><span className="sl">{t.clip}</span><span className="sr">{shot.stillStatus === 'frei' ? dict.clip[shot.clipStatus] : t.sLocked}</span></a></li>
-              </ol>
-            </div>
-            <div className="panel sp"><h3>{t.nextTitle}</h3><p className="note">{job ? t.nextRunning : shot.stillStatus === 'frei' ? t.nextClip : tries.length > 0 ? t.nextDecide : noGen ? t.nextNoGen : t.nextUpload}</p></div>
-            <div className="panel sp">
-              <h3>{t.notes}</h3>
-              <form action={saveNotes.bind(null, shot.id)} style={{ display: 'grid', gap: 10 }}>
-                <textarea className="notes" name="notes" aria-label={t.notes} defaultValue={shot.notes} maxLength={20000}></textarea>
-                <button className="btn ghost" type="submit">{t.saveNotes}</button>
-              </form>
-            </div>
-          </aside>
+              <div className="vr-acts">
+                {approved
+                  ? <><Link className="btn primary" href={`/${lang}/video`}>{t.toClip}</Link><form action={setStillStatus.bind(null, shot.id, sel.id, 'pruefung')}><button className="btn ghost" type="submit">{t.reopen}</button></form></>
+                  : <><form action={setStillStatus.bind(null, shot.id, sel.id, 'frei')}><button className="btn primary" type="submit">{t.approveBtn}</button></form>{!noGen && gen(t.regenBtn, true)}</>}
+              </div>
+            </>
+          )}
         </div>
+      </div>
+
+      {tries.length > 0 && !job && (
+        <div className="vr-tries">
+          <span>{t.triesLabel}</span>
+          {tries.map((x, i) => (
+            <Link key={x.id} className={x.id === sel?.id ? 'on' : undefined} href={`${base}?try=${x.id}`} scroll={false} aria-label={fill(t.try, { n: tries.length - i })}>
+              {x.signedUrl && <img src={x.signedUrl} alt="" />}<em>{tries.length - i}{x.decision === 'approved' ? ' ✓' : i === 0 ? ` ${t.newShort}` : ''}</em>
+            </Link>
+          ))}
+          {sel && <form action={removeTry.bind(null, shot.id, sel.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{fill(t.deleteSel, { n: tries.length - tries.findIndex((x) => x.id === sel.id) })}</button></form>}
+        </div>
+      )}
+
+      <div className="vr-more">
+        <p>{t.moreTitle}</p>
+        <details>
+          <summary>{t.whatHappens}<span>{shot.size} · {dur} · {shot.angle}</span></summary>
+          <div>
+            <p className="note" style={{ margin: 0 }}>{shot.action}</p>
+            <dl className="facts">
+              <div><dt>{t.purpose}</dt><dd>{shot.purpose}</dd></div>
+              <div><dt>{t.camera}</dt><dd>{shot.move}</dd></div>
+              <div><dt>{t.angle}</dt><dd>{shot.angle}</dd></div>
+              <div><dt>{t.length}</dt><dd>{dur}</dd></div>
+            </dl>
+            {shot.vo && <div><div className="note">{t.voiceover}</div><p>{shot.vo}</p></div>}
+          </div>
+        </details>
+        <details id="shot-prompt" open={Boolean(sp.im)}>
+          <summary>{t.promptModel}<span>{modelLabel(im.name)} · {fill(t.charsShort, { n: nf.format(n) })}</span></summary>
+          <div>
+            <div className="top2"><span className="note">{t.imagePrompt}</span><div className="actions"><CopyButton text={shot.prompt} label={t.copy} done={t.copied} /></div></div>
+            <div className="promptbox">{shot.prompt}</div>
+            <div className="countrow"><span>{fill(t.chars, { n: nf.format(n), max: nf.format(im.maxPrompt), model: modelLabel(im.name) })}</span><div className="meter" role="img" aria-label={`${pct} %`}><i style={{ width: `${pct}%` }}></i></div></div>
+            <div className="pickbox" style={{ display: 'block' }}>
+              <h3>{t.imageModelsTitle}</h3>
+              <p className="hint">{t.imageModelsHint}</p>
+              <div className="picklist">
+                {imageModels.map((m) => (
+                  <Link key={m.id} className={m.id === im.id ? 'on' : undefined} href={href(m.id, vm.id, 'shot-prompt')} scroll={false}>
+                    <b>{modelLabel(m.name)}</b><span>{fill(t.imgModelDesc, { refs: m.maxRefs, res: m.maxRes, max: nf.format(m.maxPrompt) })}</span><span className="pick">{m.id === im.id ? t.chosen : t.choose1}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </details>
+        <details>
+          <summary>{t.attached}<span>{refs.length > im.maxRefs ? t.tooMany : fill(t.refsShort, { n: refs.length })}</span></summary>
+          <div>
+            {refs.length === 0 ? <p className="note">{t.noRefs}</p> : (
+              <div className="refs">
+                {refRows.length > 0 ? refRows.map((r, i) => (
+                  <div className="ref" key={r.id} style={r.signedUrl ? undefined : { gridTemplateColumns: '34px minmax(0,1fr)' }}>
+                    <span className="no">{i + 1}</span>
+                    {r.signedUrl && <img src={r.signedUrl} alt="" />}
+                    <div><h3>{r.asset_views?.assets ? loc(r.asset_views.assets.name_i18n, lang, r.asset_views.assets.name) : r.original_label}</h3><p>{r.original_label}{!r.signedUrl && ` · ${t.refMissing}`}</p></div>
+                  </div>
+                )) : refs.map((r, i) => (
+                  <div className="ref" key={r} style={{ gridTemplateColumns: '34px minmax(0,1fr)' }}><span className="no">{i + 1}</span><div><h3>{r}</h3></div></div>
+                ))}
+              </div>
+            )}
+          </div>
+        </details>
+        <details>
+          <summary>{t.ownImage}<span>{t.ownShort}</span></summary>
+          <div><UploadDrop target={{ shotId: shot.id }} labels={{ title: t.dropTitle, sub: t.dropSub, choose: t.choose, uploading: t.uploading, error: t.uploadError, tooBig: t.tooBig }} /></div>
+        </details>
+        {sel && (
+          <details>
+            <summary>{t.checkDetail}<span>{verdict ? fill(t.checkSum, { p: vPass.length, f: vFail.length, u: vUnclear.length }) : t.checkNone}</span></summary>
+            <div>
+              {shot.needs_recheck && <div className="lock"><span>{t.recheck}</span></div>}
+              {checkRun?.status === 'failed' && sel.id === tries[0]?.id && <p className="note" style={{ color: 'var(--coral)' }}>{fill(t.checkFailed, { x: checkRun.error ?? '' })}</p>}
+              {vChecks.length > 0 && <div className="attlist">{[...vFail, ...vUnclear, ...vPass].map(checkRow)}</div>}
+              {verdict?.promptFix && <div><div className="note">{t.promptFix}</div><div className="promptbox" style={{ marginTop: 6 }}>{verdict.promptFix}</div></div>}
+              <p className="note" style={{ margin: 0 }}>{df.format(new Date(sel.created_at))} · {sel.source === 'manual' ? t.srcManual : sel.source}</p>
+              <div className="row">
+                {!checking && <form action={recheck.bind(null, sel.id)}><button className="btn ghost" type="submit">{t.rerun}</button></form>}
+                {!approved && shot.stillStatus !== 'korrigieren' && <form action={setStillStatus.bind(null, shot.id, sel.id, 'korrigieren')}><button className="btn ghost" type="submit">{t.needsFix}</button></form>}
+              </div>
+            </div>
+          </details>
+        )}
+        <details id="shot-clip" open={Boolean(sp.vm)}>
+          <summary>{t.clip}<span>{shot.stillStatus === 'frei' ? dict.clip[shot.clipStatus] : t.locked}</span></summary>
+          <div>
+            {shot.stillStatus === 'frei' ? (
+              <>
+                <div className="row"><Link className="btn primary" href={`/${lang}/video`}>{dict.nav.video}</Link></div>
+                <UploadDrop kind="clip" target={{ shotId: shot.id }} labels={{ title: t.clipDrop, sub: t.clipSub, choose: t.clipChoose, uploading: t.uploading, error: t.uploadError, tooBig: t.clipTooBig }} />
+                {clips.map((x, i) => (
+                  <div className="att" key={x.id}>
+                    {x.signedUrl ? <video src={x.signedUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 10 }}></video> : <div className="ph"></div>}
+                    <div><h3>{fill(t.clipTry, { n: clips.length - i })}</h3><p className="note">{df.format(new Date(x.created_at))}</p></div>
+                  </div>
+                ))}
+              </>
+            ) : <div className="lock"><span>{t.lockNote}</span></div>}
+            <div className="pickbox" style={{ display: 'block' }}>
+              <h3>{t.videoModelsTitle}</h3>
+              <p className="hint">{t.videoModelsHint}</p>
+              <div className="picklist">
+                {videoModels.map((m) => (
+                  <Link key={m.id} className={m.id === vm.id ? 'on' : undefined} href={href(im.id, m.id, 'shot-clip')} scroll={false}>
+                    <b>{modelLabel(m.name)}</b><span>{m.range}, {m.maxRes}</span><span className="pick">{m.id === vm.id ? t.chosen : t.choose1}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <p className="note" style={{ margin: 0 }}>{fill(short ? t.tooShort : t.fits, { dur, model: modelLabel(vm.name), min })}{short && ` ${fill(t.twoWays, { min })}`}</p>
+            <p className="note" style={{ margin: 0 }}>{t.clipCost}</p>
+          </div>
+        </details>
+        <details>
+          <summary>{t.notes}<span>{shot.notes ? t.notesHas : t.notesNone}</span></summary>
+          <div>
+            <form action={saveNotes.bind(null, shot.id)} style={{ display: 'grid', gap: 10 }}>
+              <textarea className="notes" name="notes" aria-label={t.notes} defaultValue={shot.notes} maxLength={20000}></textarea>
+              <button className="btn ghost" type="submit" style={{ justifySelf: 'start' }}>{t.saveNotes}</button>
+            </form>
+          </div>
+        </details>
       </div>
     </section>
   )

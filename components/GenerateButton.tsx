@@ -7,7 +7,7 @@ import { Progress } from './Progress'
 type Labels = { quote: string; quoting: string; max: string; confirm: string; cancel: string; started: string; error: string; unknown: string; runTitle?: string; runText?: string }
 
 // Two steps on purpose: first the cost, then the explicit start (spec: nothing paid starts without a click).
-export function GenerateButton({ input, attempts, labels, locale }: { input: Record<string, unknown>; attempts: number; labels: Labels; locale: string }) {
+export function GenerateButton({ input, attempts, labels, locale, quiet = false }: { input: Record<string, unknown>; attempts: number; labels: Labels; locale: string; quiet?: boolean }) {
   const router = useRouter()
   const [state, setState] = useState<'idle' | 'busy' | 'quoted' | 'started' | 'error'>('idle')
   const [quote, setQuote] = useState<{ id: string; maximumCredits: number; priceKnown: boolean } | null>(null)
@@ -40,7 +40,7 @@ export function GenerateButton({ input, attempts, labels, locale }: { input: Rec
 
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      {(state === 'idle' || state === 'error') && <button type="button" className="btn primary" style={{ justifySelf: 'start' }} onClick={getQuote}>{labels.quote}</button>}
+      {(state === 'idle' || state === 'error') && <button type="button" className={quiet ? 'btn ghost' : 'btn primary'} style={{ justifySelf: 'start' }} onClick={getQuote}>{labels.quote}</button>}
       {state === 'busy' && <p className="note">{labels.quoting}</p>}
       {state === 'quoted' && quote && (
         <div className="lock" style={{ display: 'grid', gap: 10 }}>
