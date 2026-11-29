@@ -40,7 +40,7 @@ export default async function WorldPage() {
       <div className="wrap">
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.libraryLead}</p></div></div>
         {orphans.length > 0 && (
-          <div className="pickbox" style={{ borderColor: 'var(--coral)', marginBottom: '1.5rem' }}>
+          <div className="pickbox" style={{ borderColor: 'var(--coral)', marginBottom: '1.5rem', padding: '1.25rem 1.5rem' }}>
             <h2 style={{ marginTop: 0 }}>{t.orphTitle}</h2>
             <p className="note">{t.orphLead}</p>
             {orphans.map((o) => {

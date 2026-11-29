@@ -266,7 +266,8 @@
     "checkDetail": "Prüfung im Detail",
     "notesHas": "vorhanden",
     "notesNone": "leer",
-    "ruleFigures": "Figuren"
+    "ruleFigures": "Figuren",
+    "ruleHeadcount": "Anzahl Personen"
   },
   "world": {
     "lead": "Orte, Figuren und Gegenstände des Films. Jedes Element ist einmal festgelegt und wird in jedem Shot wiederverwendet.",
@@ -695,7 +696,8 @@
     "ruleComposition": "Bildaufbau",
     "ruleArtifacts": "Bildfehler",
     "ruleCuts": "Schnitte",
-    "ruleFigures": "Figuren"
+    "ruleFigures": "Figuren",
+    "ruleHeadcount": "Anzahl Personen"
   },
   "prompts": {
     "title": "Prompt-Bibliothek",

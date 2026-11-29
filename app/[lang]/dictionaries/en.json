@@ -266,7 +266,8 @@
     "checkDetail": "Check in detail",
     "notesHas": "present",
     "notesNone": "empty",
-    "ruleFigures": "Figures"
+    "ruleFigures": "Figures",
+    "ruleHeadcount": "People count"
   },
   "world": {
     "lead": "Locations, characters and props of the film. Every element is defined once and reused in every shot.",
@@ -695,7 +696,8 @@
     "ruleComposition": "Composition",
     "ruleArtifacts": "Image flaws",
     "ruleCuts": "Cuts",
-    "ruleFigures": "Figures"
+    "ruleFigures": "Figures",
+    "ruleHeadcount": "People count"
   },
   "prompts": {
     "title": "Prompt library",

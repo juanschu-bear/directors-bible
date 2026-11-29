@@ -266,7 +266,8 @@
     "checkDetail": "Revisión en detalle",
     "notesHas": "hay notas",
     "notesNone": "vacío",
-    "ruleFigures": "Personajes"
+    "ruleFigures": "Personajes",
+    "ruleHeadcount": "Número de personas"
   },
   "world": {
     "lead": "Localizaciones, personajes y objetos de la película. Cada elemento se define una vez y se reutiliza en cada shot.",
@@ -695,7 +696,8 @@
     "ruleComposition": "Composición",
     "ruleArtifacts": "Fallos de imagen",
     "ruleCuts": "Cortes",
-    "ruleFigures": "Personajes"
+    "ruleFigures": "Personajes",
+    "ruleHeadcount": "Número de personas"
   },
   "prompts": {
     "title": "Biblioteca de prompts",

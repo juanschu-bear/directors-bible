@@ -46,7 +46,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const checking = checkRun?.status === 'pending' || checkRun?.status === 'running'
   type Verdict = { verdict?: string; checks?: { ruleId: string; result: string; note: string }[]; promptFix?: string }
   const resLabel: Record<string, [string, string, string]> = { pass: ['pass', '✓', t.rPass], fail: ['fail', '✕', t.rFail], unclear: ['unclear', '?', t.rUnclear] }
-  const ruleName = (id: string) => id === 'composition' ? t.ruleComposition : id === 'artifacts' ? t.ruleArtifacts : id === 'cuts' ? t.ruleCuts : id === 'figures' ? t.ruleFigures : bibleRules.find((r) => r.id === id)?.name ?? id
+  const ruleName = (id: string) => id === 'composition' ? t.ruleComposition : id === 'artifacts' ? t.ruleArtifacts : id === 'cuts' ? t.ruleCuts : id === 'figures' ? t.ruleFigures : id === 'headcount' ? t.ruleHeadcount : bibleRules.find((r) => r.id === id)?.name ?? id
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const sp = await searchParams
   const im = imageModels.find((m) => m.id === sp.im) ?? imageModels[0]
