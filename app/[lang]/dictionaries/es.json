@@ -313,7 +313,14 @@
     "regen": "Generar de nuevo",
     "regenMax": "Como máximo {c} créditos, 1 intento.",
     "clearView": "Borrar imagen",
-    "sheet3": "Hoja con 3 vistas"
+    "sheet3": "Hoja con 3 vistas",
+    "orphTitle": "Estas entradas faltan en tomas",
+    "orphLead": "Se quitaron del Mundo, pero siguen unidas a tomas. Mientras siga así, esas tomas no se generan. Elige qué entrada las reemplaza.",
+    "orphUsed": "Quitada, se necesita en la toma {x}",
+    "orphPick": "Reemplazar por",
+    "orphChoose": "Elige una",
+    "orphDo": "Reemplazar en todas las tomas",
+    "orphNone": "Crea la entrada de nuevo abajo y luego podrás elegirla aquí."
   },
   "video": {
     "title": "Vídeo",

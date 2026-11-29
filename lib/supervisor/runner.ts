@@ -21,7 +21,7 @@ export async function runSupervisor(runId:string,provider:AIProvider=new Anthrop
  if(t.block_id){const {data:b,error}=await db.from('video_blocks').select('*').eq('id',t.block_id).eq('user_id',run.user_id).single();if(error)throw error;projects.push(b.project_id);const {data,error:se}=await db.from('shots').select('*').eq('project_id',b.project_id).gte('no',b.shot_from).lte('no',b.shot_to).is('archived_at',null).order('no');if(se)throw se;shots.push(...data)}
  for(const s of shots){
   const {data,error}=await db.from('shot_references').select('*,asset_views(*,assets(*))').eq('shot_id',String(s.id)).eq('user_id',run.user_id).order('position');if(error)throw error
-  for(const r of data){const v=r.asset_views;if(v){references.push({assetId:v.asset_id,kind:v.assets.kind,image:v.image,label:r.original_label});if(v.assets.kind==='character'&&v.image&&!figures.some(f=>f.name===v.assets.name))figures.push({name:v.assets.name,description:v.assets.description})}}
+  for(const r of data){const v=r.asset_views;if(v&&!v.deleted_at&&!v.assets.deleted_at){references.push({assetId:v.asset_id,kind:v.assets.kind,image:v.image,label:r.original_label});if(v.assets.kind==='character'&&v.image&&!figures.some(f=>f.name===v.assets.name))figures.push({name:v.assets.name,description:v.assets.description})}}
  }
  let asset:unknown=null
  if(t.asset_id){

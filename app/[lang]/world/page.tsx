@@ -1,9 +1,9 @@
 import Link from 'next/link'
 import { getDictionary, getLocale } from '../dictionaries'
-import { listAssets } from '@/lib/assets'
+import { listAssets, listOrphanReferences } from '@/lib/assets'
 import { loc } from '@/lib/loc'
 import { UploadDrop } from '@/components/UploadDrop'
-import { addAsset, removeAsset, clearView } from './actions'
+import { addAsset, removeAsset, clearView, reconnect } from './actions'
 import { catalog, pick } from '@/lib/catalog'
 import { getProjectId } from '@/lib/projects'
 import { CharacterViewsButton } from '@/components/CharacterViewsButton'
@@ -16,7 +16,7 @@ export default async function WorldPage() {
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.world
-  const [assets, imageModels, projectId, jobs] = await Promise.all([listAssets(), catalog('image'), getProjectId(), listJobs()])
+  const [assets, imageModels, projectId, jobs, orphans] = await Promise.all([listAssets(), catalog('image'), getProjectId(), listJobs(), listOrphanReferences()])
   // Views with a job that is still running: the slot says so and the button stays away, so nobody starts it twice.
   const running = new Set(jobs.filter((j) => j.asset_view_id && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status)).map((j) => j.asset_view_id as string))
   const g = dict.gen
@@ -39,6 +39,34 @@ export default async function WorldPage() {
       </div>
       <div className="wrap">
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.libraryLead}</p></div></div>
+        {orphans.length > 0 && (
+          <div className="pickbox" style={{ borderColor: 'var(--coral)', marginBottom: '1.5rem' }}>
+            <h2 style={{ marginTop: 0 }}>{t.orphTitle}</h2>
+            <p className="note">{t.orphLead}</p>
+            {orphans.map((o) => {
+              const options = assets.filter((a) => a.kind === o.kind)
+              return (
+                <form key={o.assetId} action={reconnect.bind(null, o.assetId)} style={{ display: 'flex', flexWrap: 'wrap', gap: '.75rem', alignItems: 'center', padding: '.75rem 0', borderTop: '1px solid var(--line)' }}>
+                  <div style={{ flex: '1 1 16rem', minWidth: 0 }}>
+                    <strong>{loc(o.name_i18n as Parameters<typeof loc>[0], lang, o.name)}</strong>
+                    <p className="note" style={{ margin: 0 }}>{t.orphUsed.replace('{x}', o.shots.join(', '))}</p>
+                  </div>
+                  {options.length > 0 ? (
+                    <>
+                      <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>{t.orphPick}
+                        <select className="input" name="to" required defaultValue="" style={{ minWidth: '14rem' }}>
+                          <option value="" disabled>{t.orphChoose}</option>
+                          {options.map((a) => <option key={a.id} value={a.id}>{loc(a.name_i18n, lang, a.name)}</option>)}
+                        </select>
+                      </label>
+                      <button className="btn primary" type="submit">{t.orphDo}</button>
+                    </>
+                  ) : <p className="note">{t.orphNone}</p>}
+                </form>
+              )
+            })}
+          </div>
+        )}
         <div className="shotgrid">
           <div className="stack">
             {assets.length === 0 && <p className="note">{t.empty}</p>}

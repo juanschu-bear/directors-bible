@@ -40,3 +40,19 @@ export async function setShotReference(input:{shotId:string;viewId:string;positi
  const p=z.object({shotId:id,viewId:id,position:z.number().int().nonnegative(),originalLabel:z.string().min(1).max(500)}).strict().parse(input)
  const {supabase,userId}=await requireUser();const {data,error}=await supabase.from('shot_references').upsert({user_id:userId,shot_id:p.shotId,asset_view_id:p.viewId,position:p.position,original_label:p.originalLabel},{onConflict:'shot_id,position'}).select().single();if(error)throw error;refresh();return data
 }
+
+/** Point every shot that still uses a removed World entry at a live one. Views are matched by name, the front view is the fallback. */
+export async function replaceInShots(fromAssetId:string,toAssetId:string){
+ const {supabase}=await requireUser()
+ const {data:from,error:fe}=await supabase.from('asset_views').select('id,view').eq('asset_id',id.parse(fromAssetId));if(fe)throw fe
+ const {data:to,error:te}=await supabase.from('asset_views').select('id,view,image,assets!inner(deleted_at)').eq('asset_id',id.parse(toAssetId)).is('deleted_at',null);if(te)throw te
+ const live=to.filter(v=>!v.assets.deleted_at);if(!live.length)throw new Error('target_has_no_views')
+ const fallback=live.find(v=>v.view==='front'&&v.image)??live.find(v=>v.image)??live[0]
+ let moved=0
+ for(const f of from){
+  const same=live.find(v=>v.view===f.view),target=same?.image?same:fallback
+  const {data,error}=await supabase.from('shot_references').update({asset_view_id:target.id}).eq('asset_view_id',f.id).select('id');if(error)throw error
+  moved+=data.length
+ }
+ refresh();return {moved}
+}

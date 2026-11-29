@@ -313,7 +313,14 @@
     "regen": "Generate again",
     "regenMax": "At most {c} credits, 1 attempt.",
     "clearView": "Delete image",
-    "sheet3": "Sheet with 3 views"
+    "sheet3": "Sheet with 3 views",
+    "orphTitle": "These entries are missing in shots",
+    "orphLead": "They were removed from the World but are still attached to shots. Until this is fixed, those shots are not generated. Choose which entry replaces them.",
+    "orphUsed": "Removed, needed in shot {x}",
+    "orphPick": "Replace with",
+    "orphChoose": "Please choose",
+    "orphDo": "Replace in all shots",
+    "orphNone": "Create the entry again below, then you can choose it here."
   },
   "video": {
     "title": "Video",

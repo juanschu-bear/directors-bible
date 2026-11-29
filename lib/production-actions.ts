@@ -72,7 +72,9 @@ export async function quoteAllShots(input:{projectId:string;model:string;resolut
  const {data:shots,error}=await supabase.from('shots').select('id,no,prompt,stillStatus').eq('project_id',projectId).is('archived_at',null).order('no');if(error)throw error
  const ids=shots.map(s=>s.id)
  const {data:busy,error:be}=await supabase.from('production_jobs').select('shot_id').in('shot_id',ids).in('status',['queued','running','submitting','executing','polling','checking','retry_ready','uncertain']);if(be)throw be
- const {data:refs,error:re}=await supabase.from('shot_references').select('shot_id,position,asset_views(id,image,assets(kind))').in('shot_id',ids).order('position');if(re)throw re
+ const {data:refs,error:re}=await supabase.from('shot_references').select('shot_id,position,asset_views(id,image,deleted_at,assets(kind,deleted_at))').in('shot_id',ids).order('position');if(re)throw re
+ // A removed figure counts as having no image: its old picture must not be sent again.
+ for(const r of refs)if(r.asset_views&&(r.asset_views.deleted_at||r.asset_views.assets?.deleted_at))r.asset_views.image=null
  const quotes=[],skipped:{no:number;reason:string}[]=[];let bound=0
  for(const s of shots){
   if(s.stillStatus==='frei'||busy.some(b=>b.shot_id===s.id))continue

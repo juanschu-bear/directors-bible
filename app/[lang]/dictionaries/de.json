@@ -313,7 +313,14 @@
     "regen": "Neu erzeugen",
     "regenMax": "Höchstens {c} Credits, 1 Versuch.",
     "clearView": "Bild löschen",
-    "sheet3": "Blatt mit 3 Ansichten"
+    "sheet3": "Blatt mit 3 Ansichten",
+    "orphTitle": "Diese Einträge fehlen in Shots",
+    "orphLead": "Sie wurden aus der Welt entfernt, hängen aber noch an Shots. Solange das so ist, werden diese Shots nicht erzeugt. Wähle, welcher Eintrag sie ersetzt.",
+    "orphUsed": "Entfernt, gebraucht in Shot {x}",
+    "orphPick": "Ersetzen durch",
+    "orphChoose": "Bitte wählen",
+    "orphDo": "In allen Shots ersetzen",
+    "orphNone": "Lege den Eintrag unten neu an, dann kannst du ihn hier auswählen."
   },
   "video": {
     "title": "Video",
