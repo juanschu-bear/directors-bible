@@ -15,6 +15,8 @@ import { AutoRefresh } from '@/components/AutoRefresh'
 import { VoiceScript } from '@/components/VoiceScript'
 import { setupBlock, split, merge, decide, finalCut, setNarrator } from './actions'
 import { VoiceCast } from '@/components/VoiceCast'
+import { NarrationPanel } from '@/components/NarrationPanel'
+import { listNarration } from '@/lib/narration'
 import { RecordLineButton } from '@/components/RecordLineButton'
 import { ModelResolution } from '@/components/ModelResolution'
 import { buzzyAudioLinks, listVoiceLines } from '@/lib/voices'
@@ -32,7 +34,7 @@ export default async function VideoPage() {
   const t = dict.video
   const g = dict.gen
   const [shots, blocks, exportsList, models, projectId, jobs, voiceLines, assets] = await Promise.all([listShots(), listBlocks(), listMediaExports(), catalog('clip'), getProjectId(), listJobs(), listVoiceLines(), listAssets()])
-  const audioLinks = await buzzyAudioLinks()
+  const [audioLinks, narration] = await Promise.all([buzzyAudioLinks(), listNarration()])
   const figures = assets.filter((a) => a.kind === 'character')
   const speakers = [...figures].sort((a, b) => Number(voiceLines.some((l) => l.speakerId === b.id)) - Number(voiceLines.some((l) => l.speakerId === a.id))).map((a) => ({ assetId: a.id, name: loc(a.name_i18n, lang, a.name), voiceId: a.voice_id, voiceName: a.voice_name, previewUrl: a.voice_preview_url, voiceSource: (a.voice_source === 'account' ? 'account' : 'buzzy') as 'account' | 'buzzy', shots: voiceLines.filter((l) => l.speakerId === a.id).map((l) => l.no), lines: voiceLines.filter((l) => l.speakerId === a.id).map((l) => l.line) }))
   const voiceBusy = voiceLines.some((l) => l.running)
@@ -53,7 +55,7 @@ export default async function VideoPage() {
         <img className="only-dark" src="/banners/b_dark_video.jpg" alt="" />
       </div>
       <div className="wrap">
-        {(running || live.size > 0 || voiceBusy) && <AutoRefresh seconds={8} />}
+        {(running || live.size > 0 || voiceBusy || narration.some((l) => l.running)) && <AutoRefresh seconds={8} />}
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
         <div className="shotgrid">
           <div className="stack">
@@ -151,6 +153,14 @@ export default async function VideoPage() {
                 </div>
               </article>
             )}
+            <article className="panel block" id="erzaehlung">
+              <div className="top2"><h2>{t.nTitle}</h2></div>
+              <p className="note">{t.nLead}</p>
+              <NarrationPanel projectId={projectId} lines={narration} shotCount={shots.length} decide={decide} locale={lang}
+                speakers={figures.map((a) => ({ id: a.id, name: loc(a.name_i18n, lang, a.name), voiceName: a.voice_name }))}
+                labels={{ line: t.nLine, text: t.nText, from: t.nFrom, to: t.nTo, speaker: t.nSpeaker, noSpeaker: t.nNoSpeaker, noVoice: t.nNoVoice, add: t.nAdd, remove: t.nRemove, save: t.nSave, saving: t.nSaving, saved: t.nSaved, unsaved: t.nUnsaved, saveFirst: t.nSaveFirst, recordAll: t.nRecordAll, record: t.vOne, again: t.vOneAgain, quoting: g.quoting, cost: t.vOneCost, costBuzzy: t.vOneCostBuzzy, confirm: g.confirm, cancel: g.cancel, started: t.vStarted, nothing: t.nNothing, running: t.vRunning, failed: t.runFailed, noTake: t.vNoTake, take: t.vTake, approve: t.vApprove, approved: t.approved, reject: t.rejectClip, empty: t.nEmpty, errVoice: t.nErrVoice, errSpeaker: t.nErrSpeaker, errAccount: t.nErrAccount, errRunning: t.nErrRunning, errRange: t.nErrRange, errOther: t.nErrOther }} />
+              {audioLinks.count > 0 && <p className="note" style={{ marginBottom: 0 }}>{t.nLinks}</p>}
+            </article>
             {blocks.map((b, bi) => {
               const list = shots.filter((s) => s.no >= b.shot_from && s.no <= b.shot_to)
               const agent = planBlocks(shots, [[b.shot_from, b.shot_to]])[0]
