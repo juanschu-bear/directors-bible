@@ -23,7 +23,7 @@ export default async function ProductionPage() {
   const nf = new Intl.NumberFormat(lang)
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const synced = models.map((m) => m.synced_at).sort().at(-1)
-  const active = jobs.some((j) => ['queued', 'running', 'submitted', 'polling'].includes(j.status))
+  const active = jobs.some((j) => ['queued', 'running', 'submitting', 'executing', 'polling', 'checking', 'retry_ready'].includes(j.status))
   const jobChip = (s: string): [string, string] => s === 'complete' ? ['frei', dict.still.frei] : s === 'needs_juan' ? ['korrigieren', t.needsJuan] : s === 'failed' ? ['korrigieren', t.failed] : s === 'quoted' ? ['offen', s] : ['prompt', t.working]
   const priced = models.filter((m) => m.spec.prices.length > 0).length
   const shotNo = (id: string | null) => shots.find((s) => s.id === id)?.no
