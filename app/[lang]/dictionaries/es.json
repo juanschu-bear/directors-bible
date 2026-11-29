@@ -53,7 +53,7 @@
     "autoRunText": "Las imágenes aparecen una tras otra en sus tarjetas. La página se actualiza sola.",
     "autoNeed": "Te necesita: mirar, aprobar o generar de nuevo.",
     "autoToVideo": "Todas las imágenes están listas. Seguir con los clips",
-    "autoSkipped": "Omitidas porque falta una imagen de referencia en el Mundo: toma {x}. Sube las imágenes en el Mundo y esas tomas entran en el siguiente clic.",
+    "autoSkipped": "Omitidas porque falta la imagen de un personaje en el Mundo: toma {x}. Súbela en el Mundo y esas tomas entran en el siguiente clic.",
     "autoNone": "Ahora mismo no puede empezar ninguna toma.",
     "countImages": "de {n} imágenes listas",
     "countClips": "de {n} clips listos",

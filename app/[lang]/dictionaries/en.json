@@ -53,7 +53,7 @@
     "autoRunText": "The images appear in their tiles one after another. The page updates by itself.",
     "autoNeed": "Needs you: look, approve or generate again.",
     "autoToVideo": "All images are done. On to the clips",
-    "autoSkipped": "Skipped because a reference image is missing in the World: shot {x}. Add the images in the World and these shots join on the next click.",
+    "autoSkipped": "Skipped because the image of a character is missing in the World: shot {x}. Add it in the World and these shots join on the next click.",
     "autoNone": "No shot can start right now.",
     "countImages": "of {n} images done",
     "countClips": "of {n} clips done",

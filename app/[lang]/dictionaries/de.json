@@ -53,7 +53,7 @@
     "autoRunText": "Die Bilder erscheinen nach und nach in ihren Kacheln. Die Seite aktualisiert sich von selbst.",
     "autoNeed": "Braucht dich: ansehen, freigeben oder neu erzeugen.",
     "autoToVideo": "Alle Bilder sind fertig. Weiter zu den Clips",
-    "autoSkipped": "Übersprungen, weil ein Referenzbild in der Welt fehlt: Shot {x}. Leg die Bilder in der Welt ab, dann laufen diese Shots beim nächsten Klick mit.",
+    "autoSkipped": "Übersprungen, weil das Bild einer Figur in der Welt fehlt: Shot {x}. Leg es in der Welt ab, dann laufen diese Shots beim nächsten Klick mit.",
     "autoNone": "Im Moment kann kein Shot starten.",
     "countImages": "von {n} Bildern fertig",
     "countClips": "von {n} Clips fertig",

@@ -71,13 +71,14 @@ export async function quoteAllShots(input:{projectId:string;model:string;resolut
  const {data:shots,error}=await supabase.from('shots').select('id,no,prompt,stillStatus').eq('project_id',projectId).is('archived_at',null).order('no');if(error)throw error
  const ids=shots.map(s=>s.id)
  const {data:busy,error:be}=await supabase.from('production_jobs').select('shot_id').in('shot_id',ids).in('status',['queued','running','submitting','executing','polling','checking','retry_ready','uncertain']);if(be)throw be
- const {data:refs,error:re}=await supabase.from('shot_references').select('shot_id,position,asset_views(id,image)').in('shot_id',ids).order('position');if(re)throw re
+ const {data:refs,error:re}=await supabase.from('shot_references').select('shot_id,position,asset_views(id,image,assets(kind))').in('shot_id',ids).order('position');if(re)throw re
  const quotes=[],skipped:{no:number;reason:string}[]=[];let bound=0
  for(const s of shots){
   if(s.stillStatus==='frei'||busy.some(b=>b.shot_id===s.id))continue
   const all=refs.filter(r=>r.shot_id===s.id),mine=all.filter(r=>r.asset_views?.image)
   // A shot with a reference that has no image yet would be generated blind. It waits until the image is in the World.
-  if(mine.length<all.length){skipped.push({no:s.no,reason:'reference_image_missing'});continue}
+  // A missing figure blocks the shot: without it the person would be invented. A missing place that the plan marks as still to be created does not block, the shot's own prompt describes it.
+  if(all.some(r=>!r.asset_views?.image&&r.asset_views?.assets?.kind==='character')){skipped.push({no:s.no,reason:'reference_image_missing'});continue}
   if(/^no generation needed/i.test(s.prompt.trim())){
    const view=mine[0]?.asset_views;if(!view?.image){skipped.push({no:s.no,reason:'reference_image_missing'});continue}
    const {data:src}=await supabase.from('tries').select('id').eq('asset_view_id',view.id).eq('file_path',view.image).order('created_at',{ascending:false}).limit(1).maybeSingle()
