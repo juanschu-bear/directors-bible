@@ -60,7 +60,9 @@ export default async function VideoPage() {
               <strong style={{ fontSize: '1.15rem' }}>{t.handTitle}</strong>
               <p className="note" style={{ margin: 0 }}>{t.handText}</p>
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-              <a className="btn primary" style={{ justifySelf: 'start' }} href="/api/exports?format=handover&block=all" download>{fill(t.handAll, { n: blocks.length })}</a>
+              <a className="btn primary" style={{ justifySelf: 'start' }} href="/api/exports?format=filmplan" download>{t.handPlan}</a>
+              <p className="note" style={{ margin: 0 }}>{t.handPlanNote}</p>
+              <a className="btn ghost" style={{ justifySelf: 'start' }} href="/api/exports?format=handover&block=all" download>{fill(t.handAll, { n: blocks.length })}</a>
             </div>
             {(() => {
               // The first block that is set up is the template: its model and quality go to every block that has no approved clip yet.

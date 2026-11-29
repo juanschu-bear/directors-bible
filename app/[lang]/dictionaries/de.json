@@ -451,6 +451,8 @@
     "handTitle": "Übergabe an den Buzzy-Agenten",
     "handText": "Die Regie macht Buzzy. Hier bekommst du alles, was der Agent braucht, fertig sortiert: pro Block 1 Ordner mit den freigegebenen Shot-Bildern in Filmreihenfolge, den Bildern der Figuren und dem Prompt als Textdatei.",
     "handAll": "Alle {n} Blöcke als Ordner herunterladen",
+    "handPlan": "Gesamtplan für Buzzy herunterladen",
+    "handPlanNote": "1 Textdatei mit allen Shots und dem Auftrag, den ganzen Film zuerst zu planen. Einmal in Buzzy einfügen, bevor du Blöcke erzeugst.",
     "handBlock": "Ordner für Buzzy herunterladen"
   },
   "login": {
