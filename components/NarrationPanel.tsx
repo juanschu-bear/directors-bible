@@ -28,13 +28,15 @@ const same = (a: Draft[], b: Line[]) => a.length === b.length && a.every((d, i) 
 
 // The narrator's lines for the whole film: edit the text, have it spoken with the figure's voice, listen, approve.
 // Nothing is recorded before the cost was shown and confirmed.
-export function NarrationPanel({ projectId, lines, speakers, shotCount, decide, labels, locale }: {
+export function NarrationPanel({ projectId, lines: fromServer, speakers, shotCount, decide, labels, locale }: {
   projectId: string; lines: Line[]; speakers: Speaker[]; shotCount: number
   decide: (tryId: string, decision: 'approved' | 'rejected') => Promise<void>; labels: NarrationLabels; locale: string
 }) {
   const router = useRouter()
-  const [rows, setRows] = useState<Draft[]>(() => lines.map(draft))
-  const [seen, setSeen] = useState(lines)
+  // `lines` is what is stored: the server's list, or the answer of the last save until the page data follows.
+  const [lines, setLines] = useState(fromServer)
+  const [rows, setRows] = useState<Draft[]>(() => fromServer.map(draft))
+  const [seen, setSeen] = useState(fromServer)
   const [save, setSave] = useState<'idle' | 'busy' | 'done' | 'error'>('idle')
   const [error, setError] = useState('')
   const [quote, setQuote] = useState<{ scope: string; jobs: Quote[] } | null>(null)
@@ -42,7 +44,7 @@ export function NarrationPanel({ projectId, lines, speakers, shotCount, decide, 
   const [started, setStarted] = useState<string[]>([])
   const [deciding, setDeciding] = useState('')
   // Fresh server data replaces the drafts only while nothing is being edited.
-  if (seen !== lines) { if (same(rows, seen)) setRows(lines.map(draft)); setSeen(lines) }
+  if (seen !== fromServer) { if (same(rows, lines)) setRows(fromServer.map(draft)); setLines(fromServer); setSeen(fromServer) }
   const dirty = !same(rows, lines)
   const n = (x: number) => new Intl.NumberFormat(locale).format(x)
   const say = (code: string) => code.includes('voice_missing') ? labels.errVoice : code.includes('speaker_missing') ? labels.errSpeaker : code.includes('narration_account_required') || code.includes('elevenlabs_not_connected') ? labels.errAccount : code.includes('narration_running') ? labels.errRunning : labels.errOther
@@ -56,8 +58,8 @@ export function NarrationPanel({ projectId, lines, speakers, shotCount, decide, 
   async function store() {
     setSave('busy'); setError('')
     try {
-      await post({ action: 'saveNarration', projectId, lines: rows.map((r) => ({ ...(r.id ? { id: r.id } : {}), shotFrom: r.shotFrom, shotTo: r.shotTo, text: r.text.trim(), speakerId: r.speakerId })) })
-      setSave('done'); router.refresh()
+      const stored: Line[] = await post({ action: 'saveNarration', projectId, lines: rows.map((r) => ({ ...(r.id ? { id: r.id } : {}), shotFrom: r.shotFrom, shotTo: r.shotTo, text: r.text.trim(), speakerId: r.speakerId })) })
+      setLines(stored); setRows(stored.map(draft)); setSave('done'); router.refresh()
     } catch (e) { setSave('error'); setError(say(e instanceof Error ? e.message : '')) }
   }
   async function ask(scope: string, lineId?: string) {
