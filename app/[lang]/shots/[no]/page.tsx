@@ -80,7 +80,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
     const paths = refRows.flatMap((r) => (r.asset_views?.image ? [r.asset_views.image] : [])).slice(0, m.maxRefs)
     return <GenerateButton locale={lang} attempts={3} quiet={quiet}
       input={{ projectId, shotId: shot.id, model: m.id, prompt: refRows.some((r) => r.asset_views?.assets?.kind === 'character' && r.asset_views.image) ? `${shot.prompt}\n${FIGURE_LINE}` : shot.prompt, resolution: pick(m.resolutions, ['2k', '1k']), aspectRatio: pick(m.aspectRatios, ['16:9']), references: paths }}
-      labels={{ quote: label, quoting: dict.gen.quoting, max: dict.gen.max, confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error, unknown: dict.production.priceUnknown, runTitle: t.runTitle, runText: fill(t.runText, { a: 1, m: 3 }) }} />
+      labels={{ fix: quiet ? t.fixLabel : undefined, fixHint: t.fixHint, quote: label, quoting: dict.gen.quoting, max: dict.gen.max, confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error, unknown: dict.production.priceUnknown, runTitle: t.runTitle, runText: fill(t.runText, { a: 1, m: 3 }) }} />
   }
   const checkRow = (c: { ruleId: string; result: string; note: string }, k: number) => {
     const [cls, icon, label] = resLabel[c.result] ?? ['na', '–', c.result]
@@ -195,6 +195,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
           <div>
             <div className="top2"><span className="note">{t.imagePrompt}</span><div className="actions"><CopyButton text={shot.prompt} label={t.copy} done={t.copied} /></div></div>
             <div className="promptbox">{shot.prompt}</div>
+            {refRows.some((r) => r.asset_views?.assets?.kind === 'character' && r.asset_views.image) && <><span className="note">{t.alsoSent}</span><div className="promptbox" style={{ opacity: .8 }}>{FIGURE_LINE}</div></>}
             <div className="countrow"><span>{fill(t.chars, { n: nf.format(n), max: nf.format(im.maxPrompt), model: modelLabel(im.name) })}</span><div className="meter" role="img" aria-label={`${pct} %`}><i style={{ width: `${pct}%` }}></i></div></div>
             <div className="pickbox" style={{ display: 'block' }}>
               <h3>{t.imageModelsTitle}</h3>

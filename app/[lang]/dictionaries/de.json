@@ -268,7 +268,10 @@
     "notesHas": "vorhanden",
     "notesNone": "leer",
     "ruleFigures": "Figuren",
-    "ruleHeadcount": "Anzahl Personen"
+    "ruleHeadcount": "Anzahl Personen",
+    "fixLabel": "Was soll beim nächsten Versuch anders sein? (optional)",
+    "fixHint": "z. B. Die Frau ist zu groß, der Tisch muss ihr bis zur Hüfte reichen",
+    "alsoSent": "Geht bei Shots mit Figuren automatisch mit:"
   },
   "world": {
     "lead": "Orte, Figuren und Gegenstände des Films. Jedes Element ist einmal festgelegt und wird in jedem Shot wiederverwendet.",

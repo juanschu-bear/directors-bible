@@ -58,4 +58,4 @@ export function blockPrompt(block: Block, modelLine: string, shotCount: number) 
 }
 
 /** Added to every shot image prompt: image models drift toward an average slim body unless told to hold the reference. */
-export const FIGURE_LINE = 'Every person keeps exactly the body build, weight, height, age, hair and clothing of their reference image. Do not slim anyone down. Everyone is at true human scale next to furniture and architecture: a standing adult is roughly twice as tall as the back of a dining chair, never a giant beside a small table. The main subject is in sharp focus with fine detail.'
+export const FIGURE_LINE = 'Every person keeps exactly the body build, weight, height, age, hair and clothing of their reference image. Do not slim anyone down. Everyone is at true human scale: next to a standing adult the top of a dining table is at hip height and the back of a dining chair reaches the waist. Furniture is never knee-high beside a person, and a person in the foreground does not tower over the table like a giant. The main subject is in sharp focus with fine detail.'
