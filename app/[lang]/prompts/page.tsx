@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/SubmitButton'
 import { getDictionary, getLocale } from '../dictionaries'
 import { listPrompts } from '@/lib/stages'
 import { savePromptVersion } from '@/lib/stage-actions'
@@ -34,7 +35,7 @@ export default async function PromptsPage() {
                 <form action={save.bind(null, p.slug, p.name, p.stage)} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
                   <textarea className="input" name="text" defaultValue={p.text} required style={{ minHeight: 360, fontSize: '.9rem' }} aria-label={p.name}></textarea>
                   <span className="note">{t.hint}</span>
-                  <button className="btn primary" type="submit" style={{ justifySelf: 'start' }}>{t.save}</button>
+                  <SubmitButton className="btn primary" style={{ justifySelf: 'start' }}>{t.save}</SubmitButton>
                 </form>
               </details>
             </article>

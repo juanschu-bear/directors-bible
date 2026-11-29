@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/SubmitButton'
 import { getDictionary, getLocale } from './dictionaries'
 import Link from 'next/link'
 import { listShots, formatSeconds } from '@/lib/shots'
@@ -73,7 +74,7 @@ export default async function BoardPage() {
           )}
         </div>
         {shots.some((s) => s.thumbnailUrl) && running.size === 0 && (
-          <form action={recheckAll} className="bd-need"><span>{t.recheckLead}</span><button className="btn ghost" type="submit">{t.recheckAll}</button></form>
+          <form action={recheckAll} className="bd-need"><span>{t.recheckLead}</span><SubmitButton className="btn ghost">{t.recheckAll}</SubmitButton></form>
         )}
         {needYou.length > 0 && running.size === 0 && (
           <div className="bd-need">

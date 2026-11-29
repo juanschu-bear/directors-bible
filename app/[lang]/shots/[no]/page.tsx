@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/SubmitButton'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getDictionary, getLocale } from '../../dictionaries'
@@ -138,7 +139,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
             <>
               <div><h2>{noGen ? t.noGenTitle : t.makeTitle}</h2><p>{noGen ? t.nextNoGen : t.makeText}</p></div>
               <div className="vr-acts">
-                {noGen ? (() => { const r = refRows.find((x) => x.asset_views?.image); return r?.asset_views ? <form action={useReferenceAsStill.bind(null, shot.id, r.asset_views.id)}><button className="btn primary" type="submit">{fill(t.noGenUse, { x: r.original_label })}</button></form> : <p className="note">{t.refMissing}</p> })() : gen(t.makeBtn, false)}
+                {noGen ? (() => { const r = refRows.find((x) => x.asset_views?.image); return r?.asset_views ? <form action={useReferenceAsStill.bind(null, shot.id, r.asset_views.id)}><SubmitButton className="btn primary">{fill(t.noGenUse, { x: r.original_label })}</SubmitButton></form> : <p className="note">{t.refMissing}</p> })() : gen(t.makeBtn, false)}
               </div>
             </>
           ) : (
@@ -153,8 +154,8 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
               </div>
               <div className="vr-acts">
                 {approved
-                  ? <><Link className="btn primary" href={`/${lang}/video`}>{t.toClip}</Link><form action={setStillStatus.bind(null, shot.id, sel.id, 'pruefung')}><button className="btn ghost" type="submit">{t.reopen}</button></form></>
-                  : <><form action={setStillStatus.bind(null, shot.id, sel.id, 'frei')}><button className="btn primary" type="submit">{t.approveBtn}</button></form>{!noGen && gen(t.regenBtn, true)}</>}
+                  ? <><Link className="btn primary" href={`/${lang}/video`}>{t.toClip}</Link><form action={setStillStatus.bind(null, shot.id, sel.id, 'pruefung')}><SubmitButton className="btn ghost">{t.reopen}</SubmitButton></form></>
+                  : <><form action={setStillStatus.bind(null, shot.id, sel.id, 'frei')}><SubmitButton className="btn primary">{t.approveBtn}</SubmitButton></form>{!noGen && gen(t.regenBtn, true)}</>}
               </div>
             </>
           )}
@@ -170,7 +171,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
             </Link>
           ))}
           {sel && approved && !job && !noGen && gen(t.regenBtn, true)}
-          {sel && <form action={removeTry.bind(null, shot.id, sel.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{fill(t.deleteSel, { n: tries.length - tries.findIndex((x) => x.id === sel.id) })}</button></form>}
+          {sel && <form action={removeTry.bind(null, shot.id, sel.id)}><SubmitButton className="btn ghost" style={{ fontSize: '.85rem' }}>{fill(t.deleteSel, { n: tries.length - tries.findIndex((x) => x.id === sel.id) })}</SubmitButton></form>}
         </div>
       )}
 
@@ -240,8 +241,8 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
               {verdict?.promptFix && <div><div className="note">{t.promptFix}</div><div className="promptbox" style={{ marginTop: 6 }}>{verdict.promptFix}</div></div>}
               <p className="note" style={{ margin: 0 }}>{df.format(new Date(sel.created_at))} · {sel.source === 'manual' ? t.srcManual : sel.source}</p>
               <div className="row">
-                {!checking && <form action={recheck.bind(null, sel.id)}><button className="btn ghost" type="submit">{t.rerun}</button></form>}
-                {!approved && shot.stillStatus !== 'korrigieren' && <form action={setStillStatus.bind(null, shot.id, sel.id, 'korrigieren')}><button className="btn ghost" type="submit">{t.needsFix}</button></form>}
+                {!checking && <form action={recheck.bind(null, sel.id)}><SubmitButton className="btn ghost">{t.rerun}</SubmitButton></form>}
+                {!approved && shot.stillStatus !== 'korrigieren' && <form action={setStillStatus.bind(null, shot.id, sel.id, 'korrigieren')}><SubmitButton className="btn ghost">{t.needsFix}</SubmitButton></form>}
               </div>
             </div>
           </details>
@@ -281,7 +282,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
           <div>
             <form action={saveNotes.bind(null, shot.id)} style={{ display: 'grid', gap: 10 }}>
               <textarea className="notes" name="notes" aria-label={t.notes} defaultValue={shot.notes} maxLength={20000}></textarea>
-              <button className="btn ghost" type="submit" style={{ justifySelf: 'start' }}>{t.saveNotes}</button>
+              <SubmitButton className="btn ghost" style={{ justifySelf: 'start' }}>{t.saveNotes}</SubmitButton>
             </form>
           </div>
         </details>

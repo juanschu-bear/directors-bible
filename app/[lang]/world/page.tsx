@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/SubmitButton'
 import Link from 'next/link'
 import { getDictionary, getLocale } from '../dictionaries'
 import { listAssets, listOrphanReferences } from '@/lib/assets'
@@ -59,7 +60,7 @@ export default async function WorldPage() {
                           {options.map((a) => <option key={a.id} value={a.id}>{loc(a.name_i18n, lang, a.name)}</option>)}
                         </select>
                       </label>
-                      <button className="btn primary" type="submit">{t.orphDo}</button>
+                      <SubmitButton className="btn primary">{t.orphDo}</SubmitButton>
                     </>
                   ) : <p className="note">{t.orphNone}</p>}
                 </form>
@@ -98,7 +99,7 @@ export default async function WorldPage() {
                             </>
                           )}
                           {views.some((v) => running.has(v.id)) && <p className="note" role="status"><span className="chip s-prompt">{t.genRunning.replace('{n}', String(views.filter((v) => running.has(v.id)).length))}</span></p>}
-                          <form action={removeAsset.bind(null, a.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{t.delete}</button></form>
+                          <form action={removeAsset.bind(null, a.id)}><SubmitButton className="btn ghost" style={{ fontSize: '.85rem' }}>{t.delete}</SubmitButton></form>
                         </div>
                         <div className="views" style={wide ? { gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))' } : undefined}>
                           {views.map((v) => (
@@ -113,7 +114,7 @@ export default async function WorldPage() {
                                   input={{ projectId, assetId: a.id, viewId: v.id, model: charModel.id, resolution: pick(charModel.resolutions, ['2k', '1k']), aspectRatio: pick(charModel.aspectRatios, ['2:3', '3:4', '9:16']) }}
                                   labels={{ quote: t.regen, quoting: g.quoting, max: t.regenMax, confirm: g.confirm, cancel: g.cancel, started: g.started, error: t.genNeed, unknown: dict.production.priceUnknown }} />
                               )}
-                              {v.signedUrl && !running.has(v.id) && <form action={clearView.bind(null, v.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem', width: '100%' }}>{t.clearView}</button></form>}
+                              {v.signedUrl && !running.has(v.id) && <form action={clearView.bind(null, v.id)}><SubmitButton className="btn ghost" style={{ fontSize: '.85rem', width: '100%' }}>{t.clearView}</SubmitButton></form>}
                               <UploadDrop compact target={{ assetViewId: v.id }} labels={labels} />
                             </div>
                           ))}
@@ -131,7 +132,7 @@ export default async function WorldPage() {
               <div className="field"><label htmlFor="kind">{t.kind}</label><select className="input" id="kind" name="kind" defaultValue="character"><option value="character">{t.kCharacter}</option><option value="location">{t.kLocation}</option><option value="prop">{t.kProp}</option></select></div>
               <div className="field"><label htmlFor="name">{t.name}</label><input className="input" id="name" name="name" required maxLength={200} /></div>
               <div className="field"><label htmlFor="description">{t.description}</label><textarea className="input" id="description" name="description" maxLength={20000}></textarea><span className="note">{t.descHint}</span></div>
-              <button className="btn primary" type="submit">{t.create}</button>
+              <SubmitButton className="btn primary">{t.create}</SubmitButton>
             </form>
           </aside>
         </div>

@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/SubmitButton'
 import Link from 'next/link'
 import { getDictionary, getLocale } from '../dictionaries'
 import { requireUser } from '@/lib/auth'
@@ -74,7 +75,7 @@ export default async function ProductionPage() {
                         </details>
                       )}
                       {j.error && <span className="note" style={{ gridColumn: '1 / -1', color: 'var(--coral)' }}>{t.errors[j.error as keyof typeof t.errors] ?? j.error}</span>}
-                      {j.status === 'needs_juan' && j.error === 'submission_uncertain_do_not_retry' && <form action={recover.bind(null, j.id)} style={{ gridColumn: '1 / -1' }}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{t.recover}</button></form>}
+                      {j.status === 'needs_juan' && j.error === 'submission_uncertain_do_not_retry' && <form action={recover.bind(null, j.id)} style={{ gridColumn: '1 / -1' }}><SubmitButton className="btn ghost" style={{ fontSize: '.85rem' }}>{t.recover}</SubmitButton></form>}
                     </div>
                   )
                 })}
@@ -111,7 +112,7 @@ export default async function ProductionPage() {
                         </div>
                       )
                     })}
-                    <div><button className="btn ghost" type="submit">{t.savePrices}</button></div>
+                    <div><SubmitButton className="btn ghost">{t.savePrices}</SubmitButton></div>
                   </form>
                 </details>
               ))}
@@ -137,7 +138,7 @@ export default async function ProductionPage() {
               <p className="note">{t.used.replace('{u}', nf.format(ledger.used)).replace('{l}', nf.format(ledger.limit))}</p>
               {ledger.limit === 0 && <p className="note" style={{ color: 'var(--coral)' }}>{t.limitZero}</p>}
               <div className="field"><label htmlFor="limit">{t.limit}</label><input className="input" id="limit" name="limit" type="number" min={0} step={100} defaultValue={ledger.limit} /></div>
-              <button className="btn ghost" type="submit">{t.saveLimit}</button>
+              <SubmitButton className="btn ghost">{t.saveLimit}</SubmitButton>
             </form>
           </aside>
         </div>

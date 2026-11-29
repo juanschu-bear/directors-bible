@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/SubmitButton'
 import { getDictionary, getLocale } from '../dictionaries'
 import { listPrompts, listStageRuns } from '@/lib/stages'
 import { dependencies } from '@/lib/stage-contract'
@@ -77,13 +78,13 @@ export default async function WritePage({ searchParams }: PageProps<'/[lang]/wri
                         <form action={correct.bind(null, run.id, lang, n)} style={{ display: 'grid', gap: 10, marginTop: 10 }}>
                           <span className="note">{t.editHint}</span>
                           <textarea className="input" name="output" defaultValue={JSON.stringify(out, null, 2)} style={{ minHeight: 320, fontFamily: 'ui-monospace,Menlo,monospace', fontSize: '.85rem' }} aria-label={t.editResult}></textarea>
-                          <button className="btn ghost" type="submit" style={{ justifySelf: 'start' }}>{t.saveResult}</button>
+                          <SubmitButton className="btn ghost" style={{ justifySelf: 'start' }}>{t.saveResult}</SubmitButton>
                         </form>
                       </details>
                     )}
                     <div className="row">
-                      {run.status === 'draft' && out && <form action={approve.bind(null, run.id)}><button className="btn primary" type="submit">{t.approve}</button></form>}
-                      {run.status === 'approved' && <form action={reopen.bind(null, run.id)}><button className="btn ghost" type="submit">{t.reopen}</button></form>}
+                      {run.status === 'draft' && out && <form action={approve.bind(null, run.id)}><SubmitButton className="btn primary">{t.approve}</SubmitButton></form>}
+                      {run.status === 'approved' && <form action={reopen.bind(null, run.id)}><SubmitButton className="btn ghost">{t.reopen}</SubmitButton></form>}
                     </div>
                   </div>
                 )}

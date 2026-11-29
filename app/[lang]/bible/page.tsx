@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/SubmitButton'
 import Link from 'next/link'
 import { getDictionary, getLocale } from '../dictionaries'
 import { listRules, listProposals } from '@/lib/rules'
@@ -61,9 +62,9 @@ export default async function BiblePage({ searchParams }: PageProps<'/[lang]/bib
                         <div className="field"><label htmlFor={`st-${r.id}`}>{t.fStatus}</label><select className="input" id={`st-${r.id}`} name="status" defaultValue={r.status}><option value="approved">{t.statusApproved}</option><option value="draft">{t.statusDraft}</option><option value="inactive">{t.statusInactive}</option></select></div>
                         <div className="field"><label htmlFor={`p-${r.id}`}>{t.inPrompt}</label><textarea className="input" id={`p-${r.id}`} name="prompt_text" defaultValue={r.prompt_text} required maxLength={20000}></textarea></div>
                         <div className="field"><label htmlFor={`k-${r.id}`}>{t.inCheck}</label><textarea className="input" id={`k-${r.id}`} name="check_text" defaultValue={r.check_text} required maxLength={20000}></textarea></div>
-                        <button className="btn primary" type="submit" style={{ justifySelf: 'start' }}>{t.save}</button>
+                        <SubmitButton className="btn primary" style={{ justifySelf: 'start' }}>{t.save}</SubmitButton>
                       </form>
-                      <form action={removeRule.bind(null, r.id)} style={{ marginTop: 12 }}><button className="btn ghost" type="submit" style={{ color: 'var(--coral)' }}>{t.delete}</button></form>
+                      <form action={removeRule.bind(null, r.id)} style={{ marginTop: 12 }}><SubmitButton className="btn ghost" style={{ color: 'var(--coral)' }}>{t.delete}</SubmitButton></form>
                     </details>
                   </article>
                 )
@@ -80,8 +81,8 @@ export default async function BiblePage({ searchParams }: PageProps<'/[lang]/bib
                 <p className="why">{p.prompt_text}</p>
                 {p.source_stage && <p className="why">{t.fromStage.replace('{n}', String(p.source_stage))}</p>}
                 <div className="row">
-                  <form action={accept.bind(null, p.id)}><button className="btn primary" type="submit">{t.accept}</button></form>
-                  <form action={reject.bind(null, p.id)}><button className="btn ghost" type="submit">{t.reject}</button></form>
+                  <form action={accept.bind(null, p.id)}><SubmitButton className="btn primary">{t.accept}</SubmitButton></form>
+                  <form action={reject.bind(null, p.id)}><SubmitButton className="btn ghost">{t.reject}</SubmitButton></form>
                 </div>
               </div>
             ))}
@@ -93,7 +94,7 @@ export default async function BiblePage({ searchParams }: PageProps<'/[lang]/bib
                 <div className="field"><label htmlFor="new-sev">{t.fSeverity}</label><select className="input" id="new-sev" name="severity" defaultValue="blocker"><option value="blocker">{t.blocker}</option><option value="warning">{t.warning}</option></select></div>
                 <div className="field"><label htmlFor="new-p">{t.inPrompt}</label><textarea className="input" id="new-p" name="prompt_text" required maxLength={20000}></textarea></div>
                 <div className="field"><label htmlFor="new-c">{t.inCheck}</label><textarea className="input" id="new-c" name="check_text" required maxLength={20000}></textarea></div>
-                <button className="btn primary" type="submit">{t.create}</button>
+                <SubmitButton className="btn primary">{t.create}</SubmitButton>
                 <p className="note">{t.editSoon}</p>
               </form>
             </details>

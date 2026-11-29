@@ -620,3 +620,18 @@ footer.end{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--mute
 @media (hover:hover) and (pointer:fine){.bd-frame:hover{transform:translateY(-4px)}.bd-frame:hover .pic{box-shadow:0 0 0 2px var(--brass),0 16px 30px -14px rgba(0,0,0,.7)}}
 .bd-frame:active{transform:scale(.98)}
 @media (max-width:640px){.bd-reel{grid-template-columns:repeat(2,minmax(0,1fr));padding:22px 10px}.bd-linekey .hint{margin-left:0;flex-basis:100%}.bd-count b{font-size:1.7rem}}
+
+/* Buttons answer the press. */
+.btn{transition:transform 140ms cubic-bezier(.23,1,.32,1),opacity 160ms ease}
+.btn:active{transform:scale(.97)}
+.sb{display:inline-flex;align-items:center;gap:.55em}
+.sb-mark{display:inline-grid;place-items:center;width:0;overflow:hidden;font-weight:700;transition:width 180ms cubic-bezier(.23,1,.32,1)}
+.sb.is-pending .sb-mark,.sb.is-done .sb-mark{width:1.1em}
+.sb.is-pending{opacity:.75;cursor:progress}
+.sb.is-done{outline:2px solid var(--teal);outline-offset:2px}
+.sb.is-done .sb-mark{color:var(--teal)}
+.btn.primary.sb.is-done .sb-mark{color:inherit}
+.sb-spin{width:.9em;height:.9em;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:sbspin .6s linear infinite}
+@keyframes sbspin{to{transform:rotate(360deg)}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}.sb-spin{animation-duration:1.6s}}

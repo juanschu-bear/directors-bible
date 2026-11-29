@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/SubmitButton'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getDictionary, getLocale } from '../dictionaries'
@@ -27,7 +28,7 @@ export default async function LoginPage({ searchParams }: PageProps<'/[lang]/log
           <form action={login.bind(null, lang)} style={{ display: 'grid', gap: 16 }}>
             <div className="field"><label htmlFor="email">{t.email}</label><input className="input" id="email" name="email" type="email" autoComplete="username" required maxLength={320} /></div>
             <div className="field"><label htmlFor="password">{t.password}</label><input className="input" id="password" name="password" type="password" autoComplete="current-password" required maxLength={1024} /></div>
-            <button className="btn primary" type="submit">{t.submit}</button>
+            <SubmitButton className="btn primary">{t.submit}</SubmitButton>
           </form>
           <Link href={`/${lang}/reset`} className="note">{dict.account.forgot}</Link>
         </div>

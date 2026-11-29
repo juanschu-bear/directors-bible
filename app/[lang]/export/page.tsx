@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/SubmitButton'
 import { getDictionary, getLocale } from '../dictionaries'
 import { listShots } from '@/lib/shots'
 import { plannerExcerpt } from '@/lib/exports'
@@ -36,7 +37,7 @@ export default async function ExportPage({ searchParams }: PageProps<'/[lang]/ex
               <form method="get" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'end' }}>
                 <div className="field"><label htmlFor="from">{t.from}</label><select className="input" id="from" name="from" defaultValue={a}>{options}</select></div>
                 <div className="field"><label htmlFor="to">{t.to}</label><select className="input" id="to" name="to" defaultValue={b}>{options}</select></div>
-                <button className="btn ghost" type="submit">{t.show}</button>
+                <SubmitButton className="btn ghost">{t.show}</SubmitButton>
               </form>
               <div className="top2">
                 <h2>{t.excerpt.replace('{a}', String(a)).replace('{b}', String(b))}</h2>

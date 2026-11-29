@@ -1,3 +1,4 @@
+import { SubmitButton } from '@/components/SubmitButton'
 import Link from 'next/link'
 import { getDictionary, getLocale } from '../dictionaries'
 import { planBlocks, blockPrompt, masterPrompt } from '@/lib/blocks'
@@ -92,7 +93,7 @@ export default async function VideoPage() {
                         <option value="" disabled>{t.vWho}</option>
                         {figures.map((a) => <option key={a.id} value={a.id}>{loc(a.name_i18n, lang, a.name)}</option>)}
                       </select>
-                      <button className="btn ghost" type="submit">{t.vSetWho}</button>
+                      <SubmitButton className="btn ghost">{t.vSetWho}</SubmitButton>
                     </form>
                   ))}
                   <VoiceCast speakers={speakers} labels={{ load: t.vLoad, loading: t.vLoading, loadError: t.vLoadError, search: t.vSearch, choose: t.vChoose, save: t.vSave, saved: t.vSaved, none: t.vNone, current: t.vCurrent, shots: t.vShots, count: t.vCount }} />
@@ -123,8 +124,8 @@ export default async function VideoPage() {
                           <div key={x.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                             <span className="note">{fill(t.vTake, { n: l.takes.length - i })}</span>
                             {x.url && <audio controls preload="none" src={x.url} style={{ flex: '1 1 16rem', minWidth: 0 }}></audio>}
-                            {x.decision === 'approved' ? <span className="chip s-frei">{t.approved}</span> : <form action={decide.bind(null, x.id, 'approved')}><button className="btn primary" type="submit">{t.vApprove}</button></form>}
-                            {x.decision !== 'rejected' && x.decision !== 'approved' && <form action={decide.bind(null, x.id, 'rejected')}><button className="btn ghost" type="submit">{t.rejectClip}</button></form>}
+                            {x.decision === 'approved' ? <span className="chip s-frei">{t.approved}</span> : <form action={decide.bind(null, x.id, 'approved')}><SubmitButton className="btn primary">{t.vApprove}</SubmitButton></form>}
+                            {x.decision !== 'rejected' && x.decision !== 'approved' && <form action={decide.bind(null, x.id, 'rejected')}><SubmitButton className="btn ghost">{t.rejectClip}</SubmitButton></form>}
                           </div>
                         ))}
                       </div>
@@ -198,17 +199,17 @@ export default async function VideoPage() {
                         <ModelResolution id={b.id} models={models.map((m) => ({ id: m.id, name: m.name, resolutions: m.resolutions }))} model={b.model ?? models[0].id} resolution={b.resolution ?? (model ? resOf(model, b.quality) : '')} labels={{ model: t.model, resolution: t.resolution, hint: t.resolutionHint }} />
                         <div className="field"><label htmlFor={`s-${b.id}`}>{t.strategy}</label><select className="input" id={`s-${b.id}`} name="strategy" defaultValue={b.strategy}><option value="combined">{t.sCombined}</option><option value="single">{t.sSingle}</option></select></div>
                         <div className="field"><label htmlFor={`f-${b.id}`}>{t.form}</label><select className="input" id={`f-${b.id}`} name="promptForm" defaultValue={b.prompt_form}><option value="continuous">{t.fContinuous}</option><option value="timestamped">{t.fTimestamped}</option></select><span className="note">{t.formHint}</span></div>
-                        <button className="btn ghost" type="submit" style={{ justifySelf: 'start' }}>{t.saveSetup}</button>
+                        <SubmitButton className="btn ghost" style={{ justifySelf: 'start' }}>{t.saveSetup}</SubmitButton>
                       </form>
                     )}
                     <div className="row" style={{ marginTop: 14, alignItems: 'end' }}>
                       {b.shot_to > b.shot_from && (
                         <form action={split.bind(null, b.id)} style={{ display: 'flex', gap: 8, alignItems: 'end' }}>
                           <div className="field"><label htmlFor={`sp-${b.id}`}>{t.split}</label><select className="input" id={`sp-${b.id}`} name="afterShot">{list.slice(0, -1).map((s) => <option key={s.no} value={s.no}>{s.no}</option>)}</select></div>
-                          <button className="btn ghost" type="submit">{t.doSplit}</button>
+                          <SubmitButton className="btn ghost">{t.doSplit}</SubmitButton>
                         </form>
                       )}
-                      {next && <form action={merge.bind(null, b.id, next.id)}><button className="btn ghost" type="submit">{t.mergeNext}</button></form>}
+                      {next && <form action={merge.bind(null, b.id, next.id)}><SubmitButton className="btn ghost">{t.mergeNext}</SubmitButton></form>}
                     </div>
                   </details>
 
@@ -235,8 +236,8 @@ export default async function VideoPage() {
                           <h3>{fill(dict.shot.clipTry, { n: clips.length - i })} {x.decision === 'approved' && <span className="chip s-frei">{t.approved}</span>}{x.decision === 'rejected' && <span className="chip s-korrigieren">{t.rejected}</span>}</h3>
                           <p className="note">{df.format(new Date(x.created_at))}</p>
                           <div className="row" style={{ marginTop: 10 }}>
-                            {x.decision !== 'approved' && <form action={decide.bind(null, x.id, 'approved')}><button className="btn primary" type="submit">{t.approveClip}</button></form>}
-                            {x.decision !== 'rejected' && <form action={decide.bind(null, x.id, 'rejected')}><button className="btn ghost" type="submit">{t.rejectClip}</button></form>}
+                            {x.decision !== 'approved' && <form action={decide.bind(null, x.id, 'approved')}><SubmitButton className="btn primary">{t.approveClip}</SubmitButton></form>}
+                            {x.decision !== 'rejected' && <form action={decide.bind(null, x.id, 'rejected')}><SubmitButton className="btn ghost">{t.rejectClip}</SubmitButton></form>}
                           </div>
                         </div>
                       </div>
@@ -250,7 +251,7 @@ export default async function VideoPage() {
             <div className="panel sp" style={{ display: 'grid', gap: 12 }}>
               <h3>{t.final}</h3>
               <p className="note">{t.finalLead}</p>
-              <form action={finalCut}><button className="btn primary" type="submit">{t.makeFinal}</button></form>
+              <form action={finalCut}><SubmitButton className="btn primary">{t.makeFinal}</SubmitButton></form>
               {exportsList.map((e) => (
                 <div key={e.id} style={{ display: 'grid', gap: 6, borderTop: '1px solid var(--line)', paddingTop: 10 }}>
                   <span className="note">{df.format(new Date(e.created_at))}</span>
