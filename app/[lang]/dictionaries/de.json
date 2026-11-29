@@ -212,9 +212,9 @@
     "referenceLead": "Diese Vorschauen stammen aus der Vorbereitung. Sie wandern in die Bibliothek, sobald der Import läuft.",
     "delete": "Entfernen",
     "usedShots": "Gebraucht in Shot {x}",
-    "genViews": "5 Ansichten über Buzzy erzeugen",
-    "genNeed": "Dafür braucht die Figur freigegebene Ansichts-Prompts aus Stufe 6 (Schreiben) und einen Preis für das Modell.",
-    "genMax": "Höchstens {c} Credits für 5 Ansichten, je bis zu 3 Versuche."
+    "genViews": "Fehlende Ansichten über Buzzy erzeugen",
+    "genNeed": "Das hat nicht geklappt. Prüf die Buzzy-Verbindung unter Produktion und versuch es noch einmal.",
+    "genMax": "Höchstens {c} Credits für die fehlenden Ansichten, je bis zu 3 Versuche."
   },
   "video": {
     "title": "Video",

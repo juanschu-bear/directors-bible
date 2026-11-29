@@ -35,7 +35,11 @@ export async function quoteCharacterViews(input:{projectId:string;assetId:string
  const p=z.object({projectId:z.uuid(),assetId:z.uuid(),model:z.string(),resolution:z.string(),aspectRatio:z.string(),references:z.array(z.string()).default([]),maxAttempts:z.number().int().min(1).max(3).default(3)}).strict().parse(input)
  const {supabase}=await requireUser(),{data:a,error}=await supabase.from('assets').select('*,asset_views(*)').eq('id',p.assetId).eq('kind','character').is('deleted_at',null).single();if(error)throw error
  const views=a.asset_views.filter(v=>['front','side','back','full body','face close-up'].includes(v.view)&&!v.deleted_at)
- if(views.length!==5||views.some(v=>!v.prompt.trim()))throw new Error('approve_stage_6_view_prompts_first')
- const quotes=[];for(const v of views)quotes.push(await quoteGeneration({projectId:p.projectId,assetViewId:v.id,model:p.model,prompt:v.prompt,resolution:p.resolution,aspectRatio:p.aspectRatio,references:p.references,maxAttempts:p.maxAttempts}))
+ if(views.length!==5)throw new Error('character_needs_5_views')
+ // A view without a stage 6 prompt gets a standard one, and every view that already has an image goes along as reference so the figure stays the same person.
+ const who=(a.prompt||a.description||a.name).trim(),line:Record<string,string>={front:'Front view, full figure, standing, facing the camera.',side:'Side view in profile, full figure, standing.',back:'Back view, full figure, standing, seen from behind.','full body':'Full body, three-quarter view, standing, relaxed natural pose.','face close-up':'Close-up of the face, head and shoulders, facing the camera.'}
+ const refs=p.references.length?p.references:a.asset_views.filter(v=>v.image&&!v.deleted_at).map(v=>v.image as string).slice(0,4)
+ const todo=views.filter(v=>!v.image);if(!todo.length)throw new Error('all_views_present')
+ const quotes=[];for(const v of todo)quotes.push(await quoteGeneration({projectId:p.projectId,assetViewId:v.id,model:p.model,prompt:v.prompt.trim()||`Character reference sheet image of the same person as in the reference images: ${who}. ${line[v.view]} Same face, hair, age, clothing and proportions. Neutral plain studio background, soft even light, no text.`,resolution:p.resolution,aspectRatio:p.aspectRatio,references:refs,maxAttempts:p.maxAttempts}))
  return {quotes,maximumCredits:quotes.reduce((s,q)=>s+q.maximumCredits,0)}
 }

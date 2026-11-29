@@ -212,9 +212,9 @@
     "referenceLead": "Estas vistas previas vienen de la preparación. Pasarán a la biblioteca cuando se ejecute la importación.",
     "delete": "Quitar",
     "usedShots": "Se usa en el shot {x}",
-    "genViews": "Generar 5 vistas con Buzzy",
-    "genNeed": "Para esto el personaje necesita prompts de vistas aprobados en la etapa 6 (Escribir) y un precio para el modelo.",
-    "genMax": "Como máximo {c} créditos por 5 vistas, hasta 3 intentos cada una."
+    "genViews": "Generar las vistas que faltan con Buzzy",
+    "genNeed": "No funcionó. Revisa la conexión con Buzzy en Producción e inténtalo otra vez.",
+    "genMax": "Como máximo {c} créditos por las vistas que faltan, hasta 3 intentos cada una."
   },
   "video": {
     "title": "Vídeo",

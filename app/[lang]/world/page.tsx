@@ -56,7 +56,7 @@ export default async function WorldPage() {
                           {a.used_in_shots.length > 0 && (
                             <p className="note">{t.usedShots.split('{x}')[0]}{a.used_in_shots.map((n, i) => <span key={n}>{i > 0 && ', '}<Link href={`/${lang}/shots/${n}`}>{n}</Link></span>)}{t.usedShots.split('{x}')[1]}</p>
                           )}
-                          {kind === 'character' && charModel && (
+                          {kind === 'character' && charModel && have < views.length && (
                             <>
                               <CharacterViewsButton locale={lang}
                                 input={{ projectId, assetId: a.id, model: charModel.id, resolution: pick(charModel.resolutions, ['2k', '1k']), aspectRatio: pick(charModel.aspectRatios, ['2:3', '3:4', '9:16']) }}

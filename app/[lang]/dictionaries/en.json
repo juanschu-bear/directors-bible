@@ -212,9 +212,9 @@
     "referenceLead": "These previews come from the preparation. They move into the library once the import runs.",
     "delete": "Remove",
     "usedShots": "Used in shot {x}",
-    "genViews": "Generate 5 views through Buzzy",
-    "genNeed": "This needs approved view prompts from stage 6 (Write) and a price for the model.",
-    "genMax": "At most {c} credits for 5 views, up to 3 attempts each."
+    "genViews": "Generate missing views with Buzzy",
+    "genNeed": "That didn't work. Check the Buzzy connection under Production and try again.",
+    "genMax": "At most {c} credits for the missing views, up to 3 attempts each."
   },
   "video": {
     "title": "Video",
