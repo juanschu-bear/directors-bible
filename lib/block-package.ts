@@ -6,6 +6,7 @@ import { getProjectId } from './projects'
 import { listShots } from './shots'
 import { planBlocks, blockPrompt, masterPrompt } from './blocks'
 import sharp from 'sharp'
+import { filmPlan } from './film-plan'
 
 const safe = (s: string) => s.normalize('NFKD').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'x'
 const ext = (path: string) => path.split('.').at(-1)?.replace(/[^a-z0-9]/gi, '').toLowerCase() || 'png'
@@ -101,11 +102,15 @@ export async function blockPackage(blockId?: string, projectId?: string) {
     sheets.set(assetId, out)
     return out
   }
+  const added = new Set<string>(), gaps: number[] = []
+  const plan0 = blockId ? '' : await filmPlan(pid)
   const fill = async () => {
     for (const b of blocks) {
       const no = all.findIndex((x) => x.id === b.id) + 1
       const label = `Block_${two(no)}_Shots_${two(b.shot_from)}-${two(b.shot_to)}`
-      const dir = `${label}/`
+      // 1 block: its own folder. All blocks: flat folders, so every image of the film can be dragged into the agent in one go.
+      const flat = !blockId
+      const dir = flat ? '' : `${label}/`
       const mine = shots.filter((s) => s.no >= b.shot_from && s.no <= b.shot_to)
       const missing: number[] = []
       const files: string[] = []
@@ -114,7 +119,7 @@ export async function blockPackage(blockId?: string, projectId?: string) {
         if (!s.stillPath) { missing.push(s.no); continue }
         const file = `Shot_${two(s.no)}.${ext(s.stillPath)}`
         files.push(`- Approved frame of Shot ${s.no} (file ${file}). Recognise it by its content: ${s.desc} This is exactly how Shot ${s.no} looks: framing, place, light, people and wardrobe.`)
-        archive.append(await load(s.stillPath), { name: `${dir}${file}` })
+        archive.append(await load(s.stillPath), { name: flat ? `Shots/${file}` : `${dir}${file}` })
       }
       const seen = new Set<string>()
       for (const r of refs.filter((x) => mine.some((s) => s.id === x.shot_id))) {
@@ -126,7 +131,7 @@ export async function blockPackage(blockId?: string, projectId?: string) {
         const all = await sheet(v.asset_id)
         const file = all ? `Figuren/${safe(v.assets.name)}_alle_Ansichten.jpg` : `Figuren/${safe(v.assets.name)}_${safe(v.view)}.${ext(v.image)}`
         files.push(`- Character reference "${r.original_label}", ${v.assets.name} (file ${file}). Recognise it by its content: ${all ? 'the same single person shown several times side by side on a plain grey background, from the front, the side, the back, full body and as a close-up of the face. It is 1 person, not a group' : 'one person alone on a plain studio background'}. Use it for the identity of this person from every angle: face, hair, age and body build.`)
-        archive.append(all ?? await load(v.image), { name: `${dir}${file}` })
+        if (!flat || !added.has(file)) { added.add(file); archive.append(all ?? await load(v.image), { name: `${dir}${file}` }) }
       }
       const plan = planBlocks(shots, [[b.shot_from, b.shot_to]])[0]
       // The planner rows name references by their old labels. This list tells the agent which uploaded file is which.
@@ -157,9 +162,14 @@ export async function blockPackage(blockId?: string, projectId?: string) {
           }
           sound = `\n\nUPLOADED AUDIO\n${lines.join('\n')}\n`
         }
-        archive.append(text + guide + sound, { name: `${dir}Prompt_${label}.txt` })
+        archive.append(text + guide + sound, { name: flat ? `Prompts/Prompt_${label}.txt` : `${dir}Prompt_${label}.txt` })
       }
-      if (missing.length) archive.append(`Shots ohne freigegebenes Bild, sie fehlen in diesem Ordner: ${missing.join(', ')}\n`, { name: `${dir}FEHLT.txt` })
+      if (missing.length && !flat) archive.append(`Shots ohne freigegebenes Bild, sie fehlen in diesem Ordner: ${missing.join(', ')}\n`, { name: `${dir}FEHLT.txt` })
+      if (flat) gaps.push(...missing)
+    }
+    if (!blockId) {
+      archive.append(plan0, { name: 'Gesamtplan.txt' })
+      archive.append(`SO GEHST DU VOR\n\n1. Gesamtplan.txt öffnen, den ganzen Text in Buzzy einfügen.\n2. Alle Bilder aus dem Ordner "Shots" hochladen. Sie heißen Shot_01 bis Shot_${two(shots.length)}, das ist die Reihenfolge im Film.\n3. Alle Bilder aus dem Ordner "Figuren" hochladen. Jedes Blatt zeigt 1 Person mehrfach nebeneinander.\n4. Buzzy plant zuerst und zeigt dir eine Tabelle. Erst danach wird erzeugt.\n5. Im Ordner "Prompts" liegt für jeden Block der genaue Text mit der Zuordnung der Bilder. Im Ordner "Ton" liegen die freigegebenen Sprachaufnahmen.\n${gaps.length ? `\nACHTUNG: Für diese Shots gibt es noch kein freigegebenes Bild, sie fehlen im Ordner "Shots": ${gaps.join(', ')}\n` : ''}`, { name: 'LIES_MICH.txt' })
     }
     await archive.finalize()
   }

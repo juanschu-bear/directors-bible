@@ -500,8 +500,8 @@
     "handTitle": "Hand-over to the Buzzy agent",
     "handText": "Buzzy does the directing. Here you get everything the agent needs, sorted: per block 1 folder with the approved shot images in film order, the images of the figures and the prompt as a text file.",
     "handAll": "Download all {n} blocks as folders",
-    "handPlan": "Download the whole-film plan for Buzzy",
-    "handPlanNote": "1 text file with every shot and the brief to plan the whole film first. Paste it into Buzzy once, before you generate blocks.",
+    "handPlan": "Download everything for Buzzy in 1 folder",
+    "handPlanNote": "1 ZIP with the whole-film plan as text, every shot frame in film order, every character sheet, the prompts per block and the approved voice recordings.",
     "handBlock": "Download folder for Buzzy"
   },
   "login": {

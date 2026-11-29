@@ -500,8 +500,8 @@
     "handTitle": "Entrega al agente de Buzzy",
     "handText": "La dirección la hace Buzzy. Aquí recibes todo lo que el agente necesita, ya ordenado: por bloque 1 carpeta con las imágenes aprobadas de las tomas en orden de película, las imágenes de los personajes y el prompt como archivo de texto.",
     "handAll": "Descargar los {n} bloques como carpetas",
-    "handPlan": "Descargar el plan completo para Buzzy",
-    "handPlanNote": "1 archivo de texto con todos los planos y el encargo de planificar primero toda la película. Pégalo una vez en Buzzy antes de generar bloques.",
+    "handPlan": "Descargar todo para Buzzy en 1 carpeta",
+    "handPlanNote": "1 ZIP con el plan completo en texto, todos los fotogramas en orden, todas las hojas de personaje, los prompts por bloque y las grabaciones de voz aprobadas.",
     "handBlock": "Descargar carpeta para Buzzy"
   },
   "login": {
