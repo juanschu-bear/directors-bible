@@ -62,8 +62,9 @@ export async function checkJob(id:string){
  const {data:t,error}=await db.from('tries').select('*').eq('job_id',id).eq('job_attempt',j.attempt).single();if(error)throw error
  let {data:r}=await db.from('supervisor_runs').select('*').eq('try_id',t.id).order('created_at',{ascending:false}).limit(1).maybeSingle()
  if(!r){const created=await db.from('supervisor_runs').insert({user_id:j.user_id,try_id:t.id}).select().single();if(created.error)throw created.error;r=created.data}
- const verdict=await runSupervisor(r.id) as {verdict:string;promptFix:string}
- if(verdict.verdict==='fix'&&j.kind==='image'&&j.attempt<j.max_attempts){
+ const verdict=await runSupervisor(r.id) as {verdict:string;promptFix:string;checks?:{result:string}[]}
+ // A paid new attempt only for something the supervisor actually saw wrong. "Not recognisable" alone goes to Juan instead of costing credits.
+ if(verdict.verdict==='fix'&&j.kind==='image'&&j.attempt<j.max_attempts&&verdict.checks?.some(c=>c.result==='fail')){
   await db.from('production_jobs').update({status:'retry_ready',prompt:j.prompt+'\n'+verdict.promptFix}).eq('id',id)
   const reserved=await db.rpc('reserve_job',{p_job:id,p_user:j.user_id,p_attempt:j.attempt+1});if(reserved.error){await db.from('production_jobs').update({status:'needs_juan',error:'retry_budget_blocked'}).eq('id',id);return false}return true
  }
