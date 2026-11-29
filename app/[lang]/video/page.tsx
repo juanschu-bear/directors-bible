@@ -131,7 +131,7 @@ export default async function VideoPage() {
                         {l.takes.map((x, i) => (
                           <div key={x.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                             <span className="note">{fill(t.vTake, { n: l.takes.length - i })}</span>
-                            {x.url && <audio controls preload="none" src={x.url} style={{ flex: '1 1 16rem', minWidth: 0 }}></audio>}
+                            {x.url && <audio controls preload="metadata" src={`/api/takes?id=${x.id}`} style={{ flex: '1 1 16rem', minWidth: 0 }}></audio>}
                             {x.decision === 'approved' ? <span className="chip s-frei">{t.approved}</span> : <form action={decide.bind(null, x.id, 'approved')}><SubmitButton className="btn primary">{t.vApprove}</SubmitButton></form>}
                             {x.decision !== 'rejected' && x.decision !== 'approved' && <form action={decide.bind(null, x.id, 'rejected')}><SubmitButton className="btn ghost">{t.rejectClip}</SubmitButton></form>}
                           </div>
