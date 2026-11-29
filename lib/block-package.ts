@@ -20,7 +20,8 @@ WHAT YOU GET IN THIS MESSAGE
 WHERE THIS BLOCK SITS
 This is Block ${no} of ${blocks}: Shots ${from} to ${to} of ${shotCount}. The blocks are generated one by one and assembled in this order at the end, so this block has to feel like part of the same film as the blocks before and after it.
 
-Treat the shot planner excerpt as the source of truth.
+WHO WINS WHEN TEXT AND IMAGE DISAGREE
+The approved shot frame decides how a shot looks: framing, distance, place, number of people, place settings, props and light. The shot planner decides what happens: action, camera movement, duration, order and dialogue. If the planner text describes a view differently from the approved frame, follow the frame and adapt the camera movement to it. Do not ask for another frame.
 
 YOUR JOB
 - Read the shot planner rows and understand how the shots relate to each other.
