@@ -66,7 +66,8 @@ export async function blockPackage(blockId?: string, projectId?: string) {
   const fill = async () => {
     for (const b of blocks) {
       const no = all.findIndex((x) => x.id === b.id) + 1
-      const dir = blocks.length > 1 || !blockId ? `Block_${two(no)}_Shots_${two(b.shot_from)}-${two(b.shot_to)}/` : ''
+      const label = `Block_${two(no)}_Shots_${two(b.shot_from)}-${two(b.shot_to)}`
+      const dir = `${label}/`
       const mine = shots.filter((s) => s.no >= b.shot_from && s.no <= b.shot_to)
       const missing: number[] = []
       const files: string[] = []
@@ -101,12 +102,14 @@ export async function blockPackage(blockId?: string, projectId?: string) {
           const people = who.get(x.no) ?? []
           return `Reference images: ${x.stillPath ? `the approved frame of Shot ${x.no}` : 'no frame uploaded, build it from the neighbouring frames'}${people.length ? `; character references: ${people.join(', ')}` : ''}`
         }).replace(/^- A reference marked "\(to create\)".*\n/m, '').replace(/^- No attached image is a starting frame.*\n/m, '- The approved frame of a shot is its look and may serve as its starting frame.\n')
-        archive.append(text + guide, { name: `${dir}Prompt.txt` })
+        archive.append(text + guide, { name: `${dir}Prompt_${label}.txt` })
       }
       if (missing.length) archive.append(`Shots ohne freigegebenes Bild, sie fehlen in diesem Ordner: ${missing.join(', ')}\n`, { name: `${dir}FEHLT.txt` })
     }
     await archive.finalize()
   }
   void fill().catch(() => out.destroy(new Error('package_failed')))
-  return Readable.toWeb(out) as ReadableStream<Uint8Array>
+  const first = blocks[0]
+  const name = blockId ? `Buzzy_Block_${two(all.findIndex((x) => x.id === first.id) + 1)}_Shots_${two(first.shot_from)}-${two(first.shot_to)}` : 'Buzzy_alle_Blocks'
+  return { stream: Readable.toWeb(out) as ReadableStream<Uint8Array>, name }
 }
