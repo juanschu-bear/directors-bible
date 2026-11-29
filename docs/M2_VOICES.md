@@ -66,3 +66,21 @@ Migrations `20261129110001_elevenlabs_account` and `20261129110002_elevenlabs_tr
 Official references: [authentication](https://elevenlabs.io/docs/api-reference/authentication), [v2 voices](https://elevenlabs.io/docs/api-reference/voices/search), [speech conversion](https://elevenlabs.io/docs/api-reference/text-to-speech/convert), [models](https://elevenlabs.io/docs/overview/models). No deprecated v1 voices endpoint is used.
 
 Validation status for own-account delivery: 28 unit tests and live-Supabase integration pass; production build and TypeScript pass. Repository lint reports an existing frontend `react-hooks/set-state-in-effect` error at `components/VoiceCast.tsx:37`, plus warnings. That frontend-owned file was not edited in this backend change.
+
+## ElevenLabs public voice library
+
+`GET /api/production?view=voiceLibrary` calls the authenticated shared-library endpoint using the connected account key. Supported filters: `search`, `language`, `gender`, `age`, `accent`, `locale`, `category` (professional/famous/high_quality), repeated `use_cases` and `descriptives`, `featured`, `min_notice_period_days`, `include_custom_rates`, `include_live_moderated`, `reader_app_enabled`, `owner_id`, `sort` (created_date/usage_character_count_1y/trending/cloned_by_count), `page` (zero-based, default 0), and `pageSize` (1–100, default 30, forwarded as page_size). Booleans use `true`/`false`. Unknown parameters are rejected. Each request loads one library page, not the entire library.
+
+Response: `{voices:[{voiceId,publicOwnerId,name,description,previewUrl,labels:{gender,age,accent,language,descriptive,use_case},category,inAccount}],hasMore,total}`. Missing optional label values and preview/category are null; missing description is empty. `inAccount` compares against all `/v2/voices` account pages, including original voice/owner metadata for copies with changed IDs. The UI plays previewUrl directly and requests the next page when needed.
+
+POST `/api/production` `{action:'addLibraryVoice',publicOwnerId,voiceId,name}` returns `{voiceId,name}` using the ID returned by ElevenLabs. An existing account voice returns its current `{voiceId,name,already:true}` without a POST or renaming it. After adding, reload the account catalog. Server actions in `lib/elevenlabs-actions.ts`: `voiceLibrary(filters)` and `addLibraryVoice({publicOwnerId,voiceId,name})`. The provider add request sends only `{new_name:name}`; there is no automatic retry. Concurrent independent add requests are not globally serialized; the existing check always reads the latest account list before adding.
+
+New stable errors: `elevenlabs_rate_limited` (429), `elevenlabs_voice_limit` (no free voice slots), `elevenlabs_voice_not_shareable` (sharing unavailable). Existing account/key/quota/failed codes remain. Error bodies never include upstream text or credentials.
+
+The server atomically reserves `min(600,1+floor(page*pageSize/50))` tokens per request in a rolling 60-second Supabase window, max 600 per user. Parallel workers share the budget. Refused requests never reach the provider; provider 429 also maps to rate_limited (usage elsewhere in ElevenLabs can consume additional provider budget). No automatic retry/backoff loop. The server-only `consume_voice_library` RPC and request table were applied in migration `20261129120001_voice_library_limit` to directors-bible (hlhxsuvtfyctyjdcyvaw).
+
+**Key permissions for Claude’s connection UI:** enable **Voices: Read** for account/library listing and **Voices: Write** for adding library voices. Speech generation separately needs Text to Speech access. Existing read-only keys must be replaced or granted write access before adding.
+
+Validation: mocked ElevenLabs tests cover filters, pagination, token cost, account copies, successful add, already-present/no POST and all three new errors. Live-Supabase integration checks concurrent budget reservations and browser access denial. No voice was added to Juan’s real account during development.
+
+Official docs checked: [shared library filters](https://elevenlabs.io/docs/api-reference/voices/voice-library/get-shared), [add shared voice](https://elevenlabs.io/docs/api-reference/voices/voice-library/share) (the task's old add-sharing-voice URL has moved), [rate-limit changelog](https://elevenlabs.io/docs/changelog/2026/11/23).

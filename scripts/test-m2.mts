@@ -95,6 +95,7 @@ try{
  const noBuzzy:BuzzyProvider={async call(){throw Error('account job must not call Buzzy')}}
  assert.equal(await submitJob(aj.id,noBuzzy,direct),'complete');await submitJob(aj.id,noBuzzy,direct);assert.equal(directCalls,1)
  const at=ok(await admin.from('tries').select('*').eq('job_id',aj.id).single());objects.push(at.file_path);assert.equal(at.source,'elevenlabs');assert.equal(at.actual_credits,0);assert.equal(at.decision,'pending')
+ const costs=await Promise.all([400,400].map(cost=>admin.rpc('consume_voice_library',{p_user:u.id,p_cost:cost})));assert.equal(costs.filter(r=>ok(r)).length,1);assert.equal(ok(await admin.rpc('consume_voice_library',{p_user:u.id,p_cost:200})),true);assert.equal(ok(await admin.rpc('consume_voice_library',{p_user:u.id,p_cost:1})),false);assert.ok((await user.rpc('consume_voice_library',{p_user:u.id,p_cost:1})).error);console.log('PASS shared-voice sliding budget: concurrent 400-token requests, 600 ceiling, browser RPC denied')
  console.log('PASS encrypted ElevenLabs key storage, invalid key preserves existing key, private access, direct/Buzzy routing and no resubmit')
 }catch(e){console.error(e instanceof Error?e.message:(e as {message?:string}).message??'integration_failed');process.exitCode=1}
 finally{if(objects.length)await admin.storage.from('production-media').remove(objects.filter(Boolean));for(const id of accounts)await admin.auth.admin.deleteUser(id)}
