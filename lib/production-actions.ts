@@ -6,6 +6,7 @@ import {adminClient} from './supabase/admin'
 import {getProjectId} from './projects'
 import {generationInput,modelSpec,estimate} from './buzzy/contracts'
 import {produceMedia} from '../workflows/production'
+import {listPrices} from './prices'
 import {syncModels as sync} from './production'
 export async function syncModelCatalog(){return sync()}
 export async function setMonthlyCreditLimit(projectId:string,limit:number){const {supabase}=await requireUser();const {data,error}=await supabase.from('projects').update({monthly_credit_limit:z.number().nonnegative().max(1000000).parse(limit)}).eq('id',z.uuid().parse(projectId)).select().single();if(error)throw error;return data}
@@ -13,7 +14,7 @@ export async function quoteGeneration(input:z.input<typeof generationInput>){
  const p=generationInput.parse(input),{supabase,userId}=await requireUser(),projectId=await getProjectId(p.projectId)
  const {data:m,error}=await supabase.from('model_catalog').select('*').eq('id',p.model).single();if(error)throw error
  if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw new Error('model_catalog_stale')
- const model=modelSpec.parse(m.spec);if(input.maxAttempts===undefined)p.maxAttempts=model.kind==='image'?3:1;const credits=estimate(model,p)
+ const model=modelSpec.parse({...m.spec as object,prices:(await listPrices()).filter(v=>v.model===p.model)});if(input.maxAttempts===undefined)p.maxAttempts=model.kind==='image'?3:1;const credits=estimate(model,p)
  if(p.shotId){const {error}=await supabase.from('shots').select('id').eq('id',p.shotId).eq('project_id',projectId).is('archived_at',null).single();if(error)throw error}
  if(p.blockId){const {error}=await supabase.from('video_blocks').select('id').eq('id',p.blockId).eq('project_id',projectId).single();if(error)throw error;if(model.kind!=='clip')throw new Error('block_requires_clip')}
  if(p.assetViewId){const {data:v,error}=await supabase.from('asset_views').select('asset_id').eq('id',p.assetViewId).is('deleted_at',null).single();if(error)throw error;const {error:le}=await supabase.from('project_assets').select('asset_id').eq('asset_id',v.asset_id).eq('project_id',projectId).single();if(le)throw le;if(model.kind!=='image')throw new Error('view_requires_image')}

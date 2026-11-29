@@ -419,6 +419,33 @@ export type Database = {
         }
         Relationships: []
       }
+      model_prices: {
+        Row: {
+          credits: number
+          model: string
+          per: string
+          resolution: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          credits: number
+          model: string
+          per: string
+          resolution: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          credits?: number
+          model?: string
+          per?: string
+          resolution?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       production_jobs: {
         Row: {
           asset_view_id: string | null
@@ -962,6 +989,7 @@ export type Database = {
       }
       tries: {
         Row: {
+          actual_credits: number | null
           asset_id: string | null
           asset_view_id: string | null
           block_id: string | null
@@ -983,6 +1011,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          actual_credits?: number | null
           asset_id?: string | null
           asset_view_id?: string | null
           block_id?: string | null
@@ -1004,6 +1033,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          actual_credits?: number | null
           asset_id?: string | null
           asset_view_id?: string | null
           block_id?: string | null
@@ -1286,6 +1316,7 @@ export type Database = {
       complete_upload: {
         Args: { p_id: string; p_thumbnail?: string; p_user: string }
         Returns: {
+          actual_credits: number | null
           asset_id: string | null
           asset_view_id: string | null
           block_id: string | null
@@ -1316,6 +1347,7 @@ export type Database = {
       decide_try: {
         Args: { p_decision: string; p_try: string }
         Returns: {
+          actual_credits: number | null
           asset_id: string | null
           asset_view_id: string | null
           block_id: string | null
@@ -1390,6 +1422,7 @@ export type Database = {
           p_shot_id?: string
         }
         Returns: {
+          actual_credits: number | null
           asset_id: string | null
           asset_view_id: string | null
           block_id: string | null
