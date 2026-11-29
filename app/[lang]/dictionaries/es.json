@@ -398,7 +398,8 @@
     "allUnknown": "No hay precio guardado para este modelo, el costo lo ves después en Buzzy. Cada clip se ejecuta exactamente 1 vez.",
     "allSkipped": "Omitido porque una toma no tiene imagen aprobada o los ajustes no encajan: bloque {x}",
     "allNone": "Ningún bloque está listo para iniciar.",
-    "allNeed": "Configura primero 1 bloque, con modelo y calidad. Ese bloque será la plantilla para todos los demás."
+    "allNeed": "Configura primero 1 bloque, con modelo y calidad. Ese bloque será la plantilla para todos los demás.",
+    "draftNone": "Borrador: este modelo no tiene resolución baja, se ejecuta en {r}"
   },
   "login": {
     "title": "Iniciar sesión",

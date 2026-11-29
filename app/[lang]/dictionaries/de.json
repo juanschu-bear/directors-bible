@@ -398,7 +398,8 @@
     "allUnknown": "Für dieses Modell ist kein Preis hinterlegt, die Kosten siehst du danach bei Buzzy. Jeder Clip läuft genau 1 Mal.",
     "allSkipped": "Übersprungen, weil ein Shot kein freigegebenes Bild hat oder die Einstellung nicht passt: Block {x}",
     "allNone": "Kein Block ist startbereit.",
-    "allNeed": "Richte zuerst 1 Block ein, mit Modell und Qualität. Dieser Block ist dann die Vorlage für alle anderen."
+    "allNeed": "Richte zuerst 1 Block ein, mit Modell und Qualität. Dieser Block ist dann die Vorlage für alle anderen.",
+    "draftNone": "Entwurf: dieses Modell hat keine kleine Auflösung, es läuft in {r}"
   },
   "login": {
     "title": "Anmelden",

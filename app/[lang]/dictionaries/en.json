@@ -398,7 +398,8 @@
     "allUnknown": "No price is stored for this model, you see the cost at Buzzy afterwards. Every clip runs exactly once.",
     "allSkipped": "Skipped because a shot has no approved image or the settings do not fit: block {x}",
     "allNone": "No block is ready to start.",
-    "allNeed": "Set up 1 block first, with model and quality. That block is then the template for all others."
+    "allNeed": "Set up 1 block first, with model and quality. That block is then the template for all others.",
+    "draftNone": "Draft: this model has no small resolution, it runs in {r}"
   },
   "login": {
     "title": "Sign in",
