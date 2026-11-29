@@ -379,7 +379,16 @@
     "voice": "Guion de voz",
     "voiceLead": "Crea un guion con etiquetas de emoción para ElevenLabs a partir de las líneas habladas. Las palabras no cambian.",
     "makeVoice": "Crear guion",
-    "voiceCopy": "Copiar guion"
+    "voiceCopy": "Copiar guion",
+    "sendTitle": "Estas imágenes se envían a Buzzy",
+    "sendYes": "se envía",
+    "sendNo": "sin imagen aprobada",
+    "sendOver": "no cabe, el modelo acepta menos imágenes",
+    "sendWarn": "Al menos 1 toma no tiene imagen aprobada. Sin imagen, el modelo inventa esa toma libremente. Aprueba primero la imagen.",
+    "runTitle": "El clip se está generando",
+    "runText": "Iniciado {time}. Un clip suele tardar unos minutos. La página se actualiza sola y el clip terminado aparece aquí en el bloque.",
+    "runStarted": "Iniciado. El estado aparece aquí mismo en el bloque.",
+    "runFailed": "El último intento falló. El motivo está en Producción."
   },
   "login": {
     "title": "Iniciar sesión",

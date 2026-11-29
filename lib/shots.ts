@@ -33,7 +33,7 @@ export function formatSeconds(value: number, locale: string) {
 
 export type ShotRecord = Database['public']['Tables']['shots']['Row'] & Pick<Shot, 'stillStatus' | 'clipStatus'>
 export type TryRecord = Database['public']['Tables']['tries']['Row']
-export type ShotSummary = ShotRecord & { latestTry: TryRecord | null; thumbnailUrl: string | null }
+export type ShotSummary = ShotRecord & { latestTry: TryRecord | null; thumbnailUrl: string | null; stillPath: string | null }
 
 export async function listShots(projectId?: string): Promise<ShotSummary[]> {
   const { supabase } = await requireUser()
@@ -49,7 +49,8 @@ export async function listShots(projectId?: string): Promise<ShotSummary[]> {
     const mine = stills.filter((x) => x.shot_id === shot.id)
     // The approved still represents the shot; without one, the newest attempt does.
     const pick = mine.find((x) => x.decision === 'approved') ?? mine[0]
-    return { ...shot, latestTry: tries[0] ?? null, thumbnailUrl: pick ? await signedMediaUrl(pick.thumbnail_path ?? pick.file_path) : null }
+    // stillPath is the approved still only: it is what a video block sends along as its image.
+    return { ...shot, latestTry: tries[0] ?? null, thumbnailUrl: pick ? await signedMediaUrl(pick.thumbnail_path ?? pick.file_path) : null, stillPath: pick?.decision === 'approved' ? pick.file_path : null }
   })) as Promise<ShotSummary[]>
 }
 

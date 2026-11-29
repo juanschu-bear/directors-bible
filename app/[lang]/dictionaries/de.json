@@ -379,7 +379,16 @@
     "voice": "Sprech-Script",
     "voiceLead": "Erzeugt aus den Sprechzeilen ein Script mit Gefühls-Tags für ElevenLabs. Die Worte bleiben unverändert.",
     "makeVoice": "Script erzeugen",
-    "voiceCopy": "Script kopieren"
+    "voiceCopy": "Script kopieren",
+    "sendTitle": "Diese Bilder gehen mit an Buzzy",
+    "sendYes": "geht mit",
+    "sendNo": "kein freigegebenes Bild",
+    "sendOver": "passt nicht mehr, das Modell nimmt weniger Bilder",
+    "sendWarn": "Mindestens 1 Shot hat kein freigegebenes Bild. Ohne Bild erfindet das Modell diesen Shot frei. Gib erst das Bild frei.",
+    "runTitle": "Der Clip wird gerade erzeugt",
+    "runText": "Gestartet {time}. Ein Clip braucht meist einige Minuten. Die Seite lädt sich selbst neu, der fertige Clip erscheint hier im Block.",
+    "runStarted": "Gestartet. Der Stand erscheint gleich hier im Block.",
+    "runFailed": "Der letzte Versuch ist fehlgeschlagen. Den Grund siehst du unter Produktion."
   },
   "login": {
     "title": "Anmelden",

@@ -379,7 +379,16 @@
     "voice": "Voice script",
     "voiceLead": "Creates a script with emotion tags for ElevenLabs from the spoken lines. The words stay unchanged.",
     "makeVoice": "Create script",
-    "voiceCopy": "Copy script"
+    "voiceCopy": "Copy script",
+    "sendTitle": "These images go to Buzzy",
+    "sendYes": "goes along",
+    "sendNo": "no approved image",
+    "sendOver": "does not fit, the model takes fewer images",
+    "sendWarn": "At least 1 shot has no approved image. Without an image the model invents that shot freely. Approve the image first.",
+    "runTitle": "The clip is being generated",
+    "runText": "Started {time}. A clip usually takes a few minutes. The page refreshes itself, the finished clip appears here in the block.",
+    "runStarted": "Started. The state appears right here in the block.",
+    "runFailed": "The last attempt failed. You see the reason under Production."
   },
   "login": {
     "title": "Sign in",

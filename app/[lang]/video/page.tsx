@@ -5,6 +5,7 @@ import { formatSeconds, listShots } from '@/lib/shots'
 import { listBlocks, listMediaExports } from '@/lib/video'
 import { getProjectId } from '@/lib/projects'
 import { catalog, pick } from '@/lib/catalog'
+import { listJobs } from '@/lib/production'
 import { CopyButton } from '@/components/CopyButton'
 import { GenerateButton } from '@/components/GenerateButton'
 import { UploadDrop } from '@/components/UploadDrop'
@@ -22,7 +23,10 @@ export default async function VideoPage() {
   const dict = await getDictionary()
   const t = dict.video
   const g = dict.gen
-  const [shots, blocks, exportsList, models, projectId] = await Promise.all([listShots(), listBlocks(), listMediaExports(), catalog('clip'), getProjectId()])
+  const [shots, blocks, exportsList, models, projectId, jobs] = await Promise.all([listShots(), listBlocks(), listMediaExports(), catalog('clip'), getProjectId(), listJobs()])
+  // Clip jobs that are still on their way, by block. The block shows the state itself and the page keeps refreshing.
+  const live = new Map(jobs.filter((j) => j.block_id && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status)).map((j) => [j.block_id as string, j]))
+  const failed = new Map(jobs.filter((j) => j.block_id && ['failed', 'needs_juan'].includes(j.status)).reverse().map((j) => [j.block_id as string, j]))
   const totalDuration = shots.reduce((sum, s) => sum + s.dur, 0)
   const sec = (n: number) => formatSeconds(n, lang)
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
@@ -36,7 +40,7 @@ export default async function VideoPage() {
         <img className="only-dark" src="/banners/b_dark_video.jpg" alt="" />
       </div>
       <div className="wrap">
-        {running && <AutoRefresh seconds={8} />}
+        {(running || live.size > 0) && <AutoRefresh seconds={8} />}
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
         <div className="shotgrid">
           <div className="stack">
@@ -50,7 +54,12 @@ export default async function VideoPage() {
               const lines = list.filter((s) => s.vo)
               const next = blocks[bi + 1]
               const ready = model && b.generation_duration
-              const refs = Array.isArray(b.reference_paths) ? (b.reference_paths as string[]) : []
+              // The approved still of every shot in the block goes along, in shot order, as many as the model accepts.
+              const withStill = list.filter((s) => s.stillPath)
+              const sent = model ? withStill.slice(0, model.maxRefs) : withStill
+              const refs = sent.map((s) => s.stillPath as string)
+              const job = live.get(b.id)
+              const lastFail = !job && clips.length === 0 ? failed.get(b.id) : undefined
               return (
                 <article className="panel block" key={b.id} id={`block-${b.position}`}>
                   <div className="top2">
@@ -70,13 +79,21 @@ export default async function VideoPage() {
                     </div>
                     <p className="note" style={{ marginTop: 8 }}>{b.plan.cuts.map((c) => `Shot ${c.shot}: ${sec(c.start)} – ${sec(c.end)}`).join(' · ')}</p>
                   </div>
-                  {agent && (
-                    <div>
-                      <div className="note" style={{ marginBottom: 8 }}>{t.upload}</div>
-                      <div className="rulechips">{agent.refs.map((r) => <span key={r}>{r}</span>)}</div>
-                      {agent.missing.length > 0 && <p className="note" style={{ marginTop: 8 }}>{t.missing}: {agent.missing.join(', ')}</p>}
+                  <div>
+                    <div className="note" style={{ marginBottom: 8 }}>{t.sendTitle}</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                      {list.map((s) => {
+                        const goes = sent.includes(s)
+                        return (
+                          <Link key={s.no} href={`/${lang}/shots/${s.no}`} style={{ width: 150, textDecoration: 'none', color: 'inherit', opacity: goes ? 1 : .55 }}>
+                            {s.thumbnailUrl ? <img src={s.thumbnailUrl} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 10, display: 'block' }} /> : <div className="ph" style={{ aspectRatio: '16 / 9', borderRadius: 10 }}></div>}
+                            <span className="note" style={{ display: 'block', marginTop: 4 }}>{`Shot ${s.no}`} · {goes ? t.sendYes : s.stillPath ? t.sendOver : t.sendNo}</span>
+                          </Link>
+                        )
+                      })}
                     </div>
-                  )}
+                    {withStill.length < list.length && <p className="note" style={{ marginTop: 8, color: 'var(--coral)' }}>{t.sendWarn}</p>}
+                  </div>
                   {lines.length > 0 && <div><div className="note" style={{ marginBottom: 8 }}>{t.dialogue}</div>{lines.map((s) => <p key={s.no}><b>Shot {s.no}:</b> {s.vo}</p>)}</div>}
 
                   <details className="help" open={!ready && models.length > 0}>
@@ -105,9 +122,11 @@ export default async function VideoPage() {
                     <div style={{ display: 'grid', gap: 8 }}>
                       <div className="note">{t.platformPrompt}</div>
                       <div className="promptbox" style={{ whiteSpace: 'pre-wrap' }}>{b.prompt || b.plan.prompt}</div>
+                      {job ? <div className="pickbox" style={{ padding: '1rem 1.25rem' }}><strong>{t.runTitle}</strong><p className="note" style={{ margin: '4px 0 0' }}>{fill(t.runText, { time: df.format(new Date(job.created_at)) })}</p><div className="progress" aria-hidden="true"><i></i></div></div> : <>
+                      {lastFail && <p className="note" style={{ color: 'var(--coral)' }}>{t.runFailed}</p>}
                       <GenerateButton locale={lang} attempts={1}
                         input={{ projectId, blockId: b.id, model: model.id, prompt: b.prompt || b.plan.prompt, resolution: b.quality === 'draft' ? pick(model.resolutions, ['480p', '720p']) : pick(model.resolutions, ['1080p', '720p']), aspectRatio: pick(model.aspectRatios, ['16:9']), duration: b.generation_duration, references: refs }}
-                        labels={{ quote: g.clip, quoting: g.quoting, max: g.maxClip, confirm: g.confirm, cancel: g.cancel, started: g.started, error: g.error, unknown: dict.production.priceUnknown }} />
+                        labels={{ quote: g.clip, quoting: g.quoting, max: g.maxClip, confirm: g.confirm, cancel: g.cancel, started: t.runStarted, error: g.error, unknown: dict.production.priceUnknown }} /></>}
                     </div>
                   ) : models.length > 0 && <p className="note">{t.notSetup}</p>}
 
