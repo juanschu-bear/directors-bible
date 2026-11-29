@@ -6,7 +6,6 @@ import { imageModels as fallbackImage, videoModels as fallbackVideo } from '@/li
 import { catalog, pick, modelLabel } from '@/lib/catalog'
 import { listJobs } from '@/lib/production'
 import { listRules } from '@/lib/rules'
-import { Progress } from '@/components/Progress'
 import { getProjectId } from '@/lib/projects'
 import { GenerateButton } from '@/components/GenerateButton'
 import { CopyButton } from '@/components/CopyButton'
@@ -57,7 +56,6 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const n = shot.prompt.length
   const pct = Math.min(100, Math.round((n / im.maxPrompt) * 100))
   const refs = refRows.length > 0 ? refRows.map((r) => r.original_label) : shot.attach.split(',').map((x) => x.trim()).filter(Boolean)
-  const refPct = Math.min(100, Math.round((refs.length / im.maxRefs) * 100))
   // The print on the stage: the one picked in the row, else the approved one, else the newest.
   const sel = tries.find((x) => x.id === sp.try) ?? tries.find((x) => x.decision === 'approved') ?? tries[0]
   const behind = tries.filter((x) => x.id !== sel?.id).slice(0, 2)
