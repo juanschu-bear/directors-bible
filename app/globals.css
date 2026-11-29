@@ -635,3 +635,20 @@ footer.end{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--mute
 @keyframes sbspin{to{transform:rotate(360deg)}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}.btn:active{transform:none}.sb-spin{animation-duration:1.6s}}
+
+/* Projects overview */
+.pj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr));gap:1.25rem;margin-top:1.25rem}
+.pj-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;transition:transform 220ms cubic-bezier(.23,1,.32,1),box-shadow 220ms ease}
+.pj-card:hover{transform:translateY(-3px)}
+.pj-card.is-active{border-color:var(--brass)}
+.pj-cover{position:relative;aspect-ratio:16/9;background:var(--surface2);display:grid;place-items:center;color:var(--muted)}
+.pj-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.pj-cover em{position:absolute;left:12px;top:12px;font-style:normal;font-weight:650;font-size:.8rem;padding:5px 11px;border-radius:999px;background:var(--brass);color:#14100A}
+.pj-body{padding:1.1rem 1.25rem 1.25rem;display:grid;gap:8px}
+.pj-body h2{margin:0;font-size:1.25rem}
+.pj-bar{height:6px;border-radius:999px;background:var(--surface2);overflow:hidden}
+.pj-bar i{display:block;height:100%;background:var(--teal);border-radius:999px}
+.pj-acts{display:grid;gap:8px;margin-top:4px;justify-items:start}
+.pj-more summary{cursor:pointer;color:var(--muted);font-size:.9rem}
+.pj-new{border-style:dashed;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.pj-card{transition:none}.pj-card:hover{transform:none}}

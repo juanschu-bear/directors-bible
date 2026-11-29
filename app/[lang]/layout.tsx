@@ -38,6 +38,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s Bible</Link>
             <nav className="nav" aria-label={dict.shell.screens}>
               {signedIn && (<>
+              <Link href={`/${lang}/projects`}>{dict.nav.projects}</Link>
               <Link href={`/${lang}`}>{dict.nav.board}</Link>
               <Link href={`/${lang}/write`}>{dict.nav.write}</Link>
               <Link href={`/${lang}/bible`}>{dict.nav.bible}</Link>

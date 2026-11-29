@@ -15,7 +15,8 @@
     "export": "Exportación",
     "write": "Escribir",
     "production": "Producción",
-    "prompts": "Prompts"
+    "prompts": "Prompts",
+    "projects": "Proyectos"
   },
   "board": {
     "shots": "shots",
@@ -439,7 +440,11 @@
     "promptOld": "Este bloque todavía tiene un prompt anterior. Abre \"Cambiar modelo, calidad o vía\" y guarda una vez, así recibe el actual.",
     "resolution": "Resolución",
     "resolutionHint": "La lista muestra lo que el modelo elegido ofrece de verdad. Más pequeña es más económica.",
-    "formHint": "La descripción continua es el caso normal. Marcas de tiempo solo si un modelo no acierta los cortes de otro modo."
+    "formHint": "La descripción continua es el caso normal. Marcas de tiempo solo si un modelo no acierta los cortes de otro modo.",
+    "handTitle": "Entrega al agente de Buzzy",
+    "handText": "La dirección la hace Buzzy. Aquí recibes todo lo que el agente necesita, ya ordenado: por bloque 1 carpeta con las imágenes aprobadas de las tomas en orden de película, las imágenes de los personajes y el prompt como archivo de texto.",
+    "handAll": "Descargar los {n} bloques como carpetas",
+    "handBlock": "Descargar carpeta para Buzzy"
   },
   "login": {
     "title": "Iniciar sesión",
@@ -770,5 +775,26 @@
     "view": "Ver y cambiar el texto",
     "save": "Guardar como versión nueva",
     "hint": "Escribe los campos entre corchetes, por ejemplo [IDEA]."
+  },
+  "projects": {
+    "title": "Proyectos",
+    "lead": "Cada película es 1 proyecto con su propia Story Bible, sus tomas y sus imágenes. Los personajes y lugares del Mundo se pueden reutilizar en cada proyecto.",
+    "active": "abierto",
+    "noCover": "Todavía sin imagen",
+    "state": "{a} de {n} imágenes aprobadas · {s}",
+    "empty": "Todavía sin tomas",
+    "since": "creado {d}",
+    "open": "Abrir este proyecto",
+    "more": "Renombrar o archivar",
+    "name": "Nombre del proyecto",
+    "rename": "Renombrar",
+    "archive": "Mover al archivo",
+    "restore": "Recuperar del archivo",
+    "newTitle": "Proyecto nuevo",
+    "newText": "Empieza vacío y te lleva directo a escribir: idea, guion, planificador de tomas.",
+    "length": "Duración prevista en segundos",
+    "createBtn": "Crear proyecto",
+    "archiveTitle": "Archivo",
+    "archiveText": "Los proyectos archivados se conservan completos y se pueden recuperar en cualquier momento."
   }
 }

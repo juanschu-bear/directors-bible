@@ -15,7 +15,8 @@
     "export": "Export",
     "write": "Write",
     "production": "Production",
-    "prompts": "Prompts"
+    "prompts": "Prompts",
+    "projects": "Projects"
   },
   "board": {
     "shots": "shots",
@@ -439,7 +440,11 @@
     "promptOld": "This block still has an older prompt. Open \"Change model, quality or route\" and save once, then it gets the current one.",
     "resolution": "Resolution",
     "resolutionHint": "The list shows what the chosen model really offers. Smaller is cheaper.",
-    "formHint": "Continuous description is the normal case. Timestamps only when a model otherwise misses the cuts."
+    "formHint": "Continuous description is the normal case. Timestamps only when a model otherwise misses the cuts.",
+    "handTitle": "Hand-over to the Buzzy agent",
+    "handText": "Buzzy does the directing. Here you get everything the agent needs, sorted: per block 1 folder with the approved shot images in film order, the images of the figures and the prompt as a text file.",
+    "handAll": "Download all {n} blocks as folders",
+    "handBlock": "Download folder for Buzzy"
   },
   "login": {
     "title": "Sign in",
@@ -770,5 +775,26 @@
     "view": "View and change text",
     "save": "Save as new version",
     "hint": "Write fields in square brackets, for example [IDEA]."
+  },
+  "projects": {
+    "title": "Projects",
+    "lead": "Every film is 1 project with its own Story Bible, shots and images. Figures and places from the World can be reused in every project.",
+    "active": "open",
+    "noCover": "No image yet",
+    "state": "{a} of {n} images approved · {s}",
+    "empty": "No shots yet",
+    "since": "created {d}",
+    "open": "Open this project",
+    "more": "Rename or archive",
+    "name": "Project name",
+    "rename": "Rename",
+    "archive": "Move to archive",
+    "restore": "Restore from archive",
+    "newTitle": "New project",
+    "newText": "Starts empty and takes you straight to writing: idea, script, shot planner.",
+    "length": "Planned length in seconds",
+    "createBtn": "Create project",
+    "archiveTitle": "Archive",
+    "archiveText": "Archived projects are kept in full and can be restored at any time."
   }
 }

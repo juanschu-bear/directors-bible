@@ -15,7 +15,8 @@
     "export": "Export",
     "write": "Schreiben",
     "production": "Produktion",
-    "prompts": "Prompts"
+    "prompts": "Prompts",
+    "projects": "Projekte"
   },
   "board": {
     "shots": "Shots",
@@ -439,7 +440,11 @@
     "promptOld": "Dieser Block hat noch einen älteren Prompt. Öffne \"Modell, Qualität oder Weg ändern\" und speichere einmal neu, dann bekommt er den aktuellen.",
     "resolution": "Auflösung",
     "resolutionHint": "Die Liste zeigt, was das gewählte Modell wirklich anbietet. Kleiner ist günstiger.",
-    "formHint": "Durchgehende Beschreibung ist der Normalfall. Zeitstempel nur, wenn ein Modell die Schnitte sonst nicht trifft."
+    "formHint": "Durchgehende Beschreibung ist der Normalfall. Zeitstempel nur, wenn ein Modell die Schnitte sonst nicht trifft.",
+    "handTitle": "Übergabe an den Buzzy-Agenten",
+    "handText": "Die Regie macht Buzzy. Hier bekommst du alles, was der Agent braucht, fertig sortiert: pro Block 1 Ordner mit den freigegebenen Shot-Bildern in Filmreihenfolge, den Bildern der Figuren und dem Prompt als Textdatei.",
+    "handAll": "Alle {n} Blöcke als Ordner herunterladen",
+    "handBlock": "Ordner für Buzzy herunterladen"
   },
   "login": {
     "title": "Anmelden",
@@ -770,5 +775,26 @@
     "view": "Text ansehen und ändern",
     "save": "Als neue Version speichern",
     "hint": "Felder schreibst du in eckigen Klammern, zum Beispiel [IDEA]."
+  },
+  "projects": {
+    "title": "Projekte",
+    "lead": "Jeder Film ist 1 Projekt mit eigener Story Bible, eigenen Shots und eigenen Bildern. Figuren und Orte aus der Welt kannst du in jedem Projekt wiederverwenden.",
+    "active": "geöffnet",
+    "noCover": "Noch kein Bild",
+    "state": "{a} von {n} Bildern freigegeben · {s}",
+    "empty": "Noch keine Shots",
+    "since": "angelegt {d}",
+    "open": "Dieses Projekt öffnen",
+    "more": "Umbenennen oder ablegen",
+    "name": "Name des Projekts",
+    "rename": "Umbenennen",
+    "archive": "Ins Archiv legen",
+    "restore": "Aus dem Archiv holen",
+    "newTitle": "Neues Projekt",
+    "newText": "Startet leer und führt dich direkt zum Schreiben: Idee, Drehbuch, Shot-Planner.",
+    "length": "Geplante Länge in Sekunden",
+    "createBtn": "Projekt anlegen",
+    "archiveTitle": "Archiv",
+    "archiveText": "Abgelegte Projekte bleiben vollständig erhalten und lassen sich jederzeit zurückholen."
   }
 }

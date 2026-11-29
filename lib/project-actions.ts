@@ -18,3 +18,6 @@ export async function renameProject(projectId:string,title:string){
 export async function archiveProject(projectId:string){
  const {supabase}=await requireUser();const {data,error}=await supabase.from('projects').update({archived_at:new Date().toISOString()}).eq('id',z.uuid().parse(projectId)).select().single();if(error)throw error;refresh();return data
 }
+export async function restoreProject(projectId:string){
+ const {supabase}=await requireUser();const {data,error}=await supabase.from('projects').update({archived_at:null}).eq('id',z.uuid().parse(projectId)).select().single();if(error)throw error;refresh();return data
+}

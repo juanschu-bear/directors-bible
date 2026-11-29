@@ -56,6 +56,12 @@ export default async function VideoPage() {
         <div className="shotgrid">
           <div className="stack">
             <p className="note">{fill(t.sum, { n: blocks.length, dur: sec(totalDuration) })}</p>
+            <div className="pickbox" style={{ padding: '1.25rem 1.5rem', display: 'grid', gap: 10 }}>
+              <strong style={{ fontSize: '1.15rem' }}>{t.handTitle}</strong>
+              <p className="note" style={{ margin: 0 }}>{t.handText}</p>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+              <a className="btn primary" style={{ justifySelf: 'start' }} href="/api/exports?format=handover&block=all" download>{fill(t.handAll, { n: blocks.length })}</a>
+            </div>
             {(() => {
               // The first block that is set up is the template: its model and quality go to every block that has no approved clip yet.
               const tpl = blocks.find((b) => b.model && models.some((m) => m.id === b.model))
@@ -153,7 +159,7 @@ export default async function VideoPage() {
                 <article className="panel block" key={b.id} id={`block-${b.position}`}>
                   <div className="top2">
                     <h2>{fill(t.block, { n: bi + 1 })}</h2>
-                    <div className="actions">{agentText && <CopyButton text={agentText} label={t.agentCopy} done={t.copied} />}</div>
+                    <div className="actions">{/* eslint-disable-next-line @next/next/no-html-link-for-pages */}<a className="btn primary" href={`/api/exports?format=handover&block=${b.id}`} download>{t.handBlock}</a>{agentText && <CopyButton text={agentText} label={t.agentCopy} done={t.copied} />}</div>
                   </div>
                   <div className="sub"><span><b>{fill(t.shots, { a: b.shot_from, b: b.shot_to })}</b></span><span>{sec(b.plan.duration)}</span>{b.generation_duration && <span>{fill(t.genDuration, { x: sec(b.generation_duration) })}</span>}</div>
                   <div>
