@@ -378,6 +378,27 @@ export type Database = {
         }
         Relationships: []
       }
+      elevenlabs_library_requests: {
+        Row: {
+          cost: number
+          created_at: string
+          id: number
+          user_id: string
+        }
+        Insert: {
+          cost: number
+          created_at?: string
+          id?: never
+          user_id: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: []
+      }
       media_exports: {
         Row: {
           created_at: string
@@ -1404,6 +1425,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      consume_voice_library: {
+        Args: { p_cost: number; p_user: string }
+        Returns: boolean
       }
       decide_try: {
         Args: { p_decision: string; p_try: string }

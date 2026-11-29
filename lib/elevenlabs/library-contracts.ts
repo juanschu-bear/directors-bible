@@ -1,0 +1,9 @@
+import {z} from 'zod'
+const text=z.string().trim().min(1).max(500).optional()
+const bool=z.preprocess(v=>v==='true'?true:v==='false'?false:v,z.boolean().optional())
+export const libraryFilters=z.object({search:text,language:text,gender:text,age:text,accent:text,locale:text,category:z.enum(['professional','famous','high_quality']).optional(),use_cases:z.array(z.string().max(100)).max(20).optional(),descriptives:z.array(z.string().max(100)).max(20).optional(),featured:bool,min_notice_period_days:z.coerce.number().int().min(0).optional(),include_custom_rates:bool,include_live_moderated:bool,reader_app_enabled:bool,owner_id:text,sort:z.enum(['created_date','usage_character_count_1y','trending','cloned_by_count']).optional(),page:z.coerce.number().int().min(0).max(1000000).default(0),pageSize:z.coerce.number().int().min(1).max(100).default(30)}).strict()
+export type LibraryFilters=z.input<typeof libraryFilters>
+export function libraryQuery(input:LibraryFilters){const p=libraryFilters.parse(input),query=new URLSearchParams();for(const [key,value] of Object.entries(p)){if(value===undefined)continue;for(const v of Array.isArray(value)?value:[value])query.append(key==='pageSize'?'page_size':key,String(v))}return {query,cost:Math.min(600,1+Math.floor(p.page*p.pageSize/50))}}
+export const addLibraryInput=z.object({publicOwnerId:z.string().regex(/^[A-Za-z0-9_-]+$/).max(256),voiceId:z.string().regex(/^[A-Za-z0-9_-]+$/).max(256),name:z.string().trim().min(1).max(256)}).strict()
+const optional=z.string().nullable().optional()
+export const libraryResponse=z.object({voices:z.array(z.object({voice_id:z.string(),public_owner_id:z.string(),name:z.string(),description:optional,preview_url:optional,gender:optional,age:optional,accent:optional,language:optional,descriptive:optional,use_case:optional,category:optional})),has_more:z.boolean(),total_count:z.number().nonnegative().default(0),last_sort_id:optional})
