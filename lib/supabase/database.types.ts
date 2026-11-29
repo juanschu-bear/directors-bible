@@ -378,6 +378,27 @@ export type Database = {
         }
         Relationships: []
       }
+      elevenlabs_library_requests: {
+        Row: {
+          cost: number
+          created_at: string
+          id: number
+          user_id: string
+        }
+        Insert: {
+          cost: number
+          created_at?: string
+          id?: never
+          user_id: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: []
+      }
       media_exports: {
         Row: {
           created_at: string
@@ -482,6 +503,60 @@ export type Database = {
         }
         Relationships: []
       }
+      narration_lines: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          project_id: string
+          shot_from: number
+          shot_to: number
+          speaker_asset_id: string | null
+          text: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          position: number
+          project_id: string
+          shot_from: number
+          shot_to: number
+          speaker_asset_id?: string | null
+          text: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          project_id?: string
+          shot_from?: number
+          shot_to?: number
+          speaker_asset_id?: string | null
+          text?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "narration_lines_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "narration_lines_speaker_asset_id_user_id_fkey"
+            columns: ["speaker_asset_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assets"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       production_jobs: {
         Row: {
           asset_view_id: string | null
@@ -497,6 +572,7 @@ export type Database = {
           kind: string
           max_attempts: number
           model: string
+          narration_line_id: string | null
           parameters: Json
           project_id: string
           prompt: string
@@ -523,6 +599,7 @@ export type Database = {
           kind: string
           max_attempts?: number
           model: string
+          narration_line_id?: string | null
           parameters: Json
           project_id: string
           prompt: string
@@ -549,6 +626,7 @@ export type Database = {
           kind?: string
           max_attempts?: number
           model?: string
+          narration_line_id?: string | null
           parameters?: Json
           project_id?: string
           prompt?: string
@@ -574,6 +652,13 @@ export type Database = {
             columns: ["block_id", "user_id"]
             isOneToOne: false
             referencedRelation: "video_blocks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "production_jobs_narration_line_id_user_id_fkey"
+            columns: ["narration_line_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "narration_lines"
             referencedColumns: ["id", "user_id"]
           },
           {
@@ -1061,6 +1146,7 @@ export type Database = {
           job_attempt: number | null
           job_id: string | null
           kind: string
+          narration_line_id: string | null
           prompt_used: string
           shot_id: string | null
           source: string
@@ -1083,6 +1169,7 @@ export type Database = {
           job_attempt?: number | null
           job_id?: string | null
           kind: string
+          narration_line_id?: string | null
           prompt_used?: string
           shot_id?: string | null
           source: string
@@ -1105,6 +1192,7 @@ export type Database = {
           job_attempt?: number | null
           job_id?: string | null
           kind?: string
+          narration_line_id?: string | null
           prompt_used?: string
           shot_id?: string | null
           source?: string
@@ -1140,6 +1228,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "production_jobs"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tries_narration_line_id_user_id_fkey"
+            columns: ["narration_line_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "narration_lines"
+            referencedColumns: ["id", "user_id"]
           },
           {
             foreignKeyName: "tries_shot_id_user_id_fkey"
@@ -1391,6 +1486,7 @@ export type Database = {
           job_attempt: number | null
           job_id: string | null
           kind: string
+          narration_line_id: string | null
           prompt_used: string
           shot_id: string | null
           source: string
@@ -1404,6 +1500,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      consume_voice_library: {
+        Args: { p_cost: number; p_user: string }
+        Returns: boolean
       }
       decide_try: {
         Args: { p_decision: string; p_try: string }
@@ -1422,6 +1522,7 @@ export type Database = {
           job_attempt: number | null
           job_id: string | null
           kind: string
+          narration_line_id: string | null
           prompt_used: string
           shot_id: string | null
           source: string
@@ -1497,6 +1598,7 @@ export type Database = {
           job_attempt: number | null
           job_id: string | null
           kind: string
+          narration_line_id: string | null
           prompt_used: string
           shot_id: string | null
           source: string
@@ -1553,6 +1655,7 @@ export type Database = {
           kind: string
           max_attempts: number
           model: string
+          narration_line_id: string | null
           parameters: Json
           project_id: string
           prompt: string
@@ -1575,6 +1678,27 @@ export type Database = {
       rule_matches_shot: {
         Args: { scope: Json; shot: string }
         Returns: boolean
+      }
+      save_narration: {
+        Args: { p_lines: Json; p_project: string }
+        Returns: {
+          created_at: string
+          id: string
+          position: number
+          project_id: string
+          shot_from: number
+          shot_to: number
+          speaker_asset_id: string | null
+          text: string
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "narration_lines"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       set_view_from_try: {
         Args: { p_try: string; p_view: string }
