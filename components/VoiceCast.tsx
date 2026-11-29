@@ -1,16 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 type Source = 'account' | 'buzzy'
 type Voice = { voiceId: string; name: string; previewUrl: string | null; description?: string; category?: string | null; labels: Record<string, unknown> }
-type Speaker = { assetId: string; name: string; voiceId: string | null; voiceName: string | null; previewUrl: string | null; voiceSource: Source; shots: number[] }
+type Speaker = { assetId: string; name: string; voiceId: string | null; voiceName: string | null; previewUrl: string | null; voiceSource: Source; shots: number[]; lines: string[] }
 type Labels = {
   load: string; loading: string; loadError: string; search: string; choose: string; save: string; saved: string; none: string; current: string; shots: string; count: string
   library: string; libraryNote: string; libraryNoteMine: string
   acctTitle: string; acctLead: string; acctKey: string; acctConnect: string; acctConnecting: string; acctOn: string; acctOff: string; acctOffDone: string; acctTip: string
   srcMine: string; srcBuzzy: string; srcNeed: string; tagMine: string; tagBuzzy: string; empty: string
+  forWho: string; says: string; give: string; giving: string; given: string; play: string; stop: string; fAll: string; fLang: string; fGender: string; fAge: string; female: string; male: string; young: string; middle: string; old: string; more: string
   errInvalid: string; errQuota: string; errVoice: string; errNot: string; errOther: string
 }
 
@@ -23,6 +24,11 @@ const call = async (url: string, body?: Record<string, unknown>) => {
 }
 const tag = (v: Voice) => [v.category, ...['gender', 'age', 'accent', 'language', 'descriptive', 'use_case'].map((k) => v.labels[k])].filter((x): x is string => typeof x === 'string' && x.length > 0).join(', ')
 
+const lab = (v: Voice, k: string) => { const x = v.labels[k]; return typeof x === 'string' ? x.trim().toLowerCase().replace(/[-\s]+/g, '_') : '' }
+const lang = (v: Voice) => lab(v, 'language').slice(0, 2)
+const split = (name: string) => { const m = name.split(/\s+[-–—]\s+/); return { head: m[0].trim(), sub: m.slice(1).join(', ').trim() } }
+const uniq = (list: string[]) => [...new Set(list.filter(Boolean))].sort()
+
 // One fixed voice per speaking figure. Voices come from the user's own ElevenLabs account or from the small Buzzy catalog.
 export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: Labels }) {
   const router = useRouter()
@@ -34,8 +40,21 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
   const [key, setKey] = useState('')
   const [linking, setLinking] = useState<'idle' | 'busy' | 'done' | 'off'>('idle')
   const [query, setQuery] = useState('')
-  const [pick, setPick] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState<string | null>(null)
+  const [who, setWho] = useState(speakers[0]?.assetId ?? '')
+  const [fl, setFl] = useState(''), [fg, setFg] = useState(''), [fa, setFa] = useState('')
+  const [giving, setGiving] = useState<string | null>(null)
+  const [playing, setPlaying] = useState<string | null>(null)
+  const [limit, setLimit] = useState(24)
+  const audio = useRef<HTMLAudioElement | null>(null)
+  const toggle = (v: Voice) => {
+    if (!v.previewUrl) return
+    if (playing === v.voiceId) { audio.current?.pause(); setPlaying(null); return }
+    audio.current?.pause()
+    const a = new Audio(v.previewUrl); audio.current = a; a.onended = () => setPlaying(null); a.onerror = () => setPlaying(null)
+    setPlaying(v.voiceId); void a.play().catch(() => setPlaying(null))
+  }
+  useEffect(() => () => { audio.current?.pause() }, [])
 
   const say = (code: string) => code === 'elevenlabs_key_invalid' ? labels.errInvalid : code === 'elevenlabs_quota' ? labels.errQuota : code === 'elevenlabs_voice_unavailable' ? labels.errVoice : code === 'elevenlabs_not_connected' ? labels.errNot : code.startsWith('elevenlabs') ? labels.errOther : labels.loadError
   const load = useCallback(async (src: Source) => {
@@ -44,7 +63,7 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
       setVoices(list); setState('idle'); setError(null)
     } catch (e) { setVoices(null); setState('error'); setError(e instanceof ApiError ? e.code : 'failed') }
   }, [])
-  const choose = (src: Source) => { setSource(src); setVoices(null); setState('busy'); setQuery(''); void load(src) }
+  const choose = (src: Source) => { audio.current?.pause(); setPlaying(null); setSource(src); setVoices(null); setState('busy'); setQuery(''); setFl(''); setFg(''); setFa(''); setLimit(24); void load(src) }
 
   useEffect(() => {
     let live = true
@@ -60,8 +79,18 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return (voices ?? []).filter((v) => !q || `${v.name} ${v.description ?? ''} ${tag(v)}`.toLowerCase().includes(q))
-  }, [voices, query])
+    return (voices ?? []).filter((v) => (!q || `${v.name} ${v.description ?? ''} ${tag(v)}`.toLowerCase().includes(q)) && (!fl || lang(v) === fl) && (!fg || lab(v, 'gender') === fg) && (!fa || lab(v, 'age') === fa))
+  }, [voices, query, fl, fg, fa])
+  const langs = useMemo(() => uniq((voices ?? []).map(lang)), [voices])
+  const genders = useMemo(() => uniq((voices ?? []).map((v) => lab(v, 'gender'))), [voices])
+  const ages = useMemo(() => uniq((voices ?? []).map((v) => lab(v, 'age'))), [voices])
+  const word = (x: string) => ({ female: labels.female, male: labels.male, young: labels.young, middle_aged: labels.middle, old: labels.old } as Record<string, string>)[x] ?? x.replace(/_/g, ' ')
+  const active = speakers.find((x) => x.assetId === who) ?? speakers[0]
+  const chips = (title: string, values: string[], value: string, set: (x: string) => void, show: (x: string) => string) => values.length > 1 && (
+    <div className="vc-row"><span className="vc-cap">{title}</span>
+      {['', ...values].map((x) => <button key={x || 'all'} type="button" className="vc-chip" aria-pressed={value === x} onClick={() => { set(x); setLimit(24) }}>{x ? show(x) : labels.fAll}</button>)}
+    </div>
+  )
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
@@ -112,61 +141,59 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
         </div>
       )}
 
-      {voices && (
+      {voices && source && active && (
         <>
-          <div className="field" style={{ maxWidth: '28rem' }}>
-            <label htmlFor="voice-search">{labels.search}</label>
-            <input className="input" id="voice-search" value={query} onChange={(e) => setQuery(e.target.value)} />
-            <span className="note">{labels.count.replace('{n}', String(shown.length)).replace('{m}', String(voices.length))}</span>
+          <div className="vc-who" role="tablist" aria-label={labels.forWho.replace('{x}', '')}>
+            {speakers.map((sp) => (
+              <button key={sp.assetId} type="button" role="tab" aria-selected={sp.assetId === active.assetId} className="vc-tab" onClick={() => setWho(sp.assetId)}>
+                <strong>{sp.name}</strong>
+                <span>{labels.shots.replace('{x}', sp.shots.join(', '))}</span>
+                <span className={sp.voiceName ? 'ok' : 'no'}>{sp.voiceName ? `✓ ${split(sp.voiceName).head}` : labels.none}</span>
+              </button>
+            ))}
           </div>
-          <details open={voices.length <= 12} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: '12px 16px' }}>
-            <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{labels.library.replace('{m}', String(shown.length))}</summary>
-            <p className="note" style={{ margin: '8px 0 4px' }}>{source === 'account' ? labels.libraryNoteMine : labels.libraryNote}</p>
-            {shown.length === 0 && <p className="note">{labels.empty}</p>}
-            <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,19rem),1fr))', marginTop: 10, maxHeight: '34rem', overflowY: 'auto' }}>
-              {shown.map((v) => (
-                <div key={v.voiceId} style={{ display: 'grid', gap: 6, alignContent: 'start' }}>
-                  <strong>{v.name}</strong>
-                  {tag(v) && <span className="note">{tag(v)}</span>}
-                  {v.description && <span className="note">{v.description}</span>}
-                  {v.previewUrl && <audio controls preload="none" src={v.previewUrl} style={{ width: '100%' }}></audio>}
-                </div>
-              ))}
+
+          <div className="vc-stage">
+            <h4 style={{ margin: 0, fontSize: '1.15rem' }}>{labels.forWho.replace('{x}', active.name)}</h4>
+            {active.lines.map((l) => <p key={l} className="vc-line"><span>{labels.says}</span> {l}</p>)}
+            {active.voiceName && <p className="note" style={{ margin: 0, color: 'var(--teal)' }}>{labels.current.replace('{x}', active.voiceName)} · {active.voiceSource === 'account' ? labels.tagMine : labels.tagBuzzy}</p>}
+
+            <div className="vc-filters">
+              <input className="input" aria-label={labels.search} placeholder={labels.search} value={query} onChange={(e) => { setQuery(e.target.value); setLimit(24) }} style={{ maxWidth: '26rem' }} />
+              {chips(labels.fLang, langs, fl, setFl, (x) => x.toUpperCase())}
+              {chips(labels.fGender, genders, fg, setFg, word)}
+              {chips(labels.fAge, ages, fa, setFa, word)}
+              <span className="note">{labels.count.replace('{n}', String(shown.length)).replace('{m}', String(voices.length))}</span>
             </div>
-          </details>
+
+            {shown.length === 0 && <p className="note">{labels.empty}</p>}
+            <div className="vc-grid">
+              {shown.slice(0, limit).map((v) => {
+                const n = split(v.name), mine = active.voiceId === v.voiceId && active.voiceSource === source
+                const bits = [word(lab(v, 'gender')), word(lab(v, 'age')), lab(v, 'accent').replace(/_/g, ' '), lang(v).toUpperCase()].filter(Boolean)
+                return (
+                  <div key={v.voiceId} className={mine ? 'vc-card on' : 'vc-card'}>
+                    <button type="button" className="vc-play" disabled={!v.previewUrl} aria-pressed={playing === v.voiceId} aria-label={`${playing === v.voiceId ? labels.stop : labels.play}: ${n.head}`} onClick={() => toggle(v)}>{playing === v.voiceId ? '❚❚' : '▶'}</button>
+                    <div className="vc-text">
+                      <strong>{n.head}</strong>
+                      {n.sub && <span className="vc-sub">{n.sub}</span>}
+                      <span className="vc-bits">{bits.join(' · ')}</span>
+                    </div>
+                    <button type="button" className={mine ? 'btn ghost vc-give' : 'btn primary vc-give'} disabled={mine || giving === v.voiceId} onClick={async () => {
+                      setGiving(v.voiceId)
+                      try { await call('/api/production', { action: 'setAssetVoice', assetId: active.assetId, voice: { provider: 'elevenlabs', voiceId: v.voiceId, name: v.name, previewUrl: v.previewUrl, source } }); setSaved(active.assetId); router.refresh() }
+                      catch (x) { setState('error'); setError(x instanceof ApiError ? x.code : 'failed') }
+                      setGiving(null)
+                    }}>{mine ? `✓ ${labels.given}` : giving === v.voiceId ? labels.giving : labels.give}</button>
+                  </div>
+                )
+              })}
+            </div>
+            {shown.length > limit && <button type="button" className="btn ghost" style={{ justifySelf: 'start' }} onClick={() => setLimit(limit + 24)}>{labels.more.replace('{n}', String(shown.length - limit))}</button>}
+            {saved === active.assetId && <span className="note" role="status" style={{ color: 'var(--teal)' }}>✓ {labels.saved}</span>}
+          </div>
         </>
       )}
-
-      {speakers.map((sp) => {
-        const value = pick[sp.assetId] ?? (sp.voiceSource === source ? sp.voiceId ?? '' : '')
-        const chosen = voices?.find((v) => v.voiceId === value)
-        const preview = chosen?.previewUrl ?? (!pick[sp.assetId] ? sp.previewUrl : null)
-        return (
-          <div key={sp.assetId} style={{ display: 'grid', gap: 8, padding: '14px 0', borderTop: '1px solid var(--line)' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'baseline' }}>
-              <strong style={{ fontSize: '1.05rem' }}>{sp.name}</strong>
-              <span className="note">{labels.shots.replace('{x}', sp.shots.join(', '))}</span>
-              <span className="note" style={sp.voiceName ? { color: 'var(--teal)' } : { color: 'var(--coral)' }}>{sp.voiceName ? `${labels.current.replace('{x}', sp.voiceName)} · ${sp.voiceSource === 'account' ? labels.tagMine : labels.tagBuzzy}` : labels.none}</span>
-            </div>
-            {voices && source && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-                <select className="input" style={{ flex: '1 1 18rem', minWidth: 0 }} aria-label={labels.choose} value={value} onChange={(e) => { setPick({ ...pick, [sp.assetId]: e.target.value }); setSaved(null) }}>
-                  <option value="" disabled>{labels.choose}</option>
-                  {chosen && !shown.includes(chosen) && <option value={chosen.voiceId}>{chosen.name}{tag(chosen) ? ` · ${tag(chosen)}` : ''}</option>}
-                  {shown.map((v) => <option key={v.voiceId} value={v.voiceId}>{v.name}{tag(v) ? ` · ${tag(v)}` : ''}</option>)}
-                </select>
-                <button type="button" className="btn primary" disabled={!chosen || (chosen.voiceId === sp.voiceId && sp.voiceSource === source)} onClick={async () => {
-                  if (!chosen) return
-                  try { await call('/api/production', { action: 'setAssetVoice', assetId: sp.assetId, voice: { provider: 'elevenlabs', voiceId: chosen.voiceId, name: chosen.name, previewUrl: chosen.previewUrl, source } }); setSaved(sp.assetId); router.refresh() }
-                  catch (x) { setState('error'); setError(x instanceof ApiError ? x.code : 'failed') }
-                }}>{labels.save}</button>
-                {saved === sp.assetId && <span className="note" role="status" style={{ color: 'var(--teal)' }}>✓ {labels.saved}</span>}
-              </div>
-            )}
-            {preview && <audio key={preview} controls preload="none" src={preview} style={{ width: '100%', maxWidth: '28rem' }}></audio>}
-          </div>
-        )
-      })}
     </div>
   )
 }
