@@ -1,7 +1,7 @@
 'use server'
 
 import { createAsset } from '@/lib/actions'
-import { deleteAsset } from '@/lib/asset-actions'
+import { deleteAsset, clearViewImage } from '@/lib/asset-actions'
 
 export async function addAsset(form: FormData) {
   const kind = String(form.get('kind'))
@@ -18,4 +18,8 @@ export async function addAsset(form: FormData) {
 
 export async function removeAsset(id: string) {
   await deleteAsset(id)
+}
+
+export async function clearView(id: string) {
+  await clearViewImage(id)
 }

@@ -216,7 +216,11 @@
     "genNeed": "No funcionó. Revisa la conexión con Buzzy en Producción e inténtalo otra vez.",
     "genMax": "Como máximo {c} créditos por las vistas que faltan, hasta 3 intentos cada una.",
     "genRunning": "Se están generando {n} vistas",
-    "viewRunning": "generando …"
+    "viewRunning": "generando …",
+    "regen": "Generar de nuevo",
+    "regenMax": "Como máximo {c} créditos, 1 intento.",
+    "clearView": "Borrar imagen",
+    "sheet3": "Hoja con 3 vistas"
   },
   "video": {
     "title": "Vídeo",

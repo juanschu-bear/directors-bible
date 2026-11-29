@@ -216,7 +216,11 @@
     "genNeed": "That didn't work. Check the Buzzy connection under Production and try again.",
     "genMax": "At most {c} credits for the missing views, up to 3 attempts each.",
     "genRunning": "{n} views are being generated",
-    "viewRunning": "generating …"
+    "viewRunning": "generating …",
+    "regen": "Generate again",
+    "regenMax": "At most {c} credits, 1 attempt.",
+    "clearView": "Delete image",
+    "sheet3": "Sheet with 3 views"
   },
   "video": {
     "title": "Video",

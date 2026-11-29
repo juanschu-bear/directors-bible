@@ -13,6 +13,10 @@ export async function updateAsset(assetId:string,patch:z.infer<typeof patchSchem
 export async function deleteAsset(assetId:string){
  const {supabase}=await requireUser();const {data,error}=await supabase.from('assets').update({deleted_at:new Date().toISOString()}).eq('id',id.parse(assetId)).select('id').single();if(error)throw error;refresh();return data
 }
+/** Empty one view slot. The view stays, earlier attempts stay in the history. */
+export async function clearViewImage(viewId:string){
+ const {supabase}=await requireUser();const {data,error}=await supabase.from('asset_views').update({image:null}).eq('id',id.parse(viewId)).select('id').single();if(error)throw error;refresh();return data
+}
 export async function deleteView(viewId:string){
  const {supabase}=await requireUser();const {data,error}=await supabase.from('asset_views').update({image:null,deleted_at:new Date().toISOString()}).eq('id',id.parse(viewId)).select('id').single();if(error)throw error;refresh();return data
 }

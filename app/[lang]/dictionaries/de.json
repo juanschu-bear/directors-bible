@@ -216,7 +216,11 @@
     "genNeed": "Das hat nicht geklappt. Prüf die Buzzy-Verbindung unter Produktion und versuch es noch einmal.",
     "genMax": "Höchstens {c} Credits für die fehlenden Ansichten, je bis zu 3 Versuche.",
     "genRunning": "{n} Ansichten werden gerade erzeugt",
-    "viewRunning": "wird erzeugt …"
+    "viewRunning": "wird erzeugt …",
+    "regen": "Neu erzeugen",
+    "regenMax": "Höchstens {c} Credits, 1 Versuch.",
+    "clearView": "Bild löschen",
+    "sheet3": "Blatt mit 3 Ansichten"
   },
   "video": {
     "title": "Video",

@@ -3,7 +3,7 @@ import { getDictionary, getLocale } from '../dictionaries'
 import { listAssets } from '@/lib/assets'
 import { loc } from '@/lib/loc'
 import { UploadDrop } from '@/components/UploadDrop'
-import { addAsset, removeAsset } from './actions'
+import { addAsset, removeAsset, clearView } from './actions'
 import { catalog, pick } from '@/lib/catalog'
 import { getProjectId } from '@/lib/projects'
 import { CharacterViewsButton } from '@/components/CharacterViewsButton'
@@ -24,9 +24,10 @@ export default async function WorldPage() {
   const charModel = imageModels.find((m) => m.id.includes('seedream-5-5')) ?? imageModels[0]
   const ts = dict.shot
   const labels = { title: t.viewUpload, sub: '', choose: ts.choose, uploading: ts.uploading, error: ts.uploadError, tooBig: ts.tooBig }
-  const viewName: Record<string, string> = { front: t.front, side: t.side, back: t.back, 'full body': t.full, 'face close-up': t.face, main: t.image, overview: t.image, 'required reference': t.image }
+  const viewName: Record<string, string> = { front: t.front, side: t.side, back: t.back, 'full body': t.full, 'face close-up': t.face, main: t.image, overview: t.image, 'required reference': t.image, '3-panel sheet': t.sheet3 }
   const order = ['front', 'side', 'back', 'full body', 'face close-up', 'main']
   const rank = (v: string) => (order.indexOf(v) === -1 ? 99 : order.indexOf(v))
+  const standard = ['front', 'side', 'back', 'full body', 'face close-up']
   const kinds = [['location', t.places], ['character', t.chars], ['prop', t.props]] as const
 
   return (
@@ -61,7 +62,7 @@ export default async function WorldPage() {
                           {a.used_in_shots.length > 0 && (
                             <p className="note">{t.usedShots.split('{x}')[0]}{a.used_in_shots.map((n, i) => <span key={n}>{i > 0 && ', '}<Link href={`/${lang}/shots/${n}`}>{n}</Link></span>)}{t.usedShots.split('{x}')[1]}</p>
                           )}
-                          {kind === 'character' && charModel && have < views.length && !views.some((v) => running.has(v.id)) && (
+                          {kind === 'character' && charModel && views.some((v) => standard.includes(v.view) && !v.signedUrl) && !views.some((v) => running.has(v.id)) && (
                             <>
                               <CharacterViewsButton locale={lang}
                                 input={{ projectId, assetId: a.id, model: charModel.id, resolution: pick(charModel.resolutions, ['2k', '1k']), aspectRatio: pick(charModel.aspectRatios, ['2:3', '3:4', '9:16']) }}
@@ -78,6 +79,13 @@ export default async function WorldPage() {
                                 ? <div className="f" style={wide ? { aspectRatio: '16/9' } : undefined}><img src={v.signedUrl} alt="" /></div>
                                 : <div className="f miss" style={wide ? { aspectRatio: '16/9' } : undefined}>{running.has(v.id) ? t.viewRunning : `${viewName[v.view] ?? v.view} ${t.missingView}`}</div>}
                               <b>{viewName[v.view] ?? v.view}</b>
+                              {running.has(v.id) && v.signedUrl && <span className="note">{t.viewRunning}</span>}
+                              {kind === 'character' && charModel && v.signedUrl && !running.has(v.id) && standard.includes(v.view) && (
+                                <CharacterViewsButton locale={lang}
+                                  input={{ projectId, assetId: a.id, viewId: v.id, model: charModel.id, resolution: pick(charModel.resolutions, ['2k', '1k']), aspectRatio: pick(charModel.aspectRatios, ['2:3', '3:4', '9:16']) }}
+                                  labels={{ quote: t.regen, quoting: g.quoting, max: t.regenMax, confirm: g.confirm, cancel: g.cancel, started: g.started, error: t.genNeed, unknown: dict.production.priceUnknown }} />
+                              )}
+                              {v.signedUrl && !running.has(v.id) && <form action={clearView.bind(null, v.id)}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem', width: '100%' }}>{t.clearView}</button></form>}
                               <UploadDrop compact target={{ assetViewId: v.id }} labels={labels} />
                             </div>
                           ))}
