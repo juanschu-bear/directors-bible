@@ -15,6 +15,7 @@ import { AutoRefresh } from '@/components/AutoRefresh'
 import { VoiceScript } from '@/components/VoiceScript'
 import { setupBlock, split, merge, decide, finalCut, setNarrator } from './actions'
 import { VoiceCast } from '@/components/VoiceCast'
+import { RecordLineButton } from '@/components/RecordLineButton'
 import { ModelResolution } from '@/components/ModelResolution'
 import { listVoiceLines } from '@/lib/voices'
 import { listAssets } from '@/lib/assets'
@@ -104,7 +105,7 @@ export default async function VideoPage() {
                       <SubmitButton className="btn ghost">{t.vSetWho}</SubmitButton>
                     </form>
                   ))}
-                  <VoiceCast speakers={speakers} labels={{ load: t.vLoad, loading: t.vLoading, loadError: t.vLoadError, search: t.vSearch, choose: t.vChoose, save: t.vSave, saved: t.vSaved, none: t.vNone, current: t.vCurrent, shots: t.vShots, count: t.vCount, library: t.vLibrary, libraryNote: t.vLibraryNote, libraryNoteMine: t.vLibraryNoteMine, acctTitle: t.vAcctTitle, acctLead: t.vAcctLead, acctKey: t.vAcctKey, acctConnect: t.vAcctConnect, acctConnecting: t.vAcctConnecting, acctOn: t.vAcctOn, acctOff: t.vAcctOff, acctOffDone: t.vAcctOffDone, acctTip: t.vAcctTip, srcMine: t.vSrcMine, srcBuzzy: t.vSrcBuzzy, srcNeed: t.vSrcNeed, tagMine: t.vTagMine, tagBuzzy: t.vTagBuzzy, empty: t.vEmpty, forWho: t.vForWho, says: t.vSays, give: t.vGive, giving: t.vGiving, given: t.vGiven, play: t.vPlay, stop: t.vStop, fAll: t.vFAll, fLang: t.vFLang, fGender: t.vFGender, fAge: t.vFAge, female: t.vFemale, male: t.vMale, young: t.vYoung, middle: t.vMiddle, old: t.vOld, more: t.vMore, noLine: t.vNoLine, noLineNote: t.vNoLineNote, errInvalid: t.vErrInvalid, errQuota: t.vErrQuota, errVoice: t.vErrVoice, errNot: t.vErrNot, errOther: t.vErrOther }} />
+                  <VoiceCast speakers={speakers} labels={{ load: t.vLoad, loading: t.vLoading, loadError: t.vLoadError, search: t.vSearch, choose: t.vChoose, save: t.vSave, saved: t.vSaved, none: t.vNone, current: t.vCurrent, shots: t.vShots, count: t.vCount, library: t.vLibrary, libraryNote: t.vLibraryNote, libraryNoteMine: t.vLibraryNoteMine, acctTitle: t.vAcctTitle, acctLead: t.vAcctLead, acctKey: t.vAcctKey, acctConnect: t.vAcctConnect, acctConnecting: t.vAcctConnecting, acctOn: t.vAcctOn, acctOff: t.vAcctOff, acctOffDone: t.vAcctOffDone, acctTip: t.vAcctTip, srcMine: t.vSrcMine, srcBuzzy: t.vSrcBuzzy, srcNeed: t.vSrcNeed, tagMine: t.vTagMine, tagBuzzy: t.vTagBuzzy, empty: t.vEmpty, forWho: t.vForWho, says: t.vSays, give: t.vGive, giving: t.vGiving, given: t.vGiven, play: t.vPlay, stop: t.vStop, fAll: t.vFAll, fLang: t.vFLang, fGender: t.vFGender, fAge: t.vFAge, female: t.vFemale, male: t.vMale, young: t.vYoung, middle: t.vMiddle, old: t.vOld, more: t.vMore, change: t.vChange, pickNow: t.vPickNow, close: t.vClose, noLine: t.vNoLine, noLineNote: t.vNoLineNote, errInvalid: t.vErrInvalid, errQuota: t.vErrQuota, errVoice: t.vErrVoice, errNot: t.vErrNot, errOther: t.vErrOther }} />
                 </div>
                 <div>
                   <div className="stepno">2</div>
@@ -128,6 +129,7 @@ export default async function VideoPage() {
                         {l.running && <div><p className="note" style={{ margin: 0 }}>{t.vRunning}</p><div className="progress" aria-hidden="true"><i></i></div></div>}
                         {l.failed && <p className="note" style={{ color: 'var(--coral)', margin: 0 }}>{t.runFailed}</p>}
                         {!l.running && l.takes.length === 0 && !l.failed && <p className="note" style={{ margin: 0 }}>{t.vNoTake}</p>}
+                        {!l.running && l.speakerId && l.takes.every((x) => x.decision !== 'approved') && <RecordLineButton projectId={projectId} shotId={l.shotId} again={l.takes.length > 0} locale={lang} labels={{ record: t.vOne, again: t.vOneAgain, quoting: g.quoting, cost: t.vOneCost, costBuzzy: t.vOneCostBuzzy, confirm: g.confirm, cancel: g.cancel, started: t.vStarted, error: t.vOneError }} />}
                         {l.takes.map((x, i) => (
                           <div key={x.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
                             <span className="note">{fill(t.vTake, { n: l.takes.length - i })}</span>

@@ -11,7 +11,7 @@ type Labels = {
   library: string; libraryNote: string; libraryNoteMine: string
   acctTitle: string; acctLead: string; acctKey: string; acctConnect: string; acctConnecting: string; acctOn: string; acctOff: string; acctOffDone: string; acctTip: string
   srcMine: string; srcBuzzy: string; srcNeed: string; tagMine: string; tagBuzzy: string; empty: string
-  forWho: string; says: string; give: string; giving: string; given: string; play: string; stop: string; fAll: string; fLang: string; fGender: string; fAge: string; female: string; male: string; young: string; middle: string; old: string; more: string; noLine: string; noLineNote: string
+  forWho: string; says: string; give: string; giving: string; given: string; play: string; stop: string; fAll: string; fLang: string; fGender: string; fAge: string; female: string; male: string; young: string; middle: string; old: string; more: string; change: string; pickNow: string; close: string; noLine: string; noLineNote: string
   errInvalid: string; errQuota: string; errVoice: string; errNot: string; errOther: string
 }
 
@@ -41,11 +41,14 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
   const [linking, setLinking] = useState<'idle' | 'busy' | 'done' | 'off'>('idle')
   const [query, setQuery] = useState('')
   const [saved, setSaved] = useState<string | null>(null)
-  const [who, setWho] = useState(speakers[0]?.assetId ?? '')
+  const firstOpen = speakers.find((x) => x.shots.length > 0 && !x.voiceId)
+  const [who, setWho] = useState(firstOpen?.assetId ?? speakers[0]?.assetId ?? '')
+  // The picker is long. It only opens for the figure that is being cast and closes again after the choice.
+  const [open, setOpen] = useState(!!firstOpen)
   const [fl, setFl] = useState(''), [fg, setFg] = useState(''), [fa, setFa] = useState('')
   const [giving, setGiving] = useState<string | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
-  const [limit, setLimit] = useState(24)
+  const [limit, setLimit] = useState(12)
   const audio = useRef<HTMLAudioElement | null>(null)
   const toggle = (v: Voice) => {
     if (!v.previewUrl) return
@@ -67,7 +70,7 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
       setVoices(list); setState('idle'); setError(null)
     } catch (e) { if (wanted.current !== src) return; setVoices(null); setState('error'); setError(e instanceof ApiError ? e.code : 'failed') }
   }, [])
-  const choose = (src: Source) => { audio.current?.pause(); setPlaying(null); setSource(src); setVoices(null); setState('busy'); setQuery(''); setFl(''); setFg(''); setFa(''); setLimit(24); void load(src) }
+  const choose = (src: Source) => { audio.current?.pause(); setPlaying(null); setSource(src); setVoices(null); setState('busy'); setQuery(''); setFl(''); setFg(''); setFa(''); setLimit(12); void load(src) }
 
   useEffect(() => {
     let live = true
@@ -92,7 +95,7 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
   const active = speakers.find((x) => x.assetId === who) ?? speakers[0]
   const chips = (title: string, values: string[], value: string, set: (x: string) => void, show: (x: string) => string) => values.length > 1 && (
     <div className="vc-row"><span className="vc-cap">{title}</span>
-      {['', ...values].map((x) => <button key={x || 'all'} type="button" className="vc-chip" aria-pressed={value === x} onClick={() => { set(x); setLimit(24) }}>{x ? show(x) : labels.fAll}</button>)}
+      {['', ...values].map((x) => <button key={x || 'all'} type="button" className="vc-chip" aria-pressed={value === x} onClick={() => { set(x); setLimit(12) }}>{x ? show(x) : labels.fAll}</button>)}
     </div>
   )
 
@@ -149,22 +152,24 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
         <>
           <div className="vc-who" role="tablist" aria-label={labels.forWho.replace('{x}', '')}>
             {speakers.map((sp) => (
-              <button key={sp.assetId} type="button" role="tab" aria-selected={sp.assetId === active.assetId} className="vc-tab" onClick={() => setWho(sp.assetId)}>
+              <button key={sp.assetId} type="button" role="tab" aria-selected={open && sp.assetId === active.assetId} className="vc-tab" aria-expanded={open && sp.assetId === active.assetId} onClick={() => { if (open && sp.assetId === active.assetId) setOpen(false); else { setWho(sp.assetId); setOpen(true); setLimit(12) } }}>
                 <strong>{sp.name}</strong>
                 <span>{sp.shots.length ? labels.shots.replace('{x}', sp.shots.join(', ')) : labels.noLine}</span>
                 <span className={sp.voiceName ? 'ok' : sp.shots.length ? 'no' : ''}>{sp.voiceName ? `✓ ${split(sp.voiceName).head}` : labels.none}</span>
+                <span className="vc-act">{open && sp.assetId === active.assetId ? labels.close : sp.voiceName ? labels.change : labels.pickNow}</span>
               </button>
             ))}
           </div>
 
-          <div className="vc-stage">
-            <h4 style={{ margin: 0, fontSize: '1.15rem' }}>{labels.forWho.replace('{x}', active.name)}</h4>
+          {!open && saved && <span className="note" role="status" style={{ color: 'var(--teal)' }}>✓ {labels.saved}</span>}
+          {open && <div className="vc-stage">
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}><h4 style={{ margin: 0, fontSize: '1.15rem' }}>{labels.forWho.replace('{x}', active.name)}</h4><button type="button" className="btn ghost" onClick={() => setOpen(false)}>{labels.close}</button></div>
             {active.lines.map((l) => <p key={l} className="vc-line"><span>{labels.says}</span> {l}</p>)}
             {active.lines.length === 0 && <p className="note" style={{ margin: 0 }}>{labels.noLineNote}</p>}
             {active.voiceName && <p className="note" style={{ margin: 0, color: 'var(--teal)' }}>{labels.current.replace('{x}', active.voiceName)} · {active.voiceSource === 'account' ? labels.tagMine : labels.tagBuzzy}</p>}
 
             <div className="vc-filters">
-              <input className="input" aria-label={labels.search} placeholder={labels.search} value={query} onChange={(e) => { setQuery(e.target.value); setLimit(24) }} style={{ maxWidth: '26rem' }} />
+              <input className="input" aria-label={labels.search} placeholder={labels.search} value={query} onChange={(e) => { setQuery(e.target.value); setLimit(12) }} style={{ maxWidth: '26rem' }} />
               {chips(labels.fLang, langs, fl, setFl, (x) => x.toUpperCase())}
               {chips(labels.fGender, genders, fg, setFg, word)}
               {chips(labels.fAge, ages, fa, setFa, word)}
@@ -187,7 +192,7 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
                     {v.description && <p className="vc-desc">{v.description}</p>}
                     <button type="button" className={mine ? 'btn ghost vc-give' : 'btn primary vc-give'} disabled={mine || giving === v.voiceId} onClick={async () => {
                       setGiving(v.voiceId)
-                      try { await call('/api/production', { action: 'setAssetVoice', assetId: active.assetId, voice: { provider: 'elevenlabs', voiceId: v.voiceId, name: v.name, previewUrl: v.previewUrl, source } }); setSaved(active.assetId); router.refresh() }
+                      try { await call('/api/production', { action: 'setAssetVoice', assetId: active.assetId, voice: { provider: 'elevenlabs', voiceId: v.voiceId, name: v.name, previewUrl: v.previewUrl, source } }); setSaved(active.assetId); audio.current?.pause(); setPlaying(null); setOpen(false); router.refresh() }
                       catch (x) { setState('error'); setError(x instanceof ApiError ? x.code : 'failed') }
                       setGiving(null)
                     }}>{mine ? `✓ ${labels.given}` : giving === v.voiceId ? labels.giving : labels.give}</button>
@@ -196,8 +201,7 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
               })}
             </div>
             {shown.length > limit && <button type="button" className="btn ghost" style={{ justifySelf: 'start' }} onClick={() => setLimit(limit + 24)}>{labels.more.replace('{n}', String(shown.length - limit))}</button>}
-            {saved === active.assetId && <span className="note" role="status" style={{ color: 'var(--teal)' }}>✓ {labels.saved}</span>}
-          </div>
+          </div>}
         </>
       )}
     </div>
