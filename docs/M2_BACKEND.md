@@ -1,6 +1,6 @@
 # M2 backend delivery — follow-up PR #4
 
-Branch `backend-m2`, based on `frontend-m1`; target `frontend-m1`. Supabase project: **directors-bible (hlhxsuvtfyctyjdcyvaw)**. PR #2 was merged after the first delivery; this follow-up PR contains the remaining changes. The current `frontend-m1` (through `14f3fac`) is merged into this branch without replacing Claude’s work. Each section was committed and pushed independently. All eight implementation sections are pushed. Real Buzzy OAuth/tool-schema/price verification remains pending Juan’s connection; this is not yet a claim of end-to-end live Buzzy production.
+Branch `backend-m2`, based on `frontend-m1`; target `frontend-m1`. Supabase project: **directors-bible (hlhxsuvtfyctyjdcyvaw)**. PR #2 was merged after the first delivery; this follow-up PR contains the remaining changes. The current `frontend-m1` (through `6cf8d45`) is merged into this branch without replacing Claude’s work. Each section was committed and pushed independently. All eight implementation sections are pushed. Real Buzzy OAuth/tool-schema/price verification remains pending Juan’s connection; this is not yet a claim of end-to-end live Buzzy production.
 
 ## Section 1 — direct media uploads
 
@@ -204,3 +204,5 @@ Dependency review: a compatible Zod override removes the six high-severity trans
 Vercel's supported automation bypass is configured so Anthropic can reach this authenticated relay on protected previews. Deployment protection remains enabled; the relay still requires its independent exact-call bearer. The system environment `VERCEL_AUTOMATION_BYPASS_SECRET` is injected by Vercel and used only in the server-to-Anthropic MCP URL, never browser output or PR text. Optional `BUZZY_RELAY_ORIGIN` selects a deployed origin; normally the current deployment is used. Local development needs a reachable deployed relay for real MCP calls.
 
 The Buzzy connection form's CSP explicitly allows redirects to Buzzy's advertised authorization hosts. Missing app sessions redirect to login. Real OAuth completion is still awaiting Juan.
+
+Claude’s latest frontend integration for parts 6–8 (`6cf8d45`) is now merged as well: Production, cost-confirmed generation, live catalog, video blocks/approvals/final-cut controls and PDF/XLSX/ZIP links. Build passes against that combined state. Additional integration tests prove three retained image attempts and ledger entries, a hard stop after the third fix, and no automatic clip retry. Buzzy dynamic client registration and PKCE setup were also live-verified successfully; user authorization/token exchange remains pending.
