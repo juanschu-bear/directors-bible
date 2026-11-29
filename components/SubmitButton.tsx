@@ -16,11 +16,6 @@ export function SubmitButton({ className = 'btn ghost', style, children, disable
     const id = setTimeout(() => setDone(false), 2600)
     return () => clearTimeout(id)
   }, [pending])
-  return () => clearTimeout(id)
-    }
-    was.current = pending
-  }, [pending])
-  useEffect(() => { if (pending) was.current = true; else if (!done) was.current = false }, [pending, done])
   return (
     <button type="submit" className={`${className} sb${pending ? ' is-pending' : ''}${done ? ' is-done' : ''}`} style={style} disabled={disabled || pending} aria-busy={pending}>
       <span className="sb-label">{children}</span>
