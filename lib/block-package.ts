@@ -30,11 +30,14 @@ YOUR JOB
 - Turn the rows into one generation prompt for the video model selected in this project.
 
 HOW IT HAS TO FEEL
-- A film, not a slideshow. Every shot has clear action and purposeful camera movement from its first frame. No still image that starts to move.
-- Cut on movement: a shot ends in the middle of an action and the next one begins already in motion.
-- Sound bridges the cuts: the sound of the next shot may start slightly before the cut, and the ambience of the place stays continuous and consistent across all shots.
+- A film, not a slideshow. If a frame taken half a second later looks almost the same, the shot has failed.
+- Every camera move gets a distance and a time in your prompt, for example "dolly 10 feet along the table in 2.5 seconds" or "push in 2 feet in 1.5 seconds". Where the planner says "slow", read it as smooth and controlled, never as near standstill. The picture must change visibly over the length of every shot.
+- Every shot starts already at full movement and ends still moving. No ease-in, no ease-out, no held frames.
+- Cut on movement: a shot ends in the middle of an action and the next one begins already in motion. Where two shots follow each other, keep the direction and speed of the camera across the cut so it feels like one continuous move.
+- Depth and life inside the frame: foreground elements pass close to the lens, light flares from the sun, wind moves fabric, hair and leaves, glints move on water and glass.
+- People move naturally and at real speed. Strong camera movement never means exaggerated acting.
+- Sound drives the cuts: the sound of the next shot starts slightly before the cut, a swell of wind or a wave may land on it, and the ambience of the place stays continuous and consistent across all shots.
 - Light, colour and grain stay identical across the shots.
-- Performances are natural, subtle and believable. No exaggerated motion.
 
 DO NOT
 - Do not generate still images, concept frames or new reference images. Use only the uploaded images.
