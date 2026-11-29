@@ -8,10 +8,11 @@ import {runSupervisor} from '../supervisor/runner'
 import {runMediaScript} from '../media-compute'
 import {normalizeTask} from './contracts'
 async function job(id:string){const db=adminClient(),{data,error}=await db.from('production_jobs').select('*').eq('id',id).single();if(error)throw error;return data}
-export async function submitJob(id:string,provider?:BuzzyProvider){
+export async function submitJob(id:string,provider?:BuzzyProvider,accountProvider?:import('../elevenlabs/client').ElevenClient){
  const db=adminClient(),j=await job(id);if(j.status!=='queued')return j.status
  // A durable step may be delivered again after a crash. Claim before any external spend.
  const {data:claimed,error}=await db.from('production_jobs').update({status:'submitting'}).eq('id',id).eq('status','queued').select('id').maybeSingle();if(error)throw error;if(!claimed)return 'submitting'
+ if(j.kind==='voice'&&j.voice_source==='account')return (await import('../elevenlabs/runner')).submitAccountVoice(j,accountProvider)
  const api=provider??new BuzzyConnector(j.user_id)
  try{
   const refs=[]
