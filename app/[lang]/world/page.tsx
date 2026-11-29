@@ -14,7 +14,7 @@ export default async function WorldPage() {
   const assets = await listAssets()
   const ts = dict.shot
   const labels = { title: t.viewUpload, sub: '', choose: ts.choose, uploading: ts.uploading, error: ts.uploadError, tooBig: ts.tooBig }
-  const viewName: Record<string, string> = { front: t.front, side: t.side, back: t.back, 'full body': t.full, 'face close-up': t.face, main: t.image }
+  const viewName: Record<string, string> = { front: t.front, side: t.side, back: t.back, 'full body': t.full, 'face close-up': t.face, main: t.image, overview: t.image, 'required reference': t.image }
   const order = ['front', 'side', 'back', 'full body', 'face close-up', 'main']
   const rank = (v: string) => (order.indexOf(v) === -1 ? 99 : order.indexOf(v))
   const kinds = [['location', t.places], ['character', t.chars], ['prop', t.props]] as const

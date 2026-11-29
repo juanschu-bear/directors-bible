@@ -125,9 +125,9 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
                     <span>{t.order}</span>
                   </div>
                   <div className="refs">
-                    {refRows.length > 0 ? refRows.map((r) => (
+                    {refRows.length > 0 ? refRows.map((r, i) => (
                       <div className="ref" key={r.id} style={r.signedUrl ? undefined : { gridTemplateColumns: '34px minmax(0,1fr)' }}>
-                        <span className="no">{r.position}</span>
+                        <span className="no">{i + 1}</span>
                         {r.signedUrl && <img src={r.signedUrl} alt="" />}
                         <div><h3>{r.asset_views?.assets ? loc(r.asset_views.assets.name_i18n, lang, r.asset_views.assets.name) : r.original_label}</h3><p>{r.original_label}{!r.signedUrl && ` · ${t.refMissing}`}</p></div>
                       </div>
