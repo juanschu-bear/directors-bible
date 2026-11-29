@@ -5,6 +5,7 @@ import { getShot, listShots, formatSeconds } from '@/lib/shots'
 import { imageModels as fallbackImage, videoModels as fallbackVideo } from '@/lib/models'
 import { catalog, pick, modelLabel } from '@/lib/catalog'
 import { listJobs } from '@/lib/production'
+import { listRules } from '@/lib/rules'
 import { Progress } from '@/components/Progress'
 import { getProjectId } from '@/lib/projects'
 import { GenerateButton } from '@/components/GenerateButton'
@@ -28,7 +29,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const { no } = await params
   const num = Number(no)
   if (!Number.isInteger(num) || num < 1) notFound()
-  const [shot, shots, catImage, catClip, projectId, jobs] = await Promise.all([getShot(num), listShots(), catalog('image'), catalog('clip'), getProjectId(), listJobs()])
+  const [shot, shots, catImage, catClip, projectId, jobs, bibleRules] = await Promise.all([getShot(num), listShots(), catalog('image'), catalog('clip'), getProjectId(), listJobs(), listRules()])
   // Synced Buzzy catalog when available, otherwise the limits noted on 2026-11-28 (display only).
   const imageModels = catImage.length > 0 ? catImage.map((m) => ({ id: m.id, name: m.name, maxRefs: m.maxRefs, maxRes: m.resolutions.at(-1) ?? '', maxPrompt: m.maxPrompt })) : [...fallbackImage]
   const videoModels = catClip.length > 0 ? catClip.map((m) => ({ id: m.id, name: m.name, min: m.minDuration ?? 0, range: `${m.minDuration ?? ''}–${m.maxDuration ?? ''} s`, maxRes: m.resolutions.at(-1) ?? '' })) : [...fallbackVideo]
@@ -45,6 +46,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const checking = checkRun?.status === 'pending' || checkRun?.status === 'running'
   type Verdict = { verdict?: string; checks?: { ruleId: string; result: string; note: string }[]; promptFix?: string }
   const resLabel: Record<string, [string, string, string]> = { pass: ['pass', '✓', t.rPass], fail: ['fail', '✕', t.rFail], unclear: ['unclear', '?', t.rUnclear] }
+  const ruleName = (id: string) => id === 'composition' ? t.ruleComposition : id === 'artifacts' ? t.ruleArtifacts : id === 'cuts' ? t.ruleCuts : bibleRules.find((r) => r.id === id)?.name ?? id
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const sp = await searchParams
   const im = imageModels.find((m) => m.id === sp.im) ?? imageModels[0]
@@ -191,13 +193,23 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
                             : !v ? <p className="note">{t.checkNone}</p>
                             : (
                               <>
-                                <div><span className={`chip s-${v.verdict === 'pass' ? 'frei' : 'korrigieren'}`}>{v.verdict === 'pass' ? t.verdictPass : t.verdictFix}</span></div>
-                                <div className="attlist">
-                                  {(v.checks ?? []).map((c, k) => {
+                                <div><span className={`chip s-${v.verdict === 'pass' ? 'frei' : 'korrigieren'}`}>{v.verdict === 'pass' ? t.verdictPass : (v.checks ?? []).some((c) => c.result === 'fail') ? t.verdictFix : t.verdictUnclear}</span></div>
+                                {(() => {
+                                  const all = v.checks ?? []
+                                  const row = (c: { ruleId: string; result: string; note: string }, k: number) => {
                                     const [cls, icon, label] = resLabel[c.result] ?? ['na', '–', c.result]
-                                    return <div className={`ci ${cls}`} key={k}><span className="ic">{icon}</span><div><h3>{c.ruleId} · {label}</h3><p>{c.note}</p></div></div>
-                                  })}
-                                </div>
+                                    return <div className={`ci ${cls}`} key={k}><span className="ic">{icon}</span><div><h3>{ruleName(c.ruleId)} · {label}</h3><p>{c.note === 'No assessment returned.' ? t.noAssessment : c.note}</p></div></div>
+                                  }
+                                  const failed = all.filter((c) => c.result === 'fail'), unclear = all.filter((c) => c.result === 'unclear'), passed = all.filter((c) => c.result === 'pass')
+                                  return (
+                                    <>
+                                      <p className="note">{fill(t.checkSum, { p: passed.length, f: failed.length, u: unclear.length })}</p>
+                                      {failed.length > 0 && <div className="attlist">{failed.map(row)}</div>}
+                                      {unclear.length > 0 && <details className="pickbox"><summary><span className="lab">{fill(t.unclearTitle, { n: unclear.length })}</span><span className="chg">{t.open1}</span></summary><div className="attlist" style={{ padding: 16 }}>{unclear.map(row)}</div></details>}
+                                      {passed.length > 0 && <details className="pickbox"><summary><span className="lab">{fill(t.passedTitle, { n: passed.length })}</span><span className="chg">{t.open1}</span></summary><div className="attlist" style={{ padding: 16 }}>{passed.map(row)}</div></details>}
+                                    </>
+                                  )
+                                })()}
                                 {v.promptFix && <div><div className="note">{t.promptFix}</div><div className="promptbox" style={{ marginTop: 6 }}>{v.promptFix}</div></div>}
                               </>
                             )}

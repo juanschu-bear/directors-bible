@@ -200,7 +200,15 @@
     "noGen": "This shot doesn't need a new image. The reference image {x} is the still itself.",
     "noGenUse": "Use {x} as the still",
     "nextRunning": "The image is being generated. It will appear under \"Image for this shot\".",
-    "nextNoGen": "Use the reference image as the still and approve it."
+    "nextNoGen": "Use the reference image as the still and approve it.",
+    "ruleComposition": "Composition",
+    "ruleArtifacts": "Image flaws",
+    "ruleCuts": "Cuts",
+    "noAssessment": "The supervisor said nothing about this rule.",
+    "checkSum": "{p} rules passed, {f} broken, {u} not recognisable.",
+    "unclearTitle": "{n} rules not recognisable",
+    "passedTitle": "{n} rules passed",
+    "verdictUnclear": "Nothing broken, but not everything recognisable. You decide."
   },
   "world": {
     "lead": "Locations, characters and props of the film. Every element is defined once and reused in every shot.",

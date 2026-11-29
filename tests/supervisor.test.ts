@@ -12,3 +12,5 @@ test('supervisor rejects duplicate assessments',()=>{assert.throws(()=>normalize
 
 import recording from './fixtures/supervisor-recording.json'
 test('recorded live vision response reports unclear instead of inventing unseen content',()=>{const v=normalizeVerdict(JSON.parse(recording.result.text),[{id:'composition',name:'Composition',category:'composition',severity:'blocker',check_text:'Chair closeup'}]);assert.equal(v.verdict,'fix');assert.equal(v.checks[0].result,'unclear')})
+
+test('supervisor maps an answer by rule name back to the rule id',()=>{const v=normalizeVerdict({verdict:'pass',checks:[{ruleId:'Chairs',result:'pass',note:'ok'},{ruleId:'likeness',result:'pass',note:''}],promptFix:''},rules);assert.equal(v.checks.find(c=>c.ruleId==='chairs')?.result,'pass');assert.equal(v.verdict,'pass')})

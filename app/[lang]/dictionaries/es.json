@@ -200,7 +200,15 @@
     "noGen": "Esta toma no necesita una imagen nueva. La imagen de referencia {x} es la imagen fija.",
     "noGenUse": "Usar {x} como imagen fija",
     "nextRunning": "La imagen se está generando. Aparecerá en \"Imagen para esta toma\".",
-    "nextNoGen": "Usa la imagen de referencia como imagen fija y apruébala."
+    "nextNoGen": "Usa la imagen de referencia como imagen fija y apruébala.",
+    "ruleComposition": "Composición",
+    "ruleArtifacts": "Fallos de imagen",
+    "ruleCuts": "Cortes",
+    "noAssessment": "El supervisor no dijo nada sobre esta regla.",
+    "checkSum": "{p} reglas cumplidas, {f} incumplidas, {u} no reconocibles.",
+    "unclearTitle": "{n} reglas no reconocibles",
+    "passedTitle": "{n} reglas cumplidas",
+    "verdictUnclear": "Nada incumplido, pero no todo se reconoce. Tú decides."
   },
   "world": {
     "lead": "Localizaciones, personajes y objetos de la película. Cada elemento se define una vez y se reutiliza en cada shot.",

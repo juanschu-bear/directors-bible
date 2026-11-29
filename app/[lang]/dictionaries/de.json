@@ -200,7 +200,15 @@
     "noGen": "Dieser Shot braucht kein neues Bild. Das Referenzbild {x} ist selbst das Still.",
     "noGenUse": "{x} als Still übernehmen",
     "nextRunning": "Das Bild wird gerade erzeugt. Es erscheint gleich unter \"Bild für diesen Shot\".",
-    "nextNoGen": "Übernimm das Referenzbild als Still und gib es frei."
+    "nextNoGen": "Übernimm das Referenzbild als Still und gib es frei.",
+    "ruleComposition": "Bildaufbau",
+    "ruleArtifacts": "Bildfehler",
+    "ruleCuts": "Schnitte",
+    "noAssessment": "Der Supervisor hat zu dieser Regel nichts gesagt.",
+    "checkSum": "{p} Regeln bestanden, {f} verletzt, {u} nicht erkennbar.",
+    "unclearTitle": "{n} Regeln nicht erkennbar",
+    "passedTitle": "{n} Regeln bestanden",
+    "verdictUnclear": "Nichts verletzt, aber nicht alles erkennbar. Du entscheidest."
   },
   "world": {
     "lead": "Orte, Figuren und Gegenstände des Films. Jedes Element ist einmal festgelegt und wird in jedem Shot wiederverwendet.",
