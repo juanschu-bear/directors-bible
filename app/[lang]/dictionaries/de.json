@@ -425,6 +425,8 @@
     "vCount": "{n} von {m} Stimmen",
     "vLibrary": "Alle {m} Stimmen anhören",
     "vLibraryNote": "Das sind die ElevenLabs-Stimmen, die Buzzy bereitstellt. Deine eigenen Stimmen aus deinem ElevenLabs-Konto sind hier nicht dabei.",
+    "vNoLine": "spricht in keinem Shot",
+    "vNoLineNote": "Diese Figur hat im Film keinen Satz. Du kannst ihr trotzdem schon eine Stimme geben. Gebraucht wird sie erst, wenn ein Shot einen Satz von ihr bekommt.",
     "vForWho": "Stimme für {x}",
     "vSays": "Spricht:",
     "vGive": "Diese Stimme nehmen",

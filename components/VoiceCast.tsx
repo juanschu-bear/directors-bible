@@ -11,7 +11,7 @@ type Labels = {
   library: string; libraryNote: string; libraryNoteMine: string
   acctTitle: string; acctLead: string; acctKey: string; acctConnect: string; acctConnecting: string; acctOn: string; acctOff: string; acctOffDone: string; acctTip: string
   srcMine: string; srcBuzzy: string; srcNeed: string; tagMine: string; tagBuzzy: string; empty: string
-  forWho: string; says: string; give: string; giving: string; given: string; play: string; stop: string; fAll: string; fLang: string; fGender: string; fAge: string; female: string; male: string; young: string; middle: string; old: string; more: string
+  forWho: string; says: string; give: string; giving: string; given: string; play: string; stop: string; fAll: string; fLang: string; fGender: string; fAge: string; female: string; male: string; young: string; middle: string; old: string; more: string; noLine: string; noLineNote: string
   errInvalid: string; errQuota: string; errVoice: string; errNot: string; errOther: string
 }
 
@@ -151,8 +151,8 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
             {speakers.map((sp) => (
               <button key={sp.assetId} type="button" role="tab" aria-selected={sp.assetId === active.assetId} className="vc-tab" onClick={() => setWho(sp.assetId)}>
                 <strong>{sp.name}</strong>
-                <span>{labels.shots.replace('{x}', sp.shots.join(', '))}</span>
-                <span className={sp.voiceName ? 'ok' : 'no'}>{sp.voiceName ? `✓ ${split(sp.voiceName).head}` : labels.none}</span>
+                <span>{sp.shots.length ? labels.shots.replace('{x}', sp.shots.join(', ')) : labels.noLine}</span>
+                <span className={sp.voiceName ? 'ok' : sp.shots.length ? 'no' : ''}>{sp.voiceName ? `✓ ${split(sp.voiceName).head}` : labels.none}</span>
               </button>
             ))}
           </div>
@@ -160,6 +160,7 @@ export function VoiceCast({ speakers, labels }: { speakers: Speaker[]; labels: L
           <div className="vc-stage">
             <h4 style={{ margin: 0, fontSize: '1.15rem' }}>{labels.forWho.replace('{x}', active.name)}</h4>
             {active.lines.map((l) => <p key={l} className="vc-line"><span>{labels.says}</span> {l}</p>)}
+            {active.lines.length === 0 && <p className="note" style={{ margin: 0 }}>{labels.noLineNote}</p>}
             {active.voiceName && <p className="note" style={{ margin: 0, color: 'var(--teal)' }}>{labels.current.replace('{x}', active.voiceName)} · {active.voiceSource === 'account' ? labels.tagMine : labels.tagBuzzy}</p>}
 
             <div className="vc-filters">

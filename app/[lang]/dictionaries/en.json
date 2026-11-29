@@ -425,6 +425,8 @@
     "vCount": "{n} of {m} voices",
     "vLibrary": "Listen to all {m} voices",
     "vLibraryNote": "These are the ElevenLabs voices Buzzy provides. Voices from your own ElevenLabs account are not part of this list.",
+    "vNoLine": "has no line in any shot",
+    "vNoLineNote": "This figure has no line in the film. You can still give it a voice now. It is only used once a shot gets a line from this figure.",
     "vForWho": "Voice for {x}",
     "vSays": "Says:",
     "vGive": "Use this voice",

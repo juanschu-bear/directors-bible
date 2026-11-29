@@ -425,6 +425,8 @@
     "vCount": "{n} de {m} voces",
     "vLibrary": "Escuchar las {m} voces",
     "vLibraryNote": "Estas son las voces de ElevenLabs que ofrece Buzzy. Las voces de tu propia cuenta de ElevenLabs no están en esta lista.",
+    "vNoLine": "no habla en ningún plano",
+    "vNoLineNote": "Esta figura no tiene ninguna frase en la película. Puedes darle una voz desde ya. Solo se usará cuando un plano tenga una frase suya.",
     "vForWho": "Voz para {x}",
     "vSays": "Dice:",
     "vGive": "Usar esta voz",
