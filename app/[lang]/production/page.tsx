@@ -21,6 +21,12 @@ export default async function ProductionPage() {
   ])
   // What Buzzy answered to the last calls. Read-only, so a failed job can be explained without paying for another run.
   const { data: relays } = await adminClient().from('buzzy_relay_calls').select('id,tool,status,response,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(8)
+  // The supervisor's reasons per attempt, so a second attempt is never a mystery.
+  const tryIds = jobs.flatMap((j) => j.tries.map((x) => x.id))
+  const { data: checks } = tryIds.length ? await adminClient().from('supervisor_runs').select('try_id,status,result').eq('user_id', userId).in('try_id', tryIds) : { data: [] }
+  const { data: ruleNames } = await adminClient().from('bible_rules').select('id,name').eq('user_id', userId)
+  const ruleName = (id: string) => id === 'composition' ? t.ruleComposition : id === 'artifacts' ? t.ruleArtifacts : id === 'cuts' ? t.ruleCuts : ruleNames?.find((r) => r.id === id)?.name ?? id
+  const verdictOf = (tryId: string) => (checks ?? []).find((c) => c.try_id === tryId)?.result as { verdict?: string; checks?: { ruleId: string; result: string; note: string }[] } | null | undefined
   const relayText = (r: unknown) => { const c = (r as { result?: { content?: { text?: string }[]; isError?: boolean }; error?: { message?: string } } | null); return (c?.error?.message ?? c?.result?.content?.map((x) => x.text ?? '').join(' ') ?? '').slice(0, 600) }
   const status = conn?.status ?? 'disconnected'
   const nf = new Intl.NumberFormat(lang)
@@ -52,6 +58,21 @@ export default async function ProductionPage() {
                       <span className="z d">{nf.format(j.credits)}</span>
                       <span className="z s">{df.format(new Date(j.created_at))}</span>
                       <span className={`chip s-${cls}`}>{label}</span>
+                      {j.tries.length > 0 && (
+                        <details style={{ gridColumn: '1 / -1' }}>
+                          <summary className="note" style={{ cursor: 'pointer' }}>{t.checkTitle}</summary>
+                          {[...j.tries].sort((a, b) => (a.job_attempt ?? 0) - (b.job_attempt ?? 0)).map((x) => {
+                            const v = verdictOf(x.id)
+                            const bad = (v?.checks ?? []).filter((c) => c.result !== 'pass')
+                            return (
+                              <div key={x.id} className="note" style={{ marginTop: 8 }}>
+                                <b>{t.attemptNo.replace('{a}', String(x.job_attempt ?? 1))}:</b> {!v ? t.checkPending : v.verdict === 'pass' ? t.checkPass : t.checkFix}
+                                {bad.map((c) => <div key={c.ruleId}>{c.result === 'fail' ? '✕' : '?'} {ruleName(c.ruleId)}: {c.note}</div>)}
+                              </div>
+                            )
+                          })}
+                        </details>
+                      )}
                       {j.error && <span className="note" style={{ gridColumn: '1 / -1', color: 'var(--coral)' }}>{t.errors[j.error as keyof typeof t.errors] ?? j.error}</span>}
                       {j.status === 'needs_juan' && j.error === 'submission_uncertain_do_not_retry' && <form action={recover.bind(null, j.id)} style={{ gridColumn: '1 / -1' }}><button className="btn ghost" type="submit" style={{ fontSize: '.85rem' }}>{t.recover}</button></form>}
                     </div>

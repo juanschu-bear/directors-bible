@@ -582,7 +582,15 @@
     "diagLead": "Lo que Buzzy respondió a las últimas llamadas",
     "diagNone": "Aún no hay llamadas.",
     "diagEmpty": "No hay respuesta guardada.",
-    "recover": "Traer el resultado de Buzzy (no cuesta nada)"
+    "recover": "Traer el resultado de Buzzy (no cuesta nada)",
+    "checkTitle": "Ver la revisión del supervisor",
+    "attemptNo": "Intento {a}",
+    "checkPending": "La revisión sigue en curso.",
+    "checkPass": "aprobado.",
+    "checkFix": "rechazado, por eso se generó de nuevo o se te entregó.",
+    "ruleComposition": "Composición",
+    "ruleArtifacts": "Fallos de imagen",
+    "ruleCuts": "Cortes"
   },
   "prompts": {
     "title": "Biblioteca de prompts",

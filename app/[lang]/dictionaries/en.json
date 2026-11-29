@@ -582,7 +582,15 @@
     "diagLead": "What Buzzy answered to the last calls",
     "diagNone": "No calls yet.",
     "diagEmpty": "No answer stored.",
-    "recover": "Fetch the result from Buzzy (costs nothing)"
+    "recover": "Fetch the result from Buzzy (costs nothing)",
+    "checkTitle": "See the supervisor's check",
+    "attemptNo": "Attempt {a}",
+    "checkPending": "Check still running.",
+    "checkPass": "passed.",
+    "checkFix": "rejected, so generated again or handed to you.",
+    "ruleComposition": "Composition",
+    "ruleArtifacts": "Image flaws",
+    "ruleCuts": "Cuts"
   },
   "prompts": {
     "title": "Prompt library",

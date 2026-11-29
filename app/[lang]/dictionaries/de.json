@@ -582,7 +582,15 @@
     "diagLead": "Was Buzzy auf die letzten Aufrufe geantwortet hat",
     "diagNone": "Noch keine Aufrufe.",
     "diagEmpty": "Keine Antwort gespeichert.",
-    "recover": "Ergebnis aus Buzzy abholen (kostet nichts)"
+    "recover": "Ergebnis aus Buzzy abholen (kostet nichts)",
+    "checkTitle": "Prüfung des Supervisors ansehen",
+    "attemptNo": "Versuch {a}",
+    "checkPending": "Prüfung läuft noch.",
+    "checkPass": "bestanden.",
+    "checkFix": "abgelehnt, deshalb neu erzeugt oder an dich übergeben.",
+    "ruleComposition": "Bildaufbau",
+    "ruleArtifacts": "Bildfehler",
+    "ruleCuts": "Schnitte"
   },
   "prompts": {
     "title": "Prompt-Bibliothek",
