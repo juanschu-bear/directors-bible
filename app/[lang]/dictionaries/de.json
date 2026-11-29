@@ -436,7 +436,10 @@
     "modelLine": "Modell: {m}",
     "resLine": "Auflösung: {r}",
     "setupChange": "Modell, Qualität oder Weg ändern",
-    "promptOld": "Dieser Block hat noch einen älteren Prompt. Öffne \"Modell, Qualität oder Weg ändern\" und speichere einmal neu, dann bekommt er den aktuellen."
+    "promptOld": "Dieser Block hat noch einen älteren Prompt. Öffne \"Modell, Qualität oder Weg ändern\" und speichere einmal neu, dann bekommt er den aktuellen.",
+    "resolution": "Auflösung",
+    "resolutionHint": "Die Liste zeigt, was das gewählte Modell wirklich anbietet. Kleiner ist günstiger.",
+    "formHint": "Durchgehende Beschreibung ist der Normalfall. Zeitstempel nur, wenn ein Modell die Schnitte sonst nicht trifft."
   },
   "login": {
     "title": "Anmelden",

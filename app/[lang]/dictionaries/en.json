@@ -436,7 +436,10 @@
     "modelLine": "Model: {m}",
     "resLine": "Resolution: {r}",
     "setupChange": "Change model, quality or route",
-    "promptOld": "This block still has an older prompt. Open \"Change model, quality or route\" and save once, then it gets the current one."
+    "promptOld": "This block still has an older prompt. Open \"Change model, quality or route\" and save once, then it gets the current one.",
+    "resolution": "Resolution",
+    "resolutionHint": "The list shows what the chosen model really offers. Smaller is cheaper.",
+    "formHint": "Continuous description is the normal case. Timestamps only when a model otherwise misses the cuts."
   },
   "login": {
     "title": "Sign in",

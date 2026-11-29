@@ -9,7 +9,9 @@ const done = () => revalidatePath('/[lang]', 'layout')
 export async function setupBlock(blockId: string, form: FormData) {
   await configureBlock(blockId, {
     model: String(form.get('model')),
-    quality: String(form.get('quality')) === 'final' ? 'final' : 'draft',
+    // The resolution is the real choice. quality only keeps the old 2-step field in step: small resolutions count as draft.
+    quality: /^(360p|480p|720p|768p)$/.test(String(form.get('resolution'))) ? 'draft' : 'final',
+    resolution: String(form.get('resolution')),
     strategy: String(form.get('strategy')) === 'single' ? 'single' : 'combined',
     promptForm: String(form.get('promptForm')) === 'timestamped' ? 'timestamped' : 'continuous',
   })

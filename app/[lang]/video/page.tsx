@@ -14,6 +14,7 @@ import { AutoRefresh } from '@/components/AutoRefresh'
 import { VoiceScript } from '@/components/VoiceScript'
 import { setupBlock, split, merge, decide, finalCut, setNarrator } from './actions'
 import { VoiceCast } from '@/components/VoiceCast'
+import { ModelResolution } from '@/components/ModelResolution'
 import { listVoiceLines } from '@/lib/voices'
 import { listAssets } from '@/lib/assets'
 import { loc } from '@/lib/loc'
@@ -67,9 +68,9 @@ export default async function VideoPage() {
                   <p className="note" style={{ margin: 0 }}>{fill(t.allState, { done, n: blocks.length, live: live.size })}</p>
                   {tpl && m ? (
                     <>
-                      <p className="note" style={{ margin: 0 }}>{fill(t.allWith, { m: m.name, q: resOf(m, tpl.quality) })}</p>
+                      <p className="note" style={{ margin: 0 }}>{fill(t.allWith, { m: m.name, q: tpl.resolution ?? resOf(m, tpl.quality) })}</p>
                       {open.length > 0 && <CharacterViewsButton primary locale={lang} action="allBlocks"
-                        input={{ projectId, model: m.id, quality: tpl.quality === 'final' ? 'final' : 'draft', resolution: tpl.quality === 'draft' ? pick(m.resolutions, ['480p', '720p']) : pick(m.resolutions, ['1080p', '720p']), aspectRatio: pick(m.aspectRatios, ['16:9']), maxRefs: m.maxRefs }}
+                        input={{ projectId, model: m.id, quality: tpl.quality === 'final' ? 'final' : 'draft', resolution: tpl.resolution ?? resOf(m, tpl.quality), aspectRatio: pick(m.aspectRatios, ['16:9']), maxRefs: m.maxRefs }}
                         labels={{ quote: fill(t.allBtn, { n: open.length }), quoting: g.quoting, max: t.allMax, confirm: g.confirm, cancel: g.cancel, started: t.runStarted, error: g.error, unknown: fill(t.allUnknown, { n: open.length }), skipped: t.allSkipped, none: t.allNone }} />}
                     </>
                   ) : <p className="note" style={{ margin: 0 }}>{t.allNeed}</p>}
@@ -186,7 +187,7 @@ export default async function VideoPage() {
                   {ready && model && (
                     <div className="pickbox" style={{ padding: '.9rem 1.1rem', display: 'flex', flexWrap: 'wrap', gap: '6px 18px', alignItems: 'baseline' }}>
                       <strong>{fill(t.modelLine, { m: model.name })}</strong>
-                      <span className="note">{fill(t.resLine, { r: resOf(model, b.quality) })}</span>
+                      <span className="note">{fill(t.resLine, { r: b.resolution ?? resOf(model, b.quality) })}</span>
                       <span className="note">{b.strategy === 'single' ? t.sSingle : t.sCombined}</span>
                     </div>
                   )}
@@ -194,10 +195,9 @@ export default async function VideoPage() {
                     <summary>{ready ? t.setupChange : t.setup}</summary>
                     {models.length === 0 ? <p className="note" style={{ marginTop: 10 }}>{g.needCatalog}</p> : (
                       <form action={setupBlock.bind(null, b.id)} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
-                        <div className="field"><label htmlFor={`m-${b.id}`}>{t.model}</label><select className="input" id={`m-${b.id}`} name="model" defaultValue={b.model ?? models[0].id}>{models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></div>
-                        <div className="field"><label htmlFor={`q-${b.id}`}>{t.quality}</label><select className="input" id={`q-${b.id}`} name="quality" defaultValue={b.quality}><option value="draft">{model && !model.resolutions.some((r) => r === '480p' || r === '720p') ? fill(t.draftNone, { r: model.resolutions[0] }) : t.draft}</option><option value="final">{t.finalQ}</option></select></div>
+                        <ModelResolution id={b.id} models={models.map((m) => ({ id: m.id, name: m.name, resolutions: m.resolutions }))} model={b.model ?? models[0].id} resolution={b.resolution ?? (model ? resOf(model, b.quality) : '')} labels={{ model: t.model, resolution: t.resolution, hint: t.resolutionHint }} />
                         <div className="field"><label htmlFor={`s-${b.id}`}>{t.strategy}</label><select className="input" id={`s-${b.id}`} name="strategy" defaultValue={b.strategy}><option value="combined">{t.sCombined}</option><option value="single">{t.sSingle}</option></select></div>
-                        <div className="field"><label htmlFor={`f-${b.id}`}>{t.form}</label><select className="input" id={`f-${b.id}`} name="promptForm" defaultValue={b.prompt_form}><option value="continuous">{t.fContinuous}</option><option value="timestamped">{t.fTimestamped}</option></select></div>
+                        <div className="field"><label htmlFor={`f-${b.id}`}>{t.form}</label><select className="input" id={`f-${b.id}`} name="promptForm" defaultValue={b.prompt_form}><option value="continuous">{t.fContinuous}</option><option value="timestamped">{t.fTimestamped}</option></select><span className="note">{t.formHint}</span></div>
                         <button className="btn ghost" type="submit" style={{ justifySelf: 'start' }}>{t.saveSetup}</button>
                       </form>
                     )}
@@ -220,7 +220,7 @@ export default async function VideoPage() {
                       {job ? <div className="pickbox" style={{ padding: '1rem 1.25rem' }}><strong>{t.runTitle}</strong><p className="note" style={{ margin: '4px 0 0' }}>{fill(t.runText, { time: df.format(new Date(job.created_at)) })}</p><div className="progress" aria-hidden="true"><i></i></div></div> : <>
                       {lastFail && <p className="note" style={{ color: 'var(--coral)' }}>{t.runFailed}</p>}
                       <GenerateButton locale={lang} attempts={1}
-                        input={{ projectId, blockId: b.id, model: model.id, prompt: b.prompt || b.plan.prompt, resolution: b.quality === 'draft' ? pick(model.resolutions, ['480p', '720p']) : pick(model.resolutions, ['1080p', '720p']), aspectRatio: pick(model.aspectRatios, ['16:9']), duration: b.generation_duration, references: refs }}
+                        input={{ projectId, blockId: b.id, model: model.id, prompt: b.prompt || b.plan.prompt, resolution: b.resolution ?? resOf(model, b.quality), aspectRatio: pick(model.aspectRatios, ['16:9']), duration: b.generation_duration, references: refs }}
                         labels={{ quote: g.clip, quoting: g.quoting, max: g.maxClip, confirm: g.confirm, cancel: g.cancel, started: t.runStarted, error: g.error, unknown: dict.production.priceUnknown }} /></>}
                     </div>
                   ) : models.length > 0 && <p className="note">{t.notSetup}</p>}

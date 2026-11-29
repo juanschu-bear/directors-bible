@@ -436,7 +436,10 @@
     "modelLine": "Modelo: {m}",
     "resLine": "Resolución: {r}",
     "setupChange": "Cambiar modelo, calidad o vía",
-    "promptOld": "Este bloque todavía tiene un prompt anterior. Abre \"Cambiar modelo, calidad o vía\" y guarda una vez, así recibe el actual."
+    "promptOld": "Este bloque todavía tiene un prompt anterior. Abre \"Cambiar modelo, calidad o vía\" y guarda una vez, así recibe el actual.",
+    "resolution": "Resolución",
+    "resolutionHint": "La lista muestra lo que el modelo elegido ofrece de verdad. Más pequeña es más económica.",
+    "formHint": "La descripción continua es el caso normal. Marcas de tiempo solo si un modelo no acierta los cortes de otro modo."
   },
   "login": {
     "title": "Iniciar sesión",
