@@ -503,6 +503,56 @@ export type Database = {
         }
         Relationships: []
       }
+      music_tracks: {
+        Row: {
+          archived_at: string | null
+          byte_size: number
+          content_type: string
+          created_at: string
+          duration: number | null
+          file_path: string
+          id: string
+          name: string
+          project_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          byte_size: number
+          content_type: string
+          created_at?: string
+          duration?: number | null
+          file_path: string
+          id?: string
+          name: string
+          project_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          byte_size?: number
+          content_type?: string
+          created_at?: string
+          duration?: number | null
+          file_path?: string
+          id?: string
+          name?: string
+          project_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_tracks_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       narration_lines: {
         Row: {
           created_at: string
@@ -1410,6 +1460,115 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      variants: {
+        Row: {
+          archived_at: string | null
+          byte_size: number
+          content_type: string
+          created_at: string
+          duration: number
+          file_path: string
+          fix_note: string | null
+          fixed_note: string | null
+          format: string
+          height: number
+          hook: string
+          id: string
+          music_id: string | null
+          music_label: string
+          plan: Json
+          posted: Json
+          project_id: string
+          replaces: string | null
+          source: string
+          status: string
+          subtitles: string
+          thumbnail_path: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          width: number
+        }
+        Insert: {
+          archived_at?: string | null
+          byte_size: number
+          content_type: string
+          created_at?: string
+          duration: number
+          file_path: string
+          fix_note?: string | null
+          fixed_note?: string | null
+          format: string
+          height: number
+          hook?: string
+          id?: string
+          music_id?: string | null
+          music_label?: string
+          plan?: Json
+          posted?: Json
+          project_id: string
+          replaces?: string | null
+          source: string
+          status?: string
+          subtitles?: string
+          thumbnail_path?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          width: number
+        }
+        Update: {
+          archived_at?: string | null
+          byte_size?: number
+          content_type?: string
+          created_at?: string
+          duration?: number
+          file_path?: string
+          fix_note?: string | null
+          fixed_note?: string | null
+          format?: string
+          height?: number
+          hook?: string
+          id?: string
+          music_id?: string | null
+          music_label?: string
+          plan?: Json
+          posted?: Json
+          project_id?: string
+          replaces?: string | null
+          source?: string
+          status?: string
+          subtitles?: string
+          thumbnail_path?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "variants_music_id_fkey"
+            columns: ["music_id"]
+            isOneToOne: false
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "variants_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "variants_replaces_fkey"
+            columns: ["replaces"]
+            isOneToOne: false
+            referencedRelation: "variants"
+            referencedColumns: ["id"]
           },
         ]
       }

@@ -1,0 +1,119 @@
+'use client'
+
+import { useState } from 'react'
+import { SubmitButton } from '@/components/SubmitButton'
+import { approve, fix, posted, remove, unfix } from '@/app/[lang]/gallery/actions'
+import { PLATFORMS } from '@/lib/variants-validation'
+import type { GalleryVariant } from '@/lib/variants'
+
+type T = Record<string, string>
+type Status = GalleryVariant['status']
+const STATUS: Record<Status, string> = { new: 's-prompt', approved: 's-frei', posted: 's-pruefung', fix: 's-korrigieren' }
+const PLATFORM_NAME: Record<(typeof PLATFORMS)[number], string> = { tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', linkedin: 'LinkedIn', x: 'X', other: '…' }
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
+
+function Card({ v, t }: { v: GalleryVariant; t: T }) {
+  const [playing, setPlaying] = useState(false)
+  const [panel, setPanel] = useState<'fix' | 'posted' | null>(null)
+  const label = { new: t.stNew, approved: t.stApproved, posted: t.stPosted, fix: t.stFix }[v.status]
+  const where = v.posted.map((p) => [PLATFORM_NAME[p.platform] === '…' ? t.other : PLATFORM_NAME[p.platform], p.account].filter(Boolean).join(' ')).join(', ')
+  return (
+    <article className="gl-card" id={`v-${v.id}`}>
+      <div className={`gl-poster f-${v.format.replace(':', 'x')}`}>
+        {playing && v.url ? (
+          <video src={v.url} poster={v.thumbUrl ?? undefined} controls autoPlay playsInline />
+        ) : (
+          <button type="button" className="gl-open" onClick={() => setPlaying(true)} aria-label={`${t.play}: ${v.title}`} disabled={!v.url}>
+            {v.thumbUrl && <img src={v.thumbUrl} alt="" loading="lazy" />}
+            <span className="gl-play" aria-hidden="true"></span>
+            <span className="gl-dur">{clock(v.duration)}</span>
+          </button>
+        )}
+      </div>
+      <div className="gl-body">
+        <h3>{v.title}</h3>
+        <p className="gl-meta">{[v.musicLabel || t.noMusic, v.subtitles === 'words' ? t.subWords : v.subtitles === 'sentences' ? t.subSentences : null].filter(Boolean).join(' · ')}</p>
+        <span className={`chip ${STATUS[v.status]}`}>{label}</span>
+        {v.status === 'new' && v.fixedNote && <p className="gl-where">{t.fixedWas.replace('{x}', v.fixedNote)}</p>}
+        {v.status === 'posted' && where && <p className="gl-where">{t.postedOn} <b>{where}</b></p>}
+        {v.status === 'fix' && v.fixNote && <p className="gl-fix">{v.fixNote}</p>}
+
+        <div className="gl-act">
+          {v.status === 'new' && <form action={approve.bind(null, v.id)}><SubmitButton className="btn primary">{t.approve}</SubmitButton></form>}
+          {(v.status === 'approved' || v.status === 'posted') && v.url && <a className={`btn ${v.status === 'approved' ? 'primary' : 'ghost'}`} href={v.url} download={`${v.title}.mp4`}>{t.download}</a>}
+          {v.status !== 'fix' && <button type="button" className="btn ghost" aria-expanded={panel === 'fix'} onClick={() => setPanel(panel === 'fix' ? null : 'fix')}>{t.fix}</button>}
+          {(v.status === 'approved' || v.status === 'posted') && <button type="button" className="btn ghost" aria-expanded={panel === 'posted'} onClick={() => setPanel(panel === 'posted' ? null : 'posted')}>{t.posted}</button>}
+          {v.status === 'fix' && <form action={unfix.bind(null, v.id)}><SubmitButton>{t.fixWithdraw}</SubmitButton></form>}
+        </div>
+
+        {panel === 'fix' && (
+          <form className="gl-form" action={async (f) => { await fix(v.id, f); setPanel(null) }}>
+            <label className="sr-only" htmlFor={`fix-${v.id}`}>{t.fix}</label>
+            <textarea id={`fix-${v.id}`} name="note" required maxLength={500} rows={2} placeholder={t.fixPlaceholder} autoFocus />
+            <SubmitButton className="btn primary">{t.fixSend}</SubmitButton>
+          </form>
+        )}
+        {panel === 'posted' && (
+          <form className="gl-form" action={async (f) => { await posted(v.id, f); setPanel(null) }}>
+            <label className="sr-only" htmlFor={`pf-${v.id}`}>{t.platform}</label>
+            <select id={`pf-${v.id}`} name="platform" defaultValue={v.format === '16:9' ? 'youtube' : 'tiktok'}>
+              {PLATFORMS.map((p) => <option key={p} value={p}>{PLATFORM_NAME[p] === '…' ? t.other : PLATFORM_NAME[p]}</option>)}
+            </select>
+            <label className="sr-only" htmlFor={`ac-${v.id}`}>{t.account}</label>
+            <input id={`ac-${v.id}`} name="account" maxLength={80} placeholder={t.account} />
+            <SubmitButton className="btn primary">{t.postedSave}</SubmitButton>
+          </form>
+        )}
+        <form className="gl-remove" action={remove.bind(null, v.id)}><SubmitButton className="gl-link">{t.remove}</SubmitButton></form>
+      </div>
+    </article>
+  )
+}
+
+export function GalleryBoard({ variants, t }: { variants: GalleryVariant[]; t: T }) {
+  const [status, setStatus] = useState<Status | 'all'>('all')
+  const [hook, setHook] = useState('all')
+  const hooks = [...new Set(variants.map((v) => v.hook).filter(Boolean))]
+  const shown = variants.filter((v) => (status === 'all' || v.status === status) && (hook === 'all' || v.hook === hook))
+  const count = (s: Status) => variants.filter((v) => v.status === s).length
+  const groups = [
+    { format: '16:9', title: t.fWide, note: t.wideNote, cls: 'wide' },
+    { format: '9:16', title: t.fTall, note: t.tallNote, cls: 'tall' },
+    { format: '1:1', title: t.fSquare, note: t.squareNote, cls: 'square' },
+  ] as const
+  const chip = <V extends string>(value: V, current: V, set: (v: V) => void, text: string) => (
+    <button key={value} type="button" className="vc-chip" aria-pressed={current === value} onClick={() => set(value)}>{text}</button>
+  )
+  return (
+    <>
+      <div className="vc-filters">
+        <div className="vc-row">
+          <span className="vc-cap">{t.show}</span>
+          {chip<Status | 'all'>('all', status, setStatus, `${t.fAll} ${variants.length}`)}
+          {chip<Status | 'all'>('new', status, setStatus, `${t.stNew} ${count('new')}`)}
+          {chip<Status | 'all'>('approved', status, setStatus, `${t.stApproved} ${count('approved')}`)}
+          {chip<Status | 'all'>('posted', status, setStatus, `${t.stPosted} ${count('posted')}`)}
+          {chip<Status | 'all'>('fix', status, setStatus, `${t.stFix} ${count('fix')}`)}
+        </div>
+        {hooks.length > 1 && (
+          <div className="vc-row">
+            <span className="vc-cap">{t.oHook}</span>
+            {chip('all', hook, setHook, t.fAll)}
+            {hooks.map((h) => chip(h, hook, setHook, h))}
+          </div>
+        )}
+      </div>
+      {shown.length === 0 && <p className="gl-empty">{variants.length === 0 ? t.empty : t.emptyFilter}</p>}
+      {groups.map((g) => {
+        const items = shown.filter((v) => v.format === g.format)
+        if (items.length === 0) return null
+        return (
+          <section key={g.format}>
+            <div className="gl-fmt"><h3>{g.title}</h3><span>{g.note}</span></div>
+            <div className={`gl-grid ${g.cls}`}>{items.map((v) => <Card key={v.id} v={v} t={t} />)}</div>
+          </section>
+        )
+      })}
+    </>
+  )
+}
