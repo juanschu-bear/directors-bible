@@ -2,7 +2,7 @@ import { revalidatePath } from 'next/cache'
 import { requireUser } from '@/lib/auth'
 import { apiError } from '@/lib/http'
 import { analyseInspiration } from '@/lib/inspiration'
-// Taking a video apart is 1 long answer of the built-in intelligence.
+// Listening to a video and taking it apart is 1 transcription and 1 long answer.
 export const maxDuration = 300
 export async function POST(request: Request) {
   try {

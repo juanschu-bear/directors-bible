@@ -1,5 +1,5 @@
 import { getDictionary, getLocale } from '../dictionaries'
-import { listInspirations } from '@/lib/inspiration'
+import { canListen, listInspirations } from '@/lib/inspiration'
 import { materialSummary } from '@/lib/variants'
 import { InspirationUpload } from '@/components/InspirationUpload'
 import { InspirationCard } from '@/components/InspirationCard'
@@ -14,9 +14,9 @@ export default async function InspirationPage() {
   const dict = await getDictionary()
   const t = dict.inspiration
   // Until the migration has run, the page says so instead of failing.
-  const data = await Promise.all([listInspirations(), materialSummary()]).catch(() => null)
+  const data = await Promise.all([listInspirations(), materialSummary(), canListen()]).catch(() => null)
   if (!data) return <section className="screen" id="inspiration"><div className="wrap"><div className="head in-hero" style={{ marginTop: 40 }}><div><h1>{t.title}</h1><p className="lead">{t.setup}</p></div></div></div></section>
-  const [items, summary] = data
+  const [items, summary, listen] = data
   const steps = [[t.s1, t.s1p], [t.s2, t.s2p], [t.s3, t.s3p]]
 
   return (
@@ -31,7 +31,7 @@ export default async function InspirationPage() {
         </ol>
 
         <div className="sectitle"><h2>{t.add}</h2><p>{dict.gallery.project.replace('{x}', summary.project)}</p></div>
-        <InspirationUpload projectId={summary.projectId} lang={lang} lastVoice={items.find((i) => i.voice)?.voice ?? ''} t={t.up} />
+        <InspirationUpload projectId={summary.projectId} lang={lang} lastVoice={items.find((i) => i.voice)?.voice ?? ''} canListen={listen} t={t.up} />
 
         {items.map((x) => <InspirationCard key={x.id} x={x} lang={lang} t={t} remove={<form action={remove.bind(null, x.id)}><SubmitButton className="gl-link">{dict.gallery.remove}</SubmitButton></form>} />)}
       </div>

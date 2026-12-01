@@ -1062,3 +1062,47 @@ textarea.nr-text{min-height:3.6rem;height:auto;field-sizing:content}
 /* The page you are on is always marked in the menu */
 .nav a[aria-current=page]{color:#14100A;background:linear-gradient(135deg,var(--brass),color-mix(in oklab,var(--brass) 70%,var(--coral)));font-weight:650;box-shadow:0 6px 18px -8px var(--brass)}
 .nav a[aria-current=page]:hover{color:#14100A;background:linear-gradient(135deg,var(--brass),color-mix(in oklab,var(--brass) 70%,var(--coral)))}
+
+/* Inspiration, depth: the film next to its breakdown, and time markers that jump it */
+.in-body{display:grid;gap:16px}
+.in-body.has-film{grid-template-columns:minmax(220px,300px) minmax(0,1fr);align-items:start}
+.in-film{position:sticky;top:88px;display:grid;gap:8px}
+.in-film video{width:100%;max-height:72vh;border-radius:16px;background:#000;box-shadow:0 26px 60px -24px rgba(0,0,0,.75),0 0 0 1px var(--line)}
+.in-read{display:grid;gap:14px;min-width:0}
+.in-card>section[class^=c-],.in-read>section[class^=c-]{padding:16px 18px;border:1px solid var(--line);border-radius:14px}
+.in-mark{display:inline-flex;align-items:center;min-height:24px;padding:1px 9px;border-radius:999px;border:1px solid color-mix(in oklab,var(--c,var(--brass)) 55%,transparent);background:color-mix(in oklab,var(--c,var(--brass)) 16%,transparent);color:var(--c,var(--brassink));font:600 .8rem/1.2 var(--body);font-variant-numeric:tabular-nums;vertical-align:baseline;white-space:nowrap}
+button.in-mark{cursor:pointer;transition:transform .14s cubic-bezier(.23,1,.32,1),background .14s}
+button.in-mark::before{content:"▸";margin-right:4px;font-size:.7em}
+button.in-mark:hover{background:var(--c,var(--brass));color:var(--bg)}
+button.in-mark:active{transform:scale(.95)}
+.in-hookbox p+p{margin-top:6px;opacity:.75!important}
+.in-beats::before{display:none}
+.in-beats{gap:10px!important}
+.in-beats li{grid-template-columns:4.4rem minmax(0,1fr)!important}
+.in-beats li::before{display:none}
+.in-beats li>.in-mark{grid-column:1;justify-self:start}
+.in-beats li>div{grid-column:2;display:grid;gap:2px}
+.in-beats li>div span{color:var(--muted);font-weight:400;font-size:.94rem}
+.in-psy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:12px}
+.in-psy>div{padding:12px 14px;border-radius:12px;background:color-mix(in oklab,var(--c) 10%,var(--surface));border:1px solid color-mix(in oklab,var(--c) 26%,transparent)}
+.in-psy p{margin-top:4px}
+.in-lines,.in-script{list-style:none!important;padding:0!important;display:grid;gap:10px}
+.in-lines li,.in-script li{display:grid;grid-template-columns:4.4rem minmax(0,1fr);gap:10px;align-items:start}
+.in-lines li>.in-mark,.in-script li>.in-mark{justify-self:start}
+.in-lines q{display:block;font-size:1.08rem;font-weight:600;quotes:"„" "“"}
+.in-lines span{color:var(--muted);font-size:.94rem}
+.in-script{margin-top:10px;max-height:26rem;overflow:auto;padding-right:6px!important}
+.in-more[open]{display:block}
+.in-shots,.in-from{display:grid;gap:8px;width:100%;padding:14px 16px;border-radius:12px;background:color-mix(in oklab,var(--c) 8%,var(--bg));border:1px dashed color-mix(in oklab,var(--c) 40%,transparent)}
+.in-shots ol{padding-left:1.2em;display:grid;gap:4px}
+.in-fromrow{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:10px;align-items:start;padding-top:8px;border-top:1px solid color-mix(in oklab,var(--c) 22%,transparent)}
+.in-fromrow i{color:var(--c);font-style:normal;font-weight:700;padding-top:1.2em}
+.in-fromrow small{color:var(--muted);font-weight:600;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.in-sound{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);cursor:pointer}
+.in-sound.on{border-color:color-mix(in oklab,var(--teal) 55%,var(--line));background:color-mix(in oklab,var(--teal) 10%,transparent)}
+.in-sound input{width:20px;height:20px;accent-color:var(--teal)}
+@media (max-width:760px){.in-body.has-film{grid-template-columns:minmax(0,1fr)}.in-film{position:static}.in-film video{max-height:60vh}.in-fromrow{grid-template-columns:minmax(0,1fr)}.in-fromrow i{display:none}}
+.in-beats li>div span{grid-column:auto;grid-row:auto;font-weight:400}
+.in-card{min-width:0}.in-card *{min-width:0;overflow-wrap:anywhere}
+.in-top{flex-wrap:nowrap}.in-top>div{flex:1}
+@media (max-width:900px){.in-hero::before{left:0;right:0}}
