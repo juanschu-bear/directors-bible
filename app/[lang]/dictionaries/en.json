@@ -889,7 +889,7 @@
   "gallery": {
     "title": "Cut and gallery",
     "lead": "1 pool of material becomes many versions. You listen through, approve, and take what you want to post.",
-    "setup": "This area is built in, but the database does not know it yet. Once the migration \"20261201000001_variants\" has run in the Supabase project directors-bible, the gallery appears here.",
+    "setup": "This area is built in, but the database is 1 step behind. Once the migrations \"20261201000001_variants\" and \"20261201000002_source_clips\" have run in the Supabase project directors-bible, the gallery appears here.",
     "nextTitle": "Up next",
     "nextNew": "New versions to listen through: {n}.",
     "nextFix": "Open corrections: {n}. They are waiting for the cut.",
@@ -898,14 +898,14 @@
     "toNew": "Go to the new versions",
     "toOrder": "Order versions",
     "s1": "Gather the material",
-    "s1p": "Approved clips, voices and music of a project sit in 1 place.",
+    "s1p": "Clips, voices and music of a project sit in 1 place. Clips from other tools are uploaded here.",
     "s2": "Order versions",
     "s2p": "You choose what changes: opening, length, format, music.",
     "s3": "Listen and approve",
     "s3p": "Every version lands here. You approve it or write 1 sentence for the correction.",
     "material": "Material",
     "project": "Project: {x}",
-    "mClips": "clips approved",
+    "mClips": "clips to cut with",
     "mVoices": "spoken lines with a recording",
     "mNarration": "narrator sentences with a recording",
     "mMusic": "music tracks",
@@ -963,6 +963,9 @@
     "other": "Other",
     "remove": "Remove",
     "empty": "Your versions land here as soon as the first ones are cut.",
-    "emptyFilter": "There is no version for this selection."
+    "emptyFilter": "There is no version for this selection.",
+    "upClips": "Upload clips",
+    "upProgress": "Uploading {i} of {n}",
+    "ownClips": "{n} uploaded clips"
   }
 }

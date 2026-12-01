@@ -52,6 +52,21 @@ export async function uploadVariant(file: File, projectId: string) {
   await post('/api/variants/complete', { id: intent.id })
 }
 
+/** A clip brought in from outside: it keeps its file name, so numbered files stay in order. */
+export async function uploadClip(file: File, projectId: string) {
+  if (file.size > CLIP_LIMIT) throw new Error('file_too_large')
+  const contentType = file.type === 'video/quicktime' ? 'video/quicktime' : 'video/mp4'
+  const { duration, width, height, thumb } = await inspect(file)
+  if (!duration || !width || !height) throw new Error('unreadable_video')
+  const name = file.name.replace(/\.[^.]+$/, '').trim().slice(0, 120) || 'Clip'
+  const intent = await post<{ id: string; bucket: string; video: Link; thumb: Link | null }>('/api/clips/sign', {
+    projectId, name, duration: Math.round(duration * 100) / 100, width, height, contentType, size: file.size, ...(thumb ? { thumbType: 'image/jpeg' } : {}),
+  })
+  await send(intent.bucket, intent.video, file, contentType)
+  if (thumb && intent.thumb) await send(intent.bucket, intent.thumb, thumb, 'image/jpeg').catch(() => undefined)
+  await post('/api/clips/complete', { id: intent.id })
+}
+
 function audioLength(file: File): Promise<number | undefined> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file)

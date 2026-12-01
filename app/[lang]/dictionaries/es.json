@@ -889,7 +889,7 @@
   "gallery": {
     "title": "Montaje y galería",
     "lead": "De 1 solo banco de material salen muchas versiones. Las escuchas, las apruebas y te llevas lo que quieres publicar.",
-    "setup": "Esta área ya está integrada, pero la base de datos aún no la conoce. En cuanto la migración «20261201000001_variants» se ejecute en el proyecto de Supabase directors-bible, aquí aparecerá la galería.",
+    "setup": "Esta área ya está integrada, pero a la base de datos le falta 1 paso. En cuanto las migraciones «20261201000001_variants» y «20261201000002_source_clips» se ejecuten en el proyecto de Supabase directors-bible, aquí aparecerá la galería.",
     "nextTitle": "Lo siguiente",
     "nextNew": "Versiones nuevas por escuchar: {n}.",
     "nextFix": "Correcciones pendientes: {n}. Esperan el montaje.",
@@ -898,14 +898,14 @@
     "toNew": "Ver las versiones nuevas",
     "toOrder": "Encargar versiones",
     "s1": "Reunir el material",
-    "s1p": "Los clips, las voces y la música aprobados de un proyecto están en 1 solo lugar.",
+    "s1p": "Los clips, las voces y la música de un proyecto están en 1 solo lugar. Los clips de otras herramientas se suben aquí.",
     "s2": "Encargar versiones",
     "s2p": "Tú eliges qué cambia: el inicio, la duración, el formato, la música.",
     "s3": "Escuchar y aprobar",
     "s3p": "Cada versión llega aquí. La apruebas o escribes 1 frase con la corrección.",
     "material": "Material",
     "project": "Proyecto: {x}",
-    "mClips": "clips aprobados",
+    "mClips": "clips para montar",
     "mVoices": "frases habladas con grabación",
     "mNarration": "frases del narrador con grabación",
     "mMusic": "pistas de música",
@@ -963,6 +963,9 @@
     "other": "Otra",
     "remove": "Quitar",
     "empty": "Aquí llegan tus versiones en cuanto estén montadas las primeras.",
-    "emptyFilter": "No hay ninguna versión para esta selección."
+    "emptyFilter": "No hay ninguna versión para esta selección.",
+    "upClips": "Subir clips",
+    "upProgress": "Subiendo {i} de {n}",
+    "ownClips": "{n} clips subidos"
   }
 }

@@ -7,7 +7,7 @@ import { MEDIA_BUCKET, signedMediaUrl } from './media'
 import { validClipHeader } from './direct-upload-validation'
 import type { Json } from './supabase/database.types'
 import {
-  fixNote, formatOf, musicRequest, musicTypes, postedEntry, thumbTypes, validMusicHeader, variantRequest, videoTypes,
+  clipRequest, fixNote, formatOf, musicRequest, musicTypes, postedEntry, thumbTypes, validMusicHeader, variantRequest, videoTypes,
   type PostedEntry,
 } from './variants-validation'
 
@@ -182,6 +182,48 @@ export async function archiveMusic(id: string) {
   if (error) throw error
 }
 
+/* ---------- clips brought in from outside ---------- */
+
+export async function beginClip(userId: string, input: unknown) {
+  const c = clipRequest.parse(input)
+  const db = adminClient()
+  await ownProject(db, userId, c.projectId)
+  const id = crypto.randomUUID()
+  const filePath = `${userId}/source-${id}.${videoTypes[c.contentType]}`
+  const thumbPath = c.thumbType ? `${userId}/source-${id}-thumb.${thumbTypes[c.thumbType]}` : null
+  const { error } = await db.from('source_clips').insert({ id, user_id: userId, project_id: c.projectId, name: c.name, file_path: filePath, thumbnail_path: thumbPath, content_type: c.contentType, byte_size: c.size, duration: c.duration, width: c.width, height: c.height })
+  if (error) throw error
+  return { id, bucket: MEDIA_BUCKET, video: await uploadLink(db, filePath), thumb: thumbPath ? await uploadLink(db, thumbPath) : null }
+}
+export async function completeClip(userId: string, id: string) {
+  const db = adminClient()
+  const { data: row, error } = await db.from('source_clips').select('*').eq('id', z.uuid().parse(id)).eq('user_id', userId).maybeSingle()
+  if (error) throw error
+  if (!row) throw new Error('not_found')
+  if (row.status === 'ready') return { id: row.id }
+  const info = await db.storage.from(MEDIA_BUCKET).info(row.file_path)
+  if (info.error) throw new Error('upload_missing')
+  if (info.data.size !== row.byte_size) throw new Error('upload_metadata_mismatch')
+  if (!validClipHeader(await firstBytes(db, row.file_path, 64), row.content_type)) throw new Error('invalid_clip')
+  let thumb = row.thumbnail_path
+  if (thumb && (await db.storage.from(MEDIA_BUCKET).info(thumb)).error) thumb = null
+  const saved = await db.from('source_clips').update({ status: 'ready', thumbnail_path: thumb }).eq('id', row.id)
+  if (saved.error) throw saved.error
+  return { id: row.id }
+}
+export async function listClips(projectId?: string) {
+  const { supabase } = await requireUser()
+  const id = await getProjectId(projectId)
+  const { data, error } = await supabase.from('source_clips').select('*').eq('project_id', id).eq('status', 'ready').is('archived_at', null).order('name')
+  if (error) throw error
+  return Promise.all(data.map(async (c) => ({ id: c.id, name: c.name, duration: Number(c.duration), width: c.width, height: c.height, url: await signedMediaUrl(c.file_path, 3600), thumbUrl: await signedMediaUrl(c.thumbnail_path, 3600) })))
+}
+export async function archiveClip(id: string) {
+  const { userId } = await requireUser()
+  const { error } = await adminClient().from('source_clips').update({ archived_at: new Date().toISOString() }).eq('id', z.uuid().parse(id)).eq('user_id', userId)
+  if (error) throw error
+}
+
 /* ---------- material ---------- */
 
 /** What a project has ready for cutting, as counts. */
@@ -199,7 +241,9 @@ export async function materialSummary(projectId?: string) {
   const approved = (rows: { tries: { kind: string; decision: string | null }[] }[], kind: string) => rows.filter((r) => r.tries.some((t) => t.kind === kind && t.decision === 'approved')).length
   const { count, error: me } = await supabase.from('music_tracks').select('id', { count: 'exact', head: true }).eq('project_id', id).eq('status', 'ready').is('archived_at', null)
   if (me) throw me
-  return { projectId: project.id, project: project.title, clips: approved(shots, 'clip') + approved(blocks, 'clip'), voices: approved(shots, 'voice'), narration: approved(lines, 'narration'), music: count ?? 0 }
+  const { count: own, error: ce } = await supabase.from('source_clips').select('id', { count: 'exact', head: true }).eq('project_id', id).eq('status', 'ready').is('archived_at', null)
+  if (ce) throw ce
+  return { projectId: project.id, project: project.title, clips: approved(shots, 'clip') + approved(blocks, 'clip') + (own ?? 0), voices: approved(shots, 'voice'), narration: approved(lines, 'narration'), music: count ?? 0 }
 }
 
 /** Everything the editor needs to cut, with links that work without signing in for 1 hour. */
@@ -235,6 +279,8 @@ export async function editorMaterial(userId: string, projectId: string) {
   clips.sort((a, b) => a.shots[0] - b.shots[0])
   voices.sort((a, b) => a.shot - b.shot)
   narration.sort((a, b) => a.position - b.position)
+  const { data: own, error: oe } = await db.from('source_clips').select('id,name,duration,width,height,file_path').eq('project_id', project.id).eq('user_id', userId).eq('status', 'ready').is('archived_at', null).order('name')
+  if (oe) throw oe
   const { data: music, error: me } = await db.from('music_tracks').select('id,name,duration,file_path').eq('project_id', project.id).eq('user_id', userId).eq('status', 'ready').is('archived_at', null).order('created_at')
   if (me) throw me
   const { data: open, error: ve } = await db.from('variants').select('id,title,hook,format,duration,width,height,subtitles,music_id,music_label,plan,fix_note,file_path').eq('project_id', project.id).eq('user_id', userId).eq('status', 'fix').is('archived_at', null).order('updated_at')
@@ -242,6 +288,7 @@ export async function editorMaterial(userId: string, projectId: string) {
   return {
     project,
     clips, voices, narration,
+    uploads: await Promise.all(own.map(async ({ file_path, ...c }) => ({ ...c, duration: Number(c.duration), url: await sign(file_path) }))),
     music: await Promise.all(music.map(async (m) => ({ id: m.id, name: m.name, duration: m.duration === null ? null : Number(m.duration), url: await sign(m.file_path) }))),
     fixes: await Promise.all(open.map(async ({ file_path, fix_note, ...v }) => ({ ...v, note: fix_note, url: await sign(file_path) }))),
   }

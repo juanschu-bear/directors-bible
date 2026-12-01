@@ -3,7 +3,7 @@
 // Deploy with "Verify JWT" switched off: the function checks its own key.
 //
 //   GET  /functions/v1/editor                      the user's projects
-//   GET  /functions/v1/editor?project=<id>         approved material of 1 project, plus open corrections
+//   GET  /functions/v1/editor?project=<id>         approved material of 1 project, uploaded clips, plus open corrections
 //   POST /functions/v1/editor  {action:"begin",…}  write down a version, get upload links for film and preview image
 //   POST /functions/v1/editor  {action:"complete", id}  check the uploaded film and show it in the gallery
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -102,10 +102,13 @@ Deno.serve(async (request) => {
       clips.sort((a, b) => a.shots[0] - b.shots[0])
       voices.sort((a, b) => a.shot - b.shot)
       narration.sort((a, b) => a.position - b.position)
+      const own = must(await db.from('source_clips').select('id,name,duration,width,height,file_path').eq('project_id', project.id).eq('user_id', userId).eq('status', 'ready').is('archived_at', null).order('name')) ?? []
       const music = must(await db.from('music_tracks').select('id,name,duration,file_path').eq('project_id', project.id).eq('user_id', userId).eq('status', 'ready').is('archived_at', null).order('created_at')) ?? []
       const variants = must(await db.from('variants').select('id,title,hook,format,duration,width,height,subtitles,music_id,music_label,plan,status,fix_note,fixed_note,posted,source,created_at,file_path').eq('project_id', project.id).eq('user_id', userId).neq('status', 'uploading').is('archived_at', null).order('created_at')) ?? []
       return json({
         project, clips, voices, narration,
+        // Clips brought in from outside (made in another tool, filmed, older footage).
+        uploads: await Promise.all(own.map(async ({ file_path, ...c }) => ({ ...c, url: await read(file_path) }))),
         music: await Promise.all(music.map(async ({ file_path, ...m }) => ({ ...m, url: await read(file_path) }))),
         // Every version in the gallery, without its cut plan; the plan and a link come with the open corrections.
         variants: variants.map(({ plan: _plan, file_path: _path, ...v }) => v),

@@ -1,10 +1,10 @@
 import { getDictionary } from '../dictionaries'
-import { listMusic, listVariants, materialSummary } from '@/lib/variants'
+import { listClips, listMusic, listVariants, materialSummary } from '@/lib/variants'
 import { GalleryBoard } from '@/components/GalleryBoard'
 import { VariantOrder } from '@/components/VariantOrder'
 import { GalleryUpload } from '@/components/GalleryUpload'
 import { SubmitButton } from '@/components/SubmitButton'
-import { removeMusic } from './actions'
+import { removeClip, removeMusic } from './actions'
 
 export const instant = false
 
@@ -12,7 +12,7 @@ export default async function GalleryPage() {
   const dict = await getDictionary()
   const t = dict.gallery
   // Until the 2 tables exist, the page says so instead of failing.
-  const data = await Promise.all([listVariants(), listMusic(), materialSummary()]).catch(() => null)
+  const data = await Promise.all([listVariants(), listMusic(), materialSummary(), listClips()]).catch(() => null)
   if (!data) {
     return (
       <section className="screen" id="gallery"><div className="wrap">
@@ -20,13 +20,13 @@ export default async function GalleryPage() {
       </div></section>
     )
   }
-  const [variants, music, summary] = data
+  const [variants, music, summary, clips] = data
   const fresh = variants.filter((v) => v.status === 'new')
   const fixes = variants.filter((v) => v.status === 'fix').length
   const next = fresh.length > 0 ? t.nextNew.replace('{n}', String(fresh.length)) : fixes > 0 ? t.nextFix.replace('{n}', String(fixes)) : variants.length === 0 ? t.nextNone : t.nextAll
   const step = variants.length === 0 ? (summary.clips === 0 ? 1 : 2) : 3
   const steps = [[t.s1, t.s1p], [t.s2, t.s2p], [t.s3, t.s3p]]
-  const up = { busy: t.upBusy, done: t.upDone, error: t.upErr, tooBig: t.tooBig }
+  const up = { busy: t.upBusy, done: t.upDone, error: t.upErr, tooBig: t.tooBig, progress: t.upProgress }
   const clock = (s: number | null) => (s === null ? '' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`)
   const knownHooks = [...new Set(variants.map((v) => v.hook).filter(Boolean))]
 
@@ -54,7 +54,10 @@ export default async function GalleryPage() {
 
         <div className="sectitle"><h2>{t.material}</h2><p>{t.project.replace('{x}', summary.project)}</p></div>
         <div className="gl-pool">
-          <div className="gl-tile"><strong>{summary.clips}</strong><span>{t.mClips}</span></div>
+          <div className={`gl-tile${summary.clips === 0 ? ' miss' : ''}`}>
+            <strong>{summary.clips}</strong><span>{t.mClips}</span>
+            <GalleryUpload kind="clip" projectId={summary.projectId} primary={summary.clips === 0} labels={{ ...up, choose: t.upClips }} />
+          </div>
           <div className="gl-tile"><strong>{summary.voices}</strong><span>{t.mVoices}</span></div>
           <div className="gl-tile"><strong>{summary.narration}</strong><span>{t.mNarration}</span></div>
           <div className={`gl-tile${music.length === 0 ? ' miss' : ''}`}>
@@ -62,6 +65,23 @@ export default async function GalleryPage() {
             <GalleryUpload kind="music" projectId={summary.projectId} primary={music.length === 0} labels={{ ...up, choose: t.upMusic }} />
           </div>
         </div>
+        {clips.length > 0 && (
+          <details className="gl-clips" open={clips.length <= 12}>
+            <summary>{t.ownClips.replace('{n}', String(clips.length))}</summary>
+            <ul>
+              {clips.map((c) => (
+                <li key={c.id}>
+                  <span className="gl-clip" style={{ aspectRatio: `${c.width} / ${c.height}` }}>
+                    {c.thumbUrl && <img src={c.thumbUrl} alt="" loading="lazy" />}
+                    <span className="gl-dur">{clock(c.duration)}</span>
+                  </span>
+                  <b title={c.name}>{c.name}</b>
+                  <form action={removeClip.bind(null, c.id)}><SubmitButton className="gl-link">{t.remove}</SubmitButton></form>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {music.length > 0 && (
           <ul className="gl-tracks">
             {music.map((m) => (

@@ -40,6 +40,17 @@ export const musicRequest = z.object({
   duration: z.number().positive().max(3600).optional(),
 }).strict()
 
+export const clipRequest = z.object({
+  projectId: z.uuid(),
+  name: z.string().trim().min(1).max(120),
+  duration: z.number().positive().max(3600),
+  width: z.number().int().positive().max(8192),
+  height: z.number().int().positive().max(8192),
+  contentType: z.enum(Object.keys(videoTypes) as [keyof typeof videoTypes, ...Array<keyof typeof videoTypes>]),
+  size: z.number().int().positive().max(CLIP_LIMIT),
+  thumbType: z.enum(Object.keys(thumbTypes) as [keyof typeof thumbTypes, ...Array<keyof typeof thumbTypes>]).optional(),
+}).strict()
+
 export const fixNote = z.string().trim().min(1).max(500)
 export const postedEntry = z.object({ platform: z.enum(PLATFORMS), account: z.string().trim().max(80).default('') }).strict()
 export type PostedEntry = z.infer<typeof postedEntry> & { at: string }

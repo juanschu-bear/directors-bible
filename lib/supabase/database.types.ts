@@ -1064,6 +1064,65 @@ export type Database = {
           },
         ]
       }
+      source_clips: {
+        Row: {
+          archived_at: string | null
+          byte_size: number
+          content_type: string
+          created_at: string
+          duration: number
+          file_path: string
+          height: number
+          id: string
+          name: string
+          project_id: string
+          status: string
+          thumbnail_path: string | null
+          user_id: string
+          width: number
+        }
+        Insert: {
+          archived_at?: string | null
+          byte_size: number
+          content_type: string
+          created_at?: string
+          duration: number
+          file_path: string
+          height: number
+          id?: string
+          name: string
+          project_id: string
+          status?: string
+          thumbnail_path?: string | null
+          user_id: string
+          width: number
+        }
+        Update: {
+          archived_at?: string | null
+          byte_size?: number
+          content_type?: string
+          created_at?: string
+          duration?: number
+          file_path?: string
+          height?: number
+          id?: string
+          name?: string
+          project_id?: string
+          status?: string
+          thumbnail_path?: string | null
+          user_id?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "source_clips_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       stage_runs: {
         Row: {
           approved_at: string | null

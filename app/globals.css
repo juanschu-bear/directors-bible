@@ -782,3 +782,12 @@ textarea.nr-text{min-height:3.6rem;height:auto;field-sizing:content}
 .gl-link{background:none;border:0;padding:6px 0;min-height:32px;color:var(--muted);font:500 .86rem var(--body);cursor:pointer;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:6px}
 .gl-link:hover{color:var(--coral)}
 @media (prefers-reduced-motion:reduce){.gl-play{transition:none}}
+.gl-clips{margin-top:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:6px 16px}
+.gl-clips summary{cursor:pointer;padding:10px 0;font-weight:600;min-height:44px;display:flex;align-items:center}
+.gl-clips ul{list-style:none;padding:6px 0 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,8.5rem),1fr));gap:12px;align-items:start}
+.gl-clips li{display:grid;gap:4px;min-width:0}
+.gl-clip{position:relative;display:block;background:#000;border-radius:10px;overflow:hidden;max-height:15rem}
+.gl-clip img{width:100%;height:100%;object-fit:cover;display:block}
+.gl-clip .gl-dur{right:8px;bottom:8px;font-size:.78rem}
+.gl-clips b{font-weight:600;font-size:.88rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl-clips .gl-link{padding:2px 0;min-height:28px}

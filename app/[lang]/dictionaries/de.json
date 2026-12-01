@@ -889,7 +889,7 @@
   "gallery": {
     "title": "Schnitt und Galerie",
     "lead": "Aus 1 Materialpool werden viele Fassungen. Du hörst durch, gibst frei und holst dir, was du posten willst.",
-    "setup": "Dieser Bereich ist eingebaut, aber die Datenbank kennt ihn noch nicht. Sobald die Migration „20261201000001_variants“ im Supabase-Projekt directors-bible gelaufen ist, erscheint hier die Galerie.",
+    "setup": "Dieser Bereich ist eingebaut, aber der Datenbank fehlt noch 1 Schritt. Sobald die Migrationen „20261201000001_variants“ und „20261201000002_source_clips“ im Supabase-Projekt directors-bible gelaufen sind, erscheint hier die Galerie.",
     "nextTitle": "Als Nächstes",
     "nextNew": "Neue Fassungen zum Durchhören: {n}.",
     "nextFix": "Offene Korrekturen: {n}. Sie warten auf den Schnitt.",
@@ -898,14 +898,14 @@
     "toNew": "Zu den neuen Fassungen",
     "toOrder": "Fassungen bestellen",
     "s1": "Material sammeln",
-    "s1p": "Freigegebene Clips, Stimmen und Musik eines Projekts liegen an 1 Ort.",
+    "s1p": "Clips, Stimmen und Musik eines Projekts liegen an 1 Ort. Clips aus anderen Werkzeugen lädst du hier hoch.",
     "s2": "Fassungen bestellen",
     "s2p": "Du wählst, was sich ändert: Einstieg, Länge, Format, Musik.",
     "s3": "Durchhören und freigeben",
     "s3p": "Jede Fassung landet hier. Du gibst frei oder schreibst 1 Satz zur Korrektur.",
     "material": "Material",
     "project": "Projekt: {x}",
-    "mClips": "Clips freigegeben",
+    "mClips": "Clips zum Schneiden",
     "mVoices": "gesprochene Zeilen mit Aufnahme",
     "mNarration": "Erzählersätze mit Aufnahme",
     "mMusic": "Musik-Tracks",
@@ -963,6 +963,9 @@
     "other": "Andere",
     "remove": "Entfernen",
     "empty": "Hier landen deine Fassungen, sobald die ersten geschnitten sind.",
-    "emptyFilter": "Zu dieser Auswahl gibt es keine Fassung."
+    "emptyFilter": "Zu dieser Auswahl gibt es keine Fassung.",
+    "upClips": "Clips hochladen",
+    "upProgress": "Lädt {i} von {n}",
+    "ownClips": "{n} hochgeladene Clips"
   }
 }

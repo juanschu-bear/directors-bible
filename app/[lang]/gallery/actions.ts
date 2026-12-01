@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { approveVariant, archiveMusic, archiveVariant, markPosted, requestFix, withdrawFix } from '@/lib/variants'
+import { approveVariant, archiveClip, archiveMusic, archiveVariant, markPosted, requestFix, withdrawFix } from '@/lib/variants'
 
 const done = () => revalidatePath('/[lang]', 'layout')
 
@@ -14,3 +14,4 @@ export async function posted(id: string, form: FormData) {
 }
 export async function remove(id: string) { await archiveVariant(id); done() }
 export async function removeMusic(id: string) { await archiveMusic(id); done() }
+export async function removeClip(id: string) { await archiveClip(id); done() }
