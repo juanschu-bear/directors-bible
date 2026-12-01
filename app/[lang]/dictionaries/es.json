@@ -1164,7 +1164,7 @@
       "setStart": "Aquí empieza el video",
       "setEnd": "Aquí termina el video",
       "whole": "Analizar el video entero",
-      "range": "Se analiza de {a} a {b}",
+      "range": "Se analiza desde {a} hasta {b}",
       "go": "Analizar ahora",
       "other": "Otro video",
       "end": "el final"
