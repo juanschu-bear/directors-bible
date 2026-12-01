@@ -4,20 +4,20 @@ import { useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { clock, money, type InspirationAnalysis } from '@/lib/inspiration-shared'
 
-export type InspirationView = { id: string; title: string; status: 'analysing' | 'ready' | 'failed'; frames: number; createdAt: string; analysis: InspirationAnalysis | null; sheets: string[]; video: string | null; cost: number | null; voice: string; heard: 'yes' | 'no' | 'failed' | null; retry: { low: number; high: number } | null }
-export type CardLabels = Record<'frames' | 'sheets' | 'running' | 'failed' | 'hook' | 'why' | 'take' | 'structure' | 'camera' | 'figures' | 'world' | 'captions' | 'rhythm' | 'sound' | 'lines' | 'psychology' | 'weak' | 'formula' | 'ideas' | 'resolution' | 'use' | 'from' | 'seen' | 'became' | 'firstShots' | 'transcript' | 'jump' | 'noVideo' | 'markHint' | 'costWas' | 'retry' | 'retryBusy' | 'retryCost' | 'retryFail' | 'ideasMissing' | 'ideasWrite' | 'ideasRunning' | 'ideasSome' | 'heardFailed' | 'noVoice', string>
+export type InspirationView = { id: string; title: string; status: 'analysing' | 'ready' | 'failed'; frames: number; createdAt: string; analysis: InspirationAnalysis | null; sheets: string[]; video: string | null; cost: number | null; voice: string; heard: 'yes' | 'no' | 'failed' | null; retry: { low: number; high: number } | null; category: string; brand: boolean; rewrite: { low: number; high: number } | null }
+export type CardLabels = Record<'frames' | 'sheets' | 'running' | 'failed' | 'hook' | 'why' | 'take' | 'structure' | 'camera' | 'figures' | 'world' | 'captions' | 'rhythm' | 'sound' | 'lines' | 'psychology' | 'weak' | 'formula' | 'ideas' | 'resolution' | 'use' | 'from' | 'seen' | 'became' | 'firstShots' | 'transcript' | 'jump' | 'noVideo' | 'markHint' | 'costWas' | 'retry' | 'retryBusy' | 'retryCost' | 'retryFail' | 'ideasMissing' | 'ideasWrite' | 'ideasRunning' | 'ideasSome' | 'heardFailed' | 'noBrand' | 'toBrand' | 'ideasAgain' | 'ideasAgainBusy' | 'ideasAgainFail', string>
 
 /** Starts again what did not finish. The button shows that it is working; the page itself shows the progress, because it re-reads while a run is alive. */
-function Retry({ id, label, cost, lang, t }: { id: string; label: string; cost: { low: number; high: number } | null; lang: string; t: CardLabels }) {
+function Retry({ id, label, cost, lang, t, ideas = false, quiet = false }: { id: string; label: string; cost: { low: number; high: number } | null; lang: string; t: CardLabels; /** Write the ideas anew although there are some. */ ideas?: boolean; quiet?: boolean }) {
   const router = useRouter()
   const [state, setState] = useState<'idle' | 'busy' | 'fail'>('idle')
   async function go() {
     setState('busy')
     const peek = setTimeout(() => router.refresh(), 4000)
     try {
-      const r = await fetch('/api/inspiration/retry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
-      const result = (await r.json().catch(() => null)) as { status?: string } | null
-      setState(r.ok && result?.status !== 'failed' ? 'idle' : 'fail')
+      const r = await fetch('/api/inspiration/retry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ...(ideas ? { ideas: true } : {}) }) })
+      const result = (await r.json().catch(() => null)) as { status?: string; missing?: string } | null
+      setState(r.ok && result?.status !== 'failed' && !result?.missing ? 'idle' : 'fail')
     } catch {
       // The connection broke, not the run: it goes on, and the page shows when it is through.
       setState('idle')
@@ -25,12 +25,12 @@ function Retry({ id, label, cost, lang, t }: { id: string; label: string; cost: 
   }
   return (
     <div className="in-retry">
-      <button type="button" className={`btn primary sb${state === 'busy' ? ' is-pending' : ''}`} disabled={state === 'busy'} aria-busy={state === 'busy'} onClick={go}>
-        <span className="sb-label">{state === 'busy' ? t.retryBusy : label}</span>
+      <button type="button" className={`btn ${quiet ? 'ghost' : 'primary'} sb${state === 'busy' ? ' is-pending' : ''}`} disabled={state === 'busy'} aria-busy={state === 'busy'} onClick={go}>
+        <span className="sb-label">{state === 'busy' ? (ideas ? t.ideasAgainBusy : t.retryBusy) : label}</span>
         <span className="sb-mark" aria-hidden="true">{state === 'busy' ? <i className="sb-spin"></i> : null}</span>
       </button>
       {cost && <p className="note">{t.retryCost.replace('{a}', money(cost.low, lang)).replace('{b}', money(cost.high, lang))}</p>}
-      {state === 'fail' && <p role="alert" className="in-fail">{t.retryFail}</p>}
+      {state === 'fail' && <p role="alert" className="in-fail">{ideas ? t.ideasAgainFail : t.retryFail}</p>}
     </div>
   )
 }
@@ -94,13 +94,17 @@ export function InspirationCard({ x, lang, t, remove }: { x: InspirationView; la
         <h3 className="in-ideas-title">{a.ideas.length === 0 || a.ideas.length === 3 ? t.ideas : t.ideasSome}</h3>
         {a.ideas.length === 0 && (x.status === 'analysing'
           ? <p className="in-run"><i className="sb-spin" aria-hidden="true"></i>{t.ideasRunning}</p>
+          : !x.brand ? <div className="in-failbox"><p className="in-fail">{t.noBrand}</p><a className="btn primary" href={`/${lang}/knowledge`}>{t.toBrand}</a></div>
           : <div className="in-failbox"><p className="in-fail">{t.ideasMissing}</p><Retry id={x.id} label={t.ideasWrite} cost={x.retry} lang={lang} t={t} /></div>)}
-        {a.ideas.length > 0 && !x.voice && <p className="note">{t.noVoice}</p>}
+        {a.ideas.length > 0 && x.status !== 'analysing' && (x.brand
+          ? <Retry id={x.id} label={t.ideasAgain} cost={x.rewrite} lang={lang} t={t} ideas quiet />
+          : <p className="note">{t.noBrand} <a className="gl-link" href={`/${lang}/knowledge`}>{t.toBrand}</a></p>)}
         <ol className="in-ideas">
           {a.ideas.map((idea, i) => (
             <li key={i} className={['c-brass', 'c-teal', 'c-coral'][i % 3]}>
               <span className="nr-no">{i + 1}</span>
               <div>
+                {idea.mind && <span className="in-mind">{idea.mind}</span>}
                 <h4>{idea.title}</h4>
                 {idea.hook && <p className="in-hook">{idea.hook}</p>}
                 <p>{idea.concept}</p>

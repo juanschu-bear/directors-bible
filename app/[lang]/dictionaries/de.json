@@ -20,7 +20,8 @@
     "gallery": "Schnitt und Galerie",
     "cut": "Director's Cut",
     "material": "Material",
-    "inspiration": "Inspiration"
+    "inspiration": "Inspiration",
+    "knowledge": "Wissensbasis"
   },
   "board": {
     "shots": "Shots",
@@ -1200,7 +1201,103 @@
     "ideasWrite": "Ideen schreiben",
     "ideasRunning": "Die Ideen werden gerade geschrieben.",
     "heardFailed": "Der Ton konnte nicht mitgehört werden. Ausgewertet wurde nur das Bild.",
-    "noVoice": "Du hast kein Thema angegeben, deshalb sind diese Ideen Beispiele.",
-    "ideasSome": "Ideen für dich"
+    "ideasSome": "Ideen für dich",
+    "noBrand": "Für Ideen fehlt dein Marken-Gehirn. Ohne es wird nichts erfunden.",
+    "toBrand": "Marken-Gehirn ausfüllen",
+    "ideasAgain": "Ideen neu schreiben",
+    "ideasAgainBusy": "Ideen werden geschrieben",
+    "ideasAgainFail": "Neue Ideen konnten gerade nicht geschrieben werden. Die bisherigen sind noch da.",
+    "shelf": "Deine Videos",
+    "shelfHint": "Nach Kategorie sortiert. Alles lässt sich auf- und zuklappen.",
+    "uncategorised": "Ohne Kategorie",
+    "count": "Videos: {n}",
+    "stateRunning": "läuft",
+    "stateFailed": "fehlgeschlagen",
+    "stateIdeas": "{n} Ideen",
+    "category": "Kategorie",
+    "categoryHint": "Kategorie",
+    "sort": "Einordnen"
+  },
+  "knowledge": {
+    "title": "Wissensbasis",
+    "lead": "Alles, woraus deine Videos entstehen: wofür du stehst, wie du sprichst, und jedes Dokument, jeder Artikel, jede lose Idee, die du hier hineinwirfst. Jede Videoidee wird daraus geschrieben.",
+    "setup": "Die Wissensbasis braucht noch ihre Tabellen. Spiele die SQL 20261201000006_knowledge ein, dann ist sie da.",
+    "ruleTitle": "Keine Idee aus dem Nichts",
+    "rule": "Ohne Marken-Gehirn schreibt die Plattform keine Ideen. Was jeder posten könnte, fliegt raus, bevor du es siehst.",
+    "brandTitle": "Marken-Gehirn",
+    "brandSaved": "Gespeichert. Gilt für jede neue Idee.",
+    "brandDraft": "Entwurf, noch nicht gespeichert",
+    "draftNote": "Das ist ein Vorschlag aus dem, was über ONIOKO bekannt ist. Lies drüber, ändere, was nicht stimmt, und speichere. Erst dann wird es benutzt.",
+    "save": "Marken-Gehirn speichern",
+    "saveDraft": "Entwurf übernehmen und speichern",
+    "fields": {
+      "who": {
+        "name": "Wer spricht",
+        "hint": "Du, deine Firma, deine Rolle."
+      },
+      "stands": {
+        "name": "Wofür du stehst",
+        "hint": "Deine Thesen, in deinen Worten."
+      },
+      "audience": {
+        "name": "Zu wem du sprichst",
+        "hint": "Sprache, Land, wer zuhören soll."
+      },
+      "terms": {
+        "name": "Deine Begriffe",
+        "hint": "Wörter, die du benutzt, und Wörter, die nie fallen."
+      },
+      "rules": {
+        "name": "Regeln für jedes Video",
+        "hint": "Länge, Ton, was nie passieren darf."
+      },
+      "proof": {
+        "name": "Beweise und Geschichten",
+        "hint": "Echte Fälle, Momente, Zahlen, die stimmen."
+      }
+    },
+    "mindsTitle": "Die Runde",
+    "mindsHint": "Jede Idee kommt aus einem anderen Kopf. Wähle mindestens 2.",
+    "minds": {
+      "reptile": {
+        "name": "Reptilienhirn",
+        "hint": "Angst vor Verlust, Sicherheit, Kontrolle, Status."
+      },
+      "proof": {
+        "name": "Beweis statt Versprechen",
+        "hint": "Das Ergebnis zeigen, nicht behaupten."
+      },
+      "thesis": {
+        "name": "Deine These",
+        "hint": "Deine Überzeugung als Provokation."
+      },
+      "principles": {
+        "name": "Erste Prinzipien",
+        "hint": "Was wirklich wahr ist, ohne die Annahmen des Marktes."
+      },
+      "investor": {
+        "name": "Der Investor",
+        "hint": "Das teuerste Problem und warum jetzt."
+      }
+    },
+    "feedTitle": "Hineinwerfen",
+    "feedLead": "Artikel, Dokumente, Notizen, Ideen. Je mehr hier liegt, desto mehr eigenes Material steckt in den Ideen.",
+    "empty": "Noch nichts hineingeworfen. Der erste Artikel oder die erste lose Idee reicht.",
+    "uncategorised": "Ohne Kategorie",
+    "count": "Einträge: {n}",
+    "open": "Quelle öffnen",
+    "add": {
+      "title": "Titel",
+      "titleHint": "Worum geht es",
+      "category": "Kategorie",
+      "categoryHint": "z. B. Artikel, Fälle, Ideen",
+      "body": "Inhalt",
+      "bodyHint": "Text einfügen oder einfach losschreiben",
+      "source": "Quelle (Link, wenn es einen gibt)",
+      "file": "Textdatei einlesen",
+      "fileHint": "Textdateien (.txt, .md). Aus PDF oder Word bitte den Text einfügen.",
+      "fileBad": "Das ist keine Textdatei oder sie ist zu groß. Füge den Text bitte ein.",
+      "save": "In die Wissensbasis"
+    }
   }
 }

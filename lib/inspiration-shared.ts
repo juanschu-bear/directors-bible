@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Ground } from './knowledge-shared'
 
 /** Limits of 1 inspiration: the browser cuts still frames onto contact sheets and puts them, and the video, straight into storage. */
 export const SHEET_LIMIT = 8
@@ -20,19 +21,19 @@ export function sheetPlan(width: number, height: number, span: number) {
 export type Prices = { input: number; output: number; soundHour: number }
 export const PRICES: Prices = { input: 2, output: 10, soundHour: 0.2 }
 /** The longest answers the 2 questions of an analysis may give, in tokens. Both together must fit into 1 request with time to spare. */
-export const ANSWER_LIMIT = { breakdown: 9000, ideas: 5000 } as const
+export const ANSWER_LIMIT = { breakdown: 9000, pitches: 3000, ideas: 5000 } as const
+/** What writing only the ideas again will roughly cost: no pictures, just the finished breakdown as reading. */
+export const estimateIdeasCost = (prices: Prices = PRICES) => ({ low: (14000 * prices.input + 2600 * prices.output) / 1e6, high: (22000 * prices.input + 4400 * prices.output) / 1e6, sound: 0 })
 /**
  * What 1 analysis will roughly cost. An image costs 1 token per 28 by 28 pixels, at most 4784.
  * The video is taken apart in a 1st question and the ideas are written in a 2nd one that reads the 1st answer; both answers are kept short on purpose.
  */
 export function estimateCost(sheets: { w: number; h: number }[], seconds: number, sound: boolean, prices: Prices = PRICES) {
   const images = sheets.reduce((n, s) => { const scale = Math.min(1, 2576 / Math.max(s.w, s.h)); return n + Math.min(4784, Math.ceil(s.w * scale / 28) * Math.ceil(s.h * scale / 28)) }, 0)
-  const input = images + 1800 + (sound ? Math.round(seconds * 4) : 0) + 5200
-  const usd = (out: number) => (input * prices.input + out * prices.output) / 1e6
-  return { low: usd(4000), high: usd(9000), sound: sound ? seconds / 3600 * prices.soundHour : 0 }
+  const input = images + 1800 + (sound ? Math.round(seconds * 4) : 0)
+  const usd = (out: number) => (input * prices.input + out * prices.output) / 1e6, ideas = estimateIdeasCost(prices)
+  return { low: usd(2800) + ideas.low, high: usd(6500) + ideas.high, sound: sound ? seconds / 3600 * prices.soundHour : 0 }
 }
-/** What writing only the ideas again will roughly cost: no pictures, just the finished breakdown as reading. */
-export const estimateIdeasCost = (prices: Prices = PRICES) => ({ low: (5200 * prices.input + 1200 * prices.output) / 1e6, high: (5200 * prices.input + 2600 * prices.output) / 1e6, sound: 0 })
 /** What 1 finished analysis did cost, from the tokens the model reported. */
 export const actualCost = (input: number, output: number, soundSeconds = 0, prices: Prices = PRICES) => (input * prices.input + output * prices.output) / 1e6 + soundSeconds / 3600 * prices.soundHour
 export const money = (usd: number, lang: string) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: usd < 0.1 ? 3 : 2 }).format(usd)
@@ -71,7 +72,8 @@ export const inspirationRequest = z.object({
   from: z.number().min(0).max(3600).default(0),
   to: z.number().positive().max(3600).optional(),
 }).strict().refine((v) => v.to === undefined || (v.to > v.from && v.to <= v.duration + 1), 'invalid_range')
-export const retryRequest = z.object({ id: z.uuid() }).strict()
+/** `ideas` asks for the ideas to be written anew although there are some. */
+export const retryRequest = z.object({ id: z.uuid(), ideas: z.boolean().default(false) }).strict()
 
 /* ───────── What an analysis contains ─────────
    Everything the model writes is read leniently: a text that is too long is clipped, a list that is too long is cut,
@@ -91,7 +93,7 @@ export type Breakdown = {
   formula: string[]
   takeaways: Point[]
 }
-export type Idea = { title: string; hook: string; concept: string; figures: { name: string; stands: string }[]; resolution: string; world: string; from: { seen: string; at: number | null; became: string }[]; firstShots: string[] }
+export type Idea = { /** The way of thinking this idea was written from, when the round of minds wrote it. */ mind: string; title: string; hook: string; concept: string; figures: { name: string; stands: string }[]; resolution: string; world: string; from: { seen: string; at: number | null; became: string }[]; firstShots: string[] }
 export type Heard = 'yes' | 'no' | 'failed'
 /** What is known about the film itself, written before the model is asked, so a 2nd try never has to start from nothing. */
 export type InspirationMeta = { video: boolean; range: [number, number] | null; listen: boolean; startedAt: string | null; heard: Heard | null; transcript: TranscriptLine[] }
@@ -129,7 +131,7 @@ export function readIdeas(v: unknown): Idea[] {
     const o = rec(x), title = str(o.title, 120), concept = str(o.concept, LONG)
     if (!title || !concept) return null
     return {
-      title, hook: str(o.hook, SHORT), concept,
+      mind: str(o.mind, 80), title, hook: str(o.hook, SHORT), concept,
       figures: list(o.figures, 8, (f) => { const g = rec(f), name = str(g.name, 80); return name ? { name, stands: str(g.stands, SHORT) } : null }),
       resolution: str(o.resolution, SHORT), world: str(o.world, SHORT),
       from: list(o.from, 6, (f) => { const g = rec(f), seen = str(g.seen, SHORT); return seen ? { seen, at: toSeconds(g.at), became: str(g.became, SHORT) } : null }),
@@ -281,10 +283,52 @@ ${input.liked || '(nothing said)'}${spoken}`
   return { system, prompt }
 }
 
-export function ideasPrompt(input: PromptInput, breakdown: Breakdown) {
-  const system = `You turn the craft of an admired video into a film maker's own video ideas. The video is INSPIRATION, never a template to rebuild: a rebuilt video is only a worse copy. Carry over the CRAFT and nothing else. Every idea has its own figures, its own world, its own lines, and speaks in the film maker's voice about the film maker's subject. Never reuse the admired video's people, characters, designs, setting, jokes or wording. Each idea is a small story with a resolution, not a list of tips.
+const groundText = (g: Ground) => `THE FILM MAKER'S BRAND (the only ground an idea may stand on):
+${g.brand}${g.notes ? `\n\nFROM THE FILM MAKER'S KNOWLEDGE BASE (their own articles, documents and loose ideas; real material to build on):\n${g.notes}` : ''}`
+const NOT_A_COPY = `The video is INSPIRATION, never a template to rebuild: a rebuilt video is only a worse copy. Never reuse the admired video's people, characters, designs, setting, jokes or wording, and never rebuild its whole format. Each idea borrows exactly 1 mechanism of its craft, a different one per idea, and is otherwise its own film.`
+const ON_BRAND = `Every idea is about the film maker's own subject, as the brand and the knowledge base describe it: their thesis, their technology, their real cases, in their words. Keep every rule the brand sets for its videos. An idea that any other account could post unchanged is worthless. Never invent facts, numbers, customers or quotes about the brand; build on what is written there.`
 
-Write exactly 3 ideas that clearly differ from each other. Answer in ${LANGUAGE[input.language]}. Plain everyday words. These sizes are hard limits:
+/** Question 2a: 6 short pitches, 2 from each way of thinking in the round. Cheap to write, so there is something to throw away. */
+export function pitchPrompt(input: PromptInput, breakdown: Breakdown, ground: Ground) {
+  const system = `You pitch video ideas for a film maker, out of the craft of a video they admire. ${NOT_A_COPY}
+
+${ON_BRAND}
+
+Write exactly ${ground.minds.length * 2} pitches: 2 from each of these ways of thinking, and say which one in "mind" (its name exactly as given):
+${ground.minds.map((m) => `- "${m.name}": ${m.principle}`).join('\n')}
+
+Answer in ${LANGUAGE[input.language]}. Plain everyday words. Hard limits: "title" at most 8 words, "hook" 1 sentence on what is seen and heard in the first 2 seconds, "pitch" 2 to 3 sentences, "borrows" names the 1 mechanism taken from the breakdown. The whole answer stays under 600 words. Answer with exactly 1 complete JSON object and nothing else:
+{"pitches": [{"mind": string, "title": string, "hook": string, "pitch": string, "borrows": string}]}`
+  const prompt = `${groundText(ground)}
+
+THE BREAKDOWN OF THE ADMIRED VIDEO "${input.title}":
+${JSON.stringify(breakdown)}
+
+What the film maker likes about it:
+${input.liked || '(nothing said)'}${input.voice ? `\n\nFor this video the film maker adds:\n${input.voice}` : ''}`
+  return { system, prompt }
+}
+export type Pitch = { mind: string; title: string; hook: string; pitch: string; borrows: string }
+export function parsePitches(text: string): Pitch[] {
+  const v = jsonIn(text), pitches = list<Pitch>(Array.isArray(v) ? v : rec(v).pitches, 12, (x) => { const o = rec(x), title = str(o.title, 120), pitch = str(o.pitch, SHORT); return title && pitch ? { mind: str(o.mind, 80), title, hook: str(o.hook, SHORT), pitch, borrows: str(o.borrows, SHORT) } : null })
+  if (pitches.length === 0) throw new Error('pitches_empty')
+  return pitches
+}
+
+/**
+ * Question 2b: the judge and the writer. With pitches, the judge throws out what breaks the brand's rules or could be anyone's,
+ * keeps the best 3 from different ways of thinking, and writes those out. Without pitches (that step failed) the 3 ideas are written directly.
+ */
+export function ideasPrompt(input: PromptInput, breakdown: Breakdown, ground: Ground, pitches: Pitch[] = []) {
+  const picking = pitches.length > 0
+  const system = `You turn the craft of an admired video into a film maker's own video ideas. ${NOT_A_COPY}
+
+${ON_BRAND}
+
+${picking ? `You are given ${pitches.length} pitches. First judge them hard: throw out every pitch that breaks a rule of the brand, that any other account could post unchanged, that is not clearly about the film maker's own subject, or that rebuilds the admired video. Keep the 3 strongest, each from a different way of thinking where possible, and write those 3 out. Improve them while you write; a kept pitch is a start, not a limit.` : `Write exactly 3 ideas, each from a different one of these ways of thinking:\n${ground.minds.map((m) => `- "${m.name}": ${m.principle}`).join('\n')}`}
+
+Answer in ${LANGUAGE[input.language]}. Plain everyday words. Each idea is a small story with a resolution, not a list of tips. These sizes are hard limits:
+- "mind": the way of thinking the idea comes from, its name exactly as given
 - "title": at most 8 words
 - "hook": what is seen and heard in the first 2 seconds, 1 to 2 sentences
 - "concept": 4 to 6 sentences
@@ -294,14 +338,13 @@ Write exactly 3 ideas that clearly differ from each other. Answer in ${LANGUAGE[
 - "firstShots": exactly 3 shots as they would be filmed, 1 sentence each
 - "from": exactly 3 entries that show your working: "seen" names 1 concrete thing from the breakdown with its second in "at", "became" says what it turned into in this idea, 1 sentence each
 The whole answer stays under 1,000 words. Answer with exactly 1 complete JSON object and nothing else, in this shape:
-{"ideas": [{"title": string, "hook": string, "concept": string, "figures": [{"name": string, "stands": string}], "resolution": string, "world": string, "firstShots": string[], "from": [{"seen": string, "at": number|null, "became": string}]}]}`
-  const prompt = `The breakdown of the admired video "${input.title}":
+{"ideas": [{"mind": string, "title": string, "hook": string, "concept": string, "figures": [{"name": string, "stands": string}], "resolution": string, "world": string, "firstShots": string[], "from": [{"seen": string, "at": number|null, "became": string}]}]}`
+  const prompt = `${groundText(ground)}
+
+THE BREAKDOWN OF THE ADMIRED VIDEO "${input.title}":
 ${JSON.stringify(breakdown)}
 
 What the film maker likes about it:
-${input.liked || '(nothing said)'}
-
-The film maker's own subject and voice, which every idea must serve:
-${input.voice || '(nothing said: choose 3 clearly different everyday subjects as examples)'}`
+${input.liked || '(nothing said)'}${input.voice ? `\n\nFor this video the film maker adds:\n${input.voice}` : ''}${picking ? `\n\nTHE PITCHES TO JUDGE:\n${pitches.map((p, i) => `${i + 1}. [${p.mind}] ${p.title}. ${p.hook} ${p.pitch} (borrows: ${p.borrows})`).join('\n')}` : ''}`
   return { system, prompt }
 }

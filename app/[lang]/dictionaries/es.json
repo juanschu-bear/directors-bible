@@ -20,7 +20,8 @@
     "gallery": "Montaje y galería",
     "cut": "Director's Cut",
     "material": "Material",
-    "inspiration": "Inspiración"
+    "inspiration": "Inspiración",
+    "knowledge": "Base de conocimiento"
   },
   "board": {
     "shots": "shots",
@@ -1200,7 +1201,103 @@
     "ideasWrite": "Escribir las ideas",
     "ideasRunning": "Las ideas se están escribiendo ahora.",
     "heardFailed": "No se pudo escuchar el sonido. Solo se analizó la imagen.",
-    "noVoice": "No indicaste un tema, por eso estas ideas son ejemplos.",
-    "ideasSome": "Ideas para ti"
+    "ideasSome": "Ideas para ti",
+    "noBrand": "Para las ideas falta tu cerebro de marca. Sin él no se inventa nada.",
+    "toBrand": "Completar el cerebro de marca",
+    "ideasAgain": "Escribir las ideas de nuevo",
+    "ideasAgainBusy": "Escribiendo las ideas",
+    "ideasAgainFail": "Ahora no se pudieron escribir ideas nuevas. Las que tienes siguen ahí.",
+    "shelf": "Tus videos",
+    "shelfHint": "Ordenados por categoría. Todo se puede abrir y cerrar.",
+    "uncategorised": "Sin categoría",
+    "count": "Videos: {n}",
+    "stateRunning": "en curso",
+    "stateFailed": "falló",
+    "stateIdeas": "{n} ideas",
+    "category": "Categoría",
+    "categoryHint": "Categoría",
+    "sort": "Ordenar"
+  },
+  "knowledge": {
+    "title": "Base de conocimiento",
+    "lead": "Todo de donde salen tus videos: lo que defiendes, cómo hablas, y cada documento, artículo o idea suelta que eches aquí. Cada idea de video se escribe a partir de esto.",
+    "setup": "La base de conocimiento todavía necesita sus tablas. Ejecuta el SQL 20261201000006_knowledge y aparece.",
+    "ruleTitle": "Ninguna idea de la nada",
+    "rule": "Sin cerebro de marca la plataforma no escribe ideas. Lo que cualquiera podría publicar se descarta antes de que lo veas.",
+    "brandTitle": "Cerebro de marca",
+    "brandSaved": "Guardado. Vale para cada idea nueva.",
+    "brandDraft": "Borrador, todavía sin guardar",
+    "draftNote": "Es una propuesta con lo que se sabe de ONIOKO. Léelo, cambia lo que no sea cierto y guarda. Solo entonces se usa.",
+    "save": "Guardar el cerebro de marca",
+    "saveDraft": "Aceptar el borrador y guardar",
+    "fields": {
+      "who": {
+        "name": "Quién habla",
+        "hint": "Tú, tu empresa, tu papel."
+      },
+      "stands": {
+        "name": "Lo que defiendes",
+        "hint": "Tus tesis, con tus palabras."
+      },
+      "audience": {
+        "name": "A quién le hablas",
+        "hint": "Idioma, país, quién debe escuchar."
+      },
+      "terms": {
+        "name": "Tus palabras",
+        "hint": "Las que usas y las que nunca aparecen."
+      },
+      "rules": {
+        "name": "Reglas para cada video",
+        "hint": "Duración, tono, lo que nunca debe pasar."
+      },
+      "proof": {
+        "name": "Pruebas e historias",
+        "hint": "Casos reales, momentos, cifras ciertas."
+      }
+    },
+    "mindsTitle": "La ronda",
+    "mindsHint": "Cada idea sale de una cabeza distinta. Elige al menos 2.",
+    "minds": {
+      "reptile": {
+        "name": "Cerebro reptil",
+        "hint": "Miedo a perder, seguridad, control, estatus."
+      },
+      "proof": {
+        "name": "Prueba, no promesa",
+        "hint": "Mostrar el resultado, no afirmarlo."
+      },
+      "thesis": {
+        "name": "Tu tesis",
+        "hint": "Tu convicción como provocación."
+      },
+      "principles": {
+        "name": "Primeros principios",
+        "hint": "Lo que de verdad es cierto, sin los supuestos del mercado."
+      },
+      "investor": {
+        "name": "El inversor",
+        "hint": "El problema más caro y por qué ahora."
+      }
+    },
+    "feedTitle": "Échalo aquí",
+    "feedLead": "Artículos, documentos, notas, ideas. Cuanto más haya aquí, más material propio habrá en las ideas.",
+    "empty": "Todavía no hay nada. Basta un primer artículo o una idea suelta.",
+    "uncategorised": "Sin categoría",
+    "count": "Entradas: {n}",
+    "open": "Abrir la fuente",
+    "add": {
+      "title": "Título",
+      "titleHint": "De qué trata",
+      "category": "Categoría",
+      "categoryHint": "p. ej. artículos, casos, ideas",
+      "body": "Contenido",
+      "bodyHint": "Pega el texto o empieza a escribir",
+      "source": "Fuente (enlace, si lo hay)",
+      "file": "Leer un archivo de texto",
+      "fileHint": "Archivos de texto (.txt, .md). De PDF o Word, pega el texto.",
+      "fileBad": "No es un archivo de texto o es demasiado grande. Pega el texto.",
+      "save": "A la base de conocimiento"
+    }
   }
 }

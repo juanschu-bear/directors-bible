@@ -4,6 +4,12 @@ import {actualCost,ANSWER_LIMIT,breakdownPrompt,closeJson,packAnalysis,estimateC
 import {LISTEN_WITHIN_MS,QUESTION_NEEDS_MS,RUN_BUDGET_MS,runAnalysis,runRow,type RowPatch,type RunIO,type RunRow} from '../lib/inspiration-run'
 import type {AIProvider,AIRequest} from '../lib/ai/provider'
 import type {TranscriptLine} from '../lib/inspiration-shared'
+import {pitchPrompt,parsePitches} from '../lib/inspiration-shared'
+import {buildGround,brandInput,knowledgeInput,readBrand,readMinds,DEFAULT_MINDS,NOTES_LIMIT,type Ground} from '../lib/knowledge-shared'
+const brand={who:'Juan, Gründer von ONIOKO',stands:'Wahrnehmen vor Interpretieren',audience:'Ecuador',terms:'Extended Expert, nie Avatar',rules:'Höchstens 30 Sekunden',proof:''}
+const mindNames={reptile:'Reptilienhirn',proof:'Beweis',thesis:'Deine These',principles:'Erste Prinzipien',investor:'Der Investor'}
+const G:Ground=buildGround(brand,DEFAULT_MINDS,mindNames,[{title:'Artikel',category:'Blog',body:'Todo te graba. Nada te conoce.'}])!
+const P=JSON.stringify({pitches:[{mind:'Reptilienhirn',title:'Die Kiste',hook:'h',pitch:'p',borrows:'Beweiskarten'}]})
 const id='6a4f3c0e-2f1b-4e0a-9a54-0f6f4f1f2a11'
 const idea={title:'Das Etikett',hook:'Ein Zettel klebt an deiner Stirn.',concept:'Du befragst die Figuren.',figures:[{name:'Etikett',stands:'das Urteil anderer'}],resolution:'Die Wahrnehmung saß die ganze Zeit daneben.',world:'Ein Archiv bei Nacht.'}
 const old={summary:'s',whyItWorks:['a'],structure:[{at:'0:00',what:'x'}],figures:'f',world:'w',captions:'c',rhythm:'r',takeaways:['t'],ideas:[idea,idea,idea]}
@@ -23,7 +29,7 @@ test('time markers are seconds, whatever way they were written',()=>{
 test('an older, shorter analysis still reads, and a deep one keeps its markers',()=>{
  const a=readAnalysis(old)!;assert.deepEqual(a.whyItWorks,[{text:'a',at:null}]);assert.equal(a.structure[0].at,0);assert.deepEqual(a.psychology,[]);assert.deepEqual(a.ideas[0].from,[]);assert.equal(a.hook,null);assert.equal(a.ideas.length,3)
  const d=readBreakdown(deep);assert.deepEqual(d.whyItWorks,[{text:'p',at:14}]);assert.deepEqual(d.takeaways,[{text:'r',at:3}]);assert.equal(d.hook?.at,1.5);assert.equal(d.sound,'laut')
- assert.equal(readIdeas({ideas:[{...idea,from:[{seen:'s',at:14,became:'b'}],firstShots:['1']}]})[0].from[0].at,14)
+ assert.equal(readIdeas({ideas:[{...idea,from:[{seen:'s',at:14,became:'b'}],firstShots:['1']}]})[0].from[0].at,14);assert.equal(readIdeas([{...idea,mind:'Reptilienhirn'}])[0].mind,'Reptilienhirn');assert.equal(readIdeas([idea])[0].mind,'')
 })
 test('what was stored reads back exactly as it was written',()=>{
  // The page reads the stored form, not the form the model wrote. Reading twice must change nothing, or a finished analysis would show as broken.
@@ -56,7 +62,7 @@ test('spoken words become lines that break at a new speaker or a long pause',()=
  assert.deepEqual(lines.map(l=>[l.at,l.speaker,l.text]),[[0,'0','Why now?'],[.9,'1','Because'],[3.5,'1','later']])
 })
 test('an idea becomes the text of the first writing step',()=>{
- const text=ideaText({...idea,from:[],firstShots:['Nah: ein Zettel.']});assert.match(text,/1\. Nah: ein Zettel\./);assert.match(text,/^Das Etikett\n\nEin Zettel/);assert.match(text,/- Etikett: das Urteil anderer/);assert.ok(!/\n\n\n/.test(text))
+ const text=ideaText({...idea,mind:'',from:[],firstShots:['Nah: ein Zettel.']});assert.match(text,/1\. Nah: ein Zettel\./);assert.match(text,/^Das Etikett\n\nEin Zettel/);assert.match(text,/- Etikett: das Urteil anderer/);assert.ok(!/\n\n\n/.test(text))
 })
 test('question 1 takes the video apart within a stated size',()=>{
  const p=breakdownPrompt(input)
@@ -83,101 +89,124 @@ test('an answer that stops in the middle is kept as far as it was written',()=>{
  const three=JSON.stringify({ideas:[idea,{...idea,title:'Zwei'},{...idea,title:'Drei'}]}),second=three.indexOf('"title":"Drei"')
  assert.deepEqual(rescueIdeas(three.slice(0,second+40))?.map(i=>i.title),['Das Etikett','Zwei']);assert.equal(rescueIdeas(three.slice(0,60)),null);assert.equal(rescueIdeas(three)?.length,3)
 })
-test('question 2 writes the ideas in the user’s own voice and forbids a rebuild',()=>{
- const p=ideasPrompt(input,readBreakdown(deep))
- assert.match(p.system,/INSPIRATION, never a template/);assert.match(p.system,/Never reuse the admired video/);assert.match(p.system,/exactly 3 ideas/);assert.match(p.system,/under 1,000 words/);assert.match(p.system,/Answer in Spanish/)
- assert.match(p.prompt,/Wahrnehmung statt Interpretation/);assert.match(p.prompt,/"psychology":\[\{"name":"Offene Frage"/);assert.match(ideasPrompt({...input,voice:''},readBreakdown(deep)).prompt,/choose 3 clearly different everyday subjects/)
+test('the ideas are written from the brand and the knowledge base, never from nothing',()=>{
+ const b=readBreakdown(deep),pitch=pitchPrompt(input,b,G),pitches=parsePitches(P)
+ // 2 pitches from each way of thinking in the round, cheap, so there is something to throw away.
+ assert.match(pitch.system,/exactly 6 pitches/);assert.match(pitch.system,/"Reptilienhirn": The reptile brain/);assert.match(pitch.system,/"Deine These"/);assert.match(pitch.system,/under 600 words/);assert.match(pitch.system,/Answer in Spanish/)
+ assert.match(pitch.system,/never a template/);assert.match(pitch.system,/borrows exactly 1 mechanism/);assert.match(pitch.system,/any other account could post unchanged is worthless/);assert.match(pitch.system,/Never invent facts/)
+ assert.match(pitch.prompt,/Who speaks:\nJuan, Gründer von ONIOKO/);assert.match(pitch.prompt,/Rules every video must keep:\nHöchstens 30 Sekunden/);assert.match(pitch.prompt,/## Artikel \(Blog\)\nTodo te graba/);assert.match(pitch.prompt,/"psychology":\[\{"name":"Offene Frage"/);assert.match(pitch.prompt,/For this video the film maker adds:\nWahrnehmung statt Interpretation/)
+ // The judge throws out what could be anyone's and writes the best 3 out.
+ const p=ideasPrompt(input,b,G,pitches)
+ assert.match(p.system,/judge them hard/);assert.match(p.system,/Keep the 3 strongest/);assert.match(p.system,/"mind": the way of thinking/);assert.match(p.system,/under 1,000 words/);assert.match(p.prompt,/THE PITCHES TO JUDGE:\n1\. \[Reptilienhirn\] Die Kiste\./);assert.match(p.prompt,/Who speaks:/)
+ // Without pitches the 3 ideas are written directly, still from the round and the brand.
+ const direct=ideasPrompt(input,b,G);assert.match(direct.system,/exactly 3 ideas, each from a different one/);assert.ok(!/PITCHES/.test(direct.prompt))
+ // Nothing tells the model to make a subject up any more.
+ for(const q of [pitch,p,direct])assert.ok(!/everyday subjects/.test(q.system+q.prompt))
+ assert.deepEqual(parsePitches('{"pitches":[{"title":"t","pitch":"p"},{"title":"no pitch"}]}').length,1);assert.throws(()=>parsePitches('{"pitches":[]}'),/pitches_empty/)
+})
+test('the knowledge base: what counts as a brand, and how much of it 1 question carries',()=>{
+ assert.equal(buildGround({...brand,who:''},DEFAULT_MINDS,mindNames,[]),null);assert.equal(buildGround({...brand,stands:''},DEFAULT_MINDS,mindNames,[]),null)
+ assert.deepEqual(G.minds.map(m=>m.name),['Reptilienhirn','Beweis','Deine These']);assert.ok(!/Real cases/.test(G.brand),'an empty answer is left out')
+ // Newest first, a long entry gives its beginning, and the whole stays within its limit.
+ const many=Array.from({length:30},(_,i)=>({title:'T'+i,category:'',body:'x'.repeat(9000)})),g=buildGround(brand,DEFAULT_MINDS,mindNames,many)!
+ assert.ok(g.notes.length<=NOTES_LIMIT+200,String(g.notes.length));assert.match(g.notes,/^## T0\n/);assert.ok(!/## T29/.test(g.notes))
+ assert.deepEqual(readMinds(['thesis','nonsense','proof','thesis']),['thesis','proof']);assert.deepEqual(readMinds(['thesis']),DEFAULT_MINDS);assert.deepEqual(readMinds(null),DEFAULT_MINDS)
+ assert.equal(readBrand({who:' Juan ',stands:7}).who,'Juan');assert.equal(readBrand(null).stands,'')
+ assert.throws(()=>brandInput.parse({brand,minds:['thesis']}));assert.equal(brandInput.parse({brand,minds:['thesis','proof']}).minds.length,2);assert.throws(()=>brandInput.parse({brand:{...brand,extra:'x'},minds:DEFAULT_MINDS}))
+ assert.equal(knowledgeInput.parse({title:'A',body:'b'}).category,'');assert.throws(()=>knowledgeInput.parse({title:'A',body:''}));assert.throws(()=>knowledgeInput.parse({title:'A',body:'b',source:'kein link'}));assert.equal(knowledgeInput.parse({title:'A',body:'b',source:'https://onioko.com/x'}).source,'https://onioko.com/x')
+ assert.equal(retryRequest.parse({id}).ideas,false);assert.equal(retryRequest.parse({id,ideas:true}).ideas,true)
 })
 test('the price of an analysis is known before it starts and exact afterwards',()=>{
  const plan=sheetPlan(886,1920,106);assert.equal(plan.count,106);assert.equal(plan.sheets.length,8);assert.deepEqual(plan.sheets[0],{w:1520,h:1974})
- const e=estimateCost(plan.sheets,106,true);assert.ok(e.low>0.11&&e.low<0.13,String(e.low));assert.ok(e.high>0.16&&e.high<0.18,String(e.high));assert.ok(Math.abs(e.sound-106/3600*.2)<1e-9)
+ const e=estimateCost(plan.sheets,106,true);assert.ok(e.low>0.13&&e.low<0.16,String(e.low));assert.ok(e.high>0.20&&e.high<0.24,String(e.high));assert.ok(Math.abs(e.sound-106/3600*.2)<1e-9)
  assert.equal(estimateCost(plan.sheets,106,false).sound,0);assert.equal(actualCost(30000,8000),0.14);assert.ok(Math.abs(actualCost(30000,8000,180)-0.15)<1e-9)
- const i=estimateIdeasCost();assert.ok(i.low>0.02&&i.high<0.04&&i.low<i.high);assert.equal(sheetPlan(1920,1080,20).sheets.length,2)
+ const i=estimateIdeasCost();assert.ok(i.low>0.05&&i.high<0.09&&i.low<i.high,JSON.stringify(i));assert.equal(sheetPlan(1920,1080,20).sheets.length,2)
 })
 
 // A model that answers from a script, so the order of the questions can be checked without a network.
 const B=JSON.stringify(deep),I=JSON.stringify({ideas:[idea,{...idea,title:'Zwei'},{...idea,title:'Drei'}]})
 const cut=(written='')=>Object.assign(new Error('model_output_truncated'),{usage:{input_tokens:1000,output_tokens:9000},written})
+let pitching=false
 function scripted(...answers:(string|Error)[]){
- const asked:AIRequest[]=[]
- const provider:AIProvider={async stream(request,onText){asked.push(request);const a=answers.shift();if(a===undefined)throw new Error('unexpected_question');if(a instanceof Error){const w=(a as {written?:string}).written;if(w)onText(w);throw a};return {text:a,model:'m',usage:{input_tokens:100,output_tokens:50}}}}
- return {provider,asked}
+ const asked:AIRequest[]=[],pitched:AIRequest[]=[]
+ const provider:AIProvider={async stream(request,onText){if(/^You pitch/.test(request.system)&&!pitching){pitched.push(request);return {text:P,model:'m',usage:{input_tokens:0,output_tokens:0}}}asked.push(request);const a=answers.shift();if(a===undefined)throw new Error('unexpected_question');if(a instanceof Error){const w=(a as {written?:string}).written;if(w)onText(w);throw a};return {text:a,model:'m',usage:{input_tokens:100,output_tokens:50}}}}
+ return {provider,asked,pitched}
 }
 const images=[{base64:'x',mime:'image/jpeg' as const}]
 test('an analysis is 2 questions: the breakdown with the pictures, then the ideas from the breakdown',async()=>{
  const {provider,asked}=scripted(B,I),kept:string[]=[]
- const r=await runAnalysis({provider,input,images,onBreakdown:async b=>{kept.push(b.summary)}})
+ const r=await runAnalysis({ground:G,provider,input,images,onBreakdown:async b=>{kept.push(b.summary)}})
  assert.equal(asked.length,2);assert.equal(asked[0].images?.length,1);assert.equal(asked[0].maxTokens,ANSWER_LIMIT.breakdown);assert.equal(asked[1].images,undefined);assert.equal(asked[1].maxTokens,ANSWER_LIMIT.ideas);assert.match(asked[1].prompt,/Offene Frage/)
  assert.ok(asked[0].signal instanceof AbortSignal&&asked[1].signal instanceof AbortSignal,'every question can be stopped when time is up')
  assert.deepEqual(kept,['s']);assert.equal(r.failed,null);assert.deepEqual(r.cut,[]);assert.equal(r.ideas.length,3);assert.equal(r.breakdown?.summary,'s');assert.deepEqual(r.usage,{input:200,output:100});assert.equal(r.model,'m')
 })
 test('a cut-off answer is asked for again, shorter, and what it cost is counted',async()=>{
  const {provider,asked}=scripted(cut(),B,I)
- const r=await runAnalysis({provider,input,images})
+ const r=await runAnalysis({ground:G,provider,input,images})
  assert.equal(asked.length,3);assert.ok(!/half as long/.test(asked[0].system));assert.match(asked[1].system,/half as long/);assert.equal(asked[1].images?.length,1)
  assert.equal(r.failed,null);assert.deepEqual(r.cut,[]);assert.equal(r.ideas.length,3);assert.deepEqual(r.usage,{input:1200,output:9100})
- const broken=scripted('{"summary":"half an ans',B,'not json',I);const r2=await runAnalysis({provider:broken.provider,input,images});assert.equal(broken.asked.length,4);assert.equal(r2.failed,null);assert.equal(r2.ideas.length,3)
+ const broken=scripted('{"summary":"half an ans',B,'not json',I);const r2=await runAnalysis({ground:G,provider:broken.provider,input,images});assert.equal(broken.asked.length,4);assert.equal(r2.failed,null);assert.equal(r2.ideas.length,3)
 })
 test('a failure of the connection is simply asked again, without telling the model to be shorter',async()=>{
  const {provider,asked}=scripted(new Error('Connection error.'),B,new Error('overloaded'),I)
- const r=await runAnalysis({provider,input,images})
+ const r=await runAnalysis({ground:G,provider,input,images})
  assert.equal(asked.length,4);assert.ok(asked.every(q=>!/half as long/.test(q.system)));assert.equal(r.failed,null);assert.equal(r.ideas.length,3)
 })
 test('when the 2nd try fails too, what the cut-off answer had written is used',async()=>{
  // The 1st breakdown stops inside its last sections; the 2nd try brings nothing. The 1st one is kept as far as it got.
  const part=B.slice(0,B.indexOf('"weak"')+12)
  const {provider,asked}=scripted(cut(part),cut(''),I)
- const r=await runAnalysis({provider,input,images})
+ const r=await runAnalysis({ground:G,provider,input,images})
  assert.equal(asked.length,3);assert.equal(r.failed,null);assert.deepEqual(r.cut,['breakdown']);assert.equal(r.breakdown?.summary,'s');assert.equal(r.breakdown?.psychology.length,1);assert.deepEqual(r.breakdown?.takeaways,[]);assert.equal(r.ideas.length,3)
  // The same for the ideas: 2 finished ideas of a cut-off answer are better than none.
  const two=I.slice(0,I.indexOf('"title":"Drei"')+30),again=scripted(B,cut(two),cut(''))
- const r2=await runAnalysis({provider:again.provider,input,images})
+ const r2=await runAnalysis({ground:G,provider:again.provider,input,images})
  assert.equal(again.asked.length,3);assert.equal(r2.failed,null);assert.deepEqual(r2.cut,['ideas']);assert.deepEqual(r2.ideas.map(i=>i.title),['Das Etikett','Zwei'])
 })
 test('when the ideas fail the breakdown is kept, and only the ideas are written next time',async()=>{
  const {provider,asked}=scripted(B,cut(),'still not json'),kept:string[]=[]
- const r=await runAnalysis({provider,input,images,onBreakdown:async b=>{kept.push(b.summary)}})
+ const r=await runAnalysis({ground:G,provider,input,images,onBreakdown:async b=>{kept.push(b.summary)}})
  assert.equal(asked.length,3);assert.deepEqual(kept,['s']);assert.equal(r.breakdown?.summary,'s');assert.deepEqual(r.ideas,[]);assert.equal(r.failed?.part,'ideas');assert.deepEqual(r.usage,{input:1200,output:9100})
- const again=scripted(I),r2=await runAnalysis({provider:again.provider,input,images:[],breakdown:r.breakdown})
+ const again=scripted(I),r2=await runAnalysis({ground:G,provider:again.provider,input,images:[],breakdown:r.breakdown})
  assert.equal(again.asked.length,1);assert.equal(again.asked[0].images,undefined);assert.equal(r2.failed,null);assert.equal(r2.ideas.length,3);assert.equal(r2.breakdown?.summary,'s')
 })
 test('writing the breakdown down may fail without stopping the run',async()=>{
  const {provider}=scripted(B,I)
- const r=await runAnalysis({provider,input,images,onBreakdown:async()=>{throw new Error('database_down')}})
+ const r=await runAnalysis({ground:G,provider,input,images,onBreakdown:async()=>{throw new Error('database_down')}})
  assert.equal(r.failed,null);assert.equal(r.ideas.length,3)
 })
 test('when even the breakdown fails twice, that is said, with what was spent',async()=>{
  const {provider,asked}=scripted(cut(),cut())
- const r=await runAnalysis({provider,input,images})
+ const r=await runAnalysis({ground:G,provider,input,images})
  assert.equal(asked.length,2);assert.equal(r.breakdown,null);assert.deepEqual(r.failed,{part:'breakdown',reason:'model_output_truncated'});assert.deepEqual(r.usage,{input:2000,output:18000})
 })
 test('nothing is started that can no longer finish in time',async()=>{
  // A clock that the test moves: every answer takes as long as the script says.
  const timed=(spans:number[],...answers:(string|Error)[])=>{let t=0;const s=scripted(...answers);const provider:AIProvider={stream:async(q,on)=>{t+=spans.shift()??0;return s.provider.stream(q,on)}};return {provider,asked:s.asked,now:()=>t}}
  // The 1st breakdown is cut off so late that a 2nd try would not fit: no 2nd try, and no ideas either.
- const late=timed([RUN_BUDGET_MS-QUESTION_NEEDS_MS.breakdown.again+1],cut(),B),r=await runAnalysis({provider:late.provider,input,images,now:late.now})
+ const late=timed([RUN_BUDGET_MS-QUESTION_NEEDS_MS.breakdown.again+1],cut(),B),r=await runAnalysis({ground:G,provider:late.provider,input,images,now:late.now})
  assert.equal(late.asked.length,1);assert.equal(r.failed?.part,'breakdown')
  // Cut off late, but with most of it written: that is kept, and the ideas wait for the next try.
- const kept=timed([RUN_BUDGET_MS-QUESTION_NEEDS_MS.ideas.first+1],cut(B.slice(0,B.indexOf('"weak"')+12)),I),r2=await runAnalysis({provider:kept.provider,input,images,now:kept.now})
+ const kept=timed([RUN_BUDGET_MS-QUESTION_NEEDS_MS.ideas.first+1],cut(B.slice(0,B.indexOf('"weak"')+12)),I),r2=await runAnalysis({ground:G,provider:kept.provider,input,images,now:kept.now})
  assert.equal(kept.asked.length,1);assert.equal(r2.breakdown?.summary,'s');assert.deepEqual(r2.cut,['breakdown']);assert.deepEqual(r2.failed,{part:'ideas',reason:'no_time'});assert.deepEqual(r2.ideas,[])
  // A slow but complete breakdown: the ideas are not started when their answer could not be finished, and the breakdown stands.
- const slow=timed([RUN_BUDGET_MS-QUESTION_NEEDS_MS.ideas.first+1],B,I),r3=await runAnalysis({provider:slow.provider,input,images,now:slow.now})
+ const slow=timed([RUN_BUDGET_MS-QUESTION_NEEDS_MS.ideas.first+1],B,I),r3=await runAnalysis({ground:G,provider:slow.provider,input,images,now:slow.now})
  assert.equal(slow.asked.length,1);assert.equal(r3.breakdown?.summary,'s');assert.deepEqual(r3.failed,{part:'ideas',reason:'no_time'})
  // With time to spare, everything runs.
- const fine=timed([60_000,40_000],B,I),r4=await runAnalysis({provider:fine.provider,input,images,now:fine.now})
+ const fine=timed([60_000,40_000],B,I),r4=await runAnalysis({ground:G,provider:fine.provider,input,images,now:fine.now})
  assert.equal(fine.asked.length,2);assert.equal(r4.failed,null);assert.equal(r4.ideas.length,3)
  // The ideas are cut off with too little time left to ask again: the finished ones are used.
- const two=I.slice(0,I.indexOf('"title":"Drei"')+30),tight=timed([60_000,RUN_BUDGET_MS-60_000-QUESTION_NEEDS_MS.ideas.again+1],B,cut(two),I),r6=await runAnalysis({provider:tight.provider,input,images,now:tight.now})
+ const two=I.slice(0,I.indexOf('"title":"Drei"')+30),tight=timed([60_000,RUN_BUDGET_MS-60_000-QUESTION_NEEDS_MS.ideas.again+1],B,cut(two),I),r6=await runAnalysis({ground:G,provider:tight.provider,input,images,now:tight.now})
  assert.equal(tight.asked.length,2);assert.equal(r6.failed,null);assert.deepEqual(r6.cut,['ideas']);assert.equal(r6.ideas.length,2)
  // A run that is given its end from outside keeps to it.
- const given=timed([50_000],B,I),r5=await runAnalysis({provider:given.provider,input,images,now:given.now,until:60_000})
+ const given=timed([50_000],B,I),r5=await runAnalysis({ground:G,provider:given.provider,input,images,now:given.now,until:60_000})
  assert.equal(given.asked.length,1);assert.deepEqual(r5.failed,{part:'ideas',reason:'no_time'})
 })
 
 // The run of 1 stored video, with a row, a storage and a voice account that only exist in the test.
 const jpeg=Buffer.from([0xff,0xd8,1,2,3])
 const fresh=(over:Partial<RunRow>&{meta?:Record<string,unknown>}={}):RunRow=>{const {meta,...rest}=over;return {id,title:'Reel',liked:'die Figuren',voice:'Wahrnehmung',language:'es',duration:108.6,frames:109,analysis:{video:false,range:null,listen:false,startedAt:null,heard:null,transcript:[],...meta},input_tokens:null,output_tokens:null,...rest}}
-function world(o:{row:RunRow;taken?:boolean;heard?:TranscriptLine[]|null|Error;sheets?:Buffer[]|Error;failSave?:(patch:RowPatch,n:number)=>boolean}){
+function world(o:{row:RunRow;ground?:Ground|null;taken?:boolean;heard?:TranscriptLine[]|null|Error;sheets?:Buffer[]|Error;failSave?:(patch:RowPatch,n:number)=>boolean}){
  const log:string[]=[],saves:RowPatch[]=[],calls:string[]=[]
  // What the row would hold after every write, the way the database keeps it.
  const stored:{status:string;analysis:unknown;model?:string;input_tokens:number|null;output_tokens:number|null}={status:'failed',analysis:o.row.analysis,input_tokens:o.row.input_tokens,output_tokens:o.row.output_tokens}
@@ -186,6 +215,7 @@ function world(o:{row:RunRow;taken?:boolean;heard?:TranscriptLine[]|null|Error;s
   save:async patch=>{calls.push('save');saves.push(patch);if(o.failSave?.(patch,saves.length))throw new Error('database_down');const {analysis,...rest}=patch;Object.assign(stored,rest);if(analysis)stored.analysis=JSON.parse(JSON.stringify(analysis))},
   sheets:async()=>{calls.push('sheets');if(o.sheets instanceof Error)throw o.sheets;return o.sheets??[jpeg]},
   listen:async within=>{calls.push('listen:'+within);if(o.heard instanceof Error)throw o.heard;return o.heard??null},
+  ground:async()=>o.ground===undefined?G:o.ground,
  }
  return {io,log,saves,calls,stored,write:(line:string)=>{log.push(line)}}
 }
@@ -287,4 +317,36 @@ test('a run plans its time from the moment its request arrived',async()=>{
  const late=world({row:fresh()}),none=scripted(B,I)
  const r2=await runRow({row:fresh(),io:late.io,provider:none.provider,arrived:t-RUN_BUDGET_MS,now:()=>t,log:late.write})
  assert.equal(r2.status,'failed');assert.equal(none.asked.length,0);assert.deepEqual(late.log,['inspiration breakdown failed no_time'])
+})
+
+test('without a brand no ideas are written, and nothing is spent on them',async()=>{
+ const {provider,asked,pitched}=scripted(B,I),r=await runAnalysis({provider,input,images})
+ assert.equal(asked.length,1);assert.equal(pitched.length,0);assert.equal(r.breakdown?.summary,'s');assert.deepEqual(r.failed,{part:'ideas',reason:'no_brand'});assert.deepEqual(r.usage,{input:100,output:50})
+ const w=world({row:fresh(),ground:null}),s=scripted(B,I),row=await runRow({row:fresh(),io:w.io,provider:s.provider,arrived:Date.now(),log:w.write})
+ assert.deepEqual([row.status,row.ideas,row.missing],['ready',0,'no_brand']);assert.equal(readAnalysis(w.stored.analysis)?.summary,'s')
+})
+test('the pitches go to the judge, and when pitching fails the ideas are written directly',async()=>{
+ const a=scripted(B,I),r=await runAnalysis({ground:G,provider:a.provider,input,images})
+ assert.equal(a.pitched.length,1);assert.equal(a.pitched[0].images,undefined);assert.match(a.asked[1].prompt,/THE PITCHES TO JUDGE:\n1\. \[Reptilienhirn\] Die Kiste/);assert.equal(r.ideas.length,3)
+ pitching=true
+ try{
+  const b=scripted(B,new Error('overloaded'),new Error('overloaded'),I),r2=await runAnalysis({ground:G,provider:b.provider,input,images})
+  assert.equal(b.asked.length,4);assert.match(b.asked[3].system,/exactly 3 ideas, each from a different one/);assert.ok(!/PITCHES/.test(b.asked[3].prompt));assert.equal(r2.failed,null);assert.equal(r2.ideas.length,3)
+ }finally{pitching=false}
+ // More than 3 written out: the page keeps 3.
+ const five=JSON.stringify({ideas:[idea,idea,idea,idea,idea]}),c=scripted(B,five);assert.equal((await runAnalysis({ground:G,provider:c.provider,input,images})).ideas.length,3)
+})
+test('ideas can be written anew, and the ones that are there stay until new ones exist',async()=>{
+ const first=world({row:fresh()}),a=scripted(B,I);await runRow({row:fresh(),io:first.io,provider:a.provider,arrived:Date.now(),log:first.write})
+ const row={...fresh(),analysis:first.stored.analysis,input_tokens:first.stored.input_tokens,output_tokens:first.stored.output_tokens}
+ const fresher=JSON.stringify({ideas:[{...idea,mind:'Reptilienhirn',title:'Neu 1'},{...idea,title:'Neu 2'},{...idea,title:'Neu 3'}]})
+ const w=world({row,sheets:new Error('must not be called')}),b=scripted(fresher),r=await runRow({row,io:w.io,provider:b.provider,arrived:Date.now(),rewrite:true,log:w.write})
+ assert.deepEqual([r.status,r.ideas,r.missing],['ready',3,undefined]);assert.deepEqual(readAnalysis(w.stored.analysis)?.ideas.map(i=>[i.title,i.mind]),[['Neu 1','Reptilienhirn'],['Neu 2',''],['Neu 3','']])
+ // While the new ones are written, the page still shows the old ones.
+ assert.equal(readAnalysis(JSON.parse(JSON.stringify(first.stored.analysis)))?.ideas[0].title,'Das Etikett')
+ const failing=world({row}),c=scripted(cut(),cut()),r2=await runRow({row,io:failing.io,provider:c.provider,arrived:Date.now(),rewrite:true,log:failing.write})
+ assert.deepEqual([r2.status,r2.ideas,r2.missing],['ready',3,'model_output_truncated']);assert.equal(readAnalysis(failing.stored.analysis)?.ideas[0].title,'Das Etikett')
+ // And without a brand a rewrite changes nothing and says why.
+ const none=world({row,ground:null}),d=scripted(I),r3=await runRow({row,io:none.io,provider:d.provider,arrived:Date.now(),rewrite:true,log:none.write})
+ assert.deepEqual([r3.ideas,r3.missing],[3,'no_brand']);assert.equal(d.asked.length,0)
 })

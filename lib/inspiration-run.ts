@@ -1,15 +1,16 @@
 import type { AIProvider, AIRequest } from './ai/provider'
-import { ANSWER_LIMIT, breakdownPrompt, ideasPrompt, packAnalysis, parseBreakdown, parseIdeas, readAnalysis, readBreakdown, readMeta, rescueBreakdown, rescueIdeas, type Breakdown, type Heard, type Idea, type InspirationMeta, type PromptInput, type TranscriptLine } from './inspiration-shared'
+import type { Ground } from './knowledge-shared'
+import { ANSWER_LIMIT, breakdownPrompt, ideasPrompt, packAnalysis, parseBreakdown, parseIdeas, parsePitches, pitchPrompt, type Pitch, readAnalysis, readBreakdown, readMeta, rescueBreakdown, rescueIdeas, type Breakdown, type Heard, type Idea, type InspirationMeta, type PromptInput, type TranscriptLine } from './inspiration-shared'
 
 /** How long 1 run may take from the moment its request arrives. The request itself is cut off by the platform a little later, so a run always ends on its own terms. */
 export const RUN_BUDGET_MS = 280_000
 /** Listening may take this long at most. What is said carries most videos, so it gets a lot of room; after that the analysis goes on with the pictures alone. */
 export const LISTEN_WITHIN_MS = 150_000
 /** A question is only asked, or asked again, when this much time is left for its answer; less would be cut off before anything useful is written. */
-export const QUESTION_NEEDS_MS = { breakdown: { first: 60_000, again: 70_000 }, ideas: { first: 35_000, again: 45_000 } } as const
+export const QUESTION_NEEDS_MS = { breakdown: { first: 60_000, again: 70_000 }, pitches: { first: 70_000, again: 150_000 }, ideas: { first: 35_000, again: 45_000 } } as const
 const AGAIN = '\n\nYour previous answer could not be used: it was too long or not complete JSON. Answer again with every text half as long, and make sure the JSON object is complete.'
 /** Failures that lie in the answer itself. Asking again only helps here when the next answer is shorter. */
-const ANSWER_PROBLEMS = new Set(['model_output_truncated', 'answer_not_json', 'breakdown_empty', 'ideas_empty'])
+const ANSWER_PROBLEMS = new Set(['model_output_truncated', 'answer_not_json', 'breakdown_empty', 'ideas_empty', 'pitches_empty'])
 const reason = (e: unknown) => (e instanceof Error ? e.message : 'unknown').slice(0, 80)
 
 export type Usage = { input: number; output: number }
@@ -66,6 +67,8 @@ export async function runAnalysis(o: {
   transcript?: TranscriptLine[]
   breakdown?: Breakdown | null
   onBreakdown?: (breakdown: Breakdown) => Promise<void>
+  /** The brand and knowledge base the ideas are written from. Without it no ideas are written: an idea from nowhere is worth nothing. */
+  ground?: Ground | null
   /** The moment by which the run must be through, in the clock's milliseconds. */
   until?: number
   now?: () => number
@@ -82,10 +85,14 @@ export async function runAnalysis(o: {
     // Written down at once. If that fails, the run goes on: everything is written again at the end.
     await o.onBreakdown?.(breakdown).catch(() => undefined)
   }
+  if (!o.ground) return { breakdown, ideas: [], failed: { part: 'ideas', reason: 'no_brand' }, cut, model, usage }
+  // Pitches first, so the judge has something to throw away. If they fail, the ideas are written directly: never no ideas because of this step.
+  let pitches: Pitch[] = []
+  try { pitches = (await ask({ provider: o.provider, request: { ...pitchPrompt(o.input, breakdown, o.ground), maxTokens: ANSWER_LIMIT.pitches }, read: parsePitches, rescue: () => null, usage, left, needs: QUESTION_NEEDS_MS.pitches })).value } catch { /* written directly below */ }
   try {
-    const b = await ask({ provider: o.provider, request: { ...ideasPrompt(o.input, breakdown), maxTokens: ANSWER_LIMIT.ideas }, read: parseIdeas, rescue: rescueIdeas, usage, left, needs: QUESTION_NEEDS_MS.ideas })
+    const b = await ask({ provider: o.provider, request: { ...ideasPrompt(o.input, breakdown, o.ground, pitches), maxTokens: ANSWER_LIMIT.ideas }, read: parseIdeas, rescue: rescueIdeas, usage, left, needs: QUESTION_NEEDS_MS.ideas })
     if (b.cut) cut.push('ideas')
-    return { breakdown, ideas: b.value, failed: null, cut, model: b.model ?? model, usage }
+    return { breakdown, ideas: b.value.slice(0, 3), failed: null, cut, model: b.model ?? model, usage }
   } catch (e) { return { breakdown, ideas: [], failed: { part: 'ideas', reason: reason(e) }, cut, model, usage } }
 }
 
@@ -102,22 +109,26 @@ export type RunIO = {
   sheets: () => Promise<Buffer[]>
   /** What is said in the stored film, or nothing when no voice account is connected. */
   listen: (withinMs: number) => Promise<TranscriptLine[] | null>
+  /** The film maker's brand and knowledge base, or nothing while the brand is not written down. */
+  ground: () => Promise<Ground | null>
 }
-export type RunStanding = { id: string; status: 'analysing' | 'ready' | 'failed'; heard: Heard | null; ideas: number }
+export type RunStanding = { id: string; status: 'analysing' | 'ready' | 'failed'; heard: Heard | null; ideas: number; /** Why new ideas were not written. */ missing?: string }
 
 /**
  * Runs what is still missing for 1 row: listening, the breakdown, the ideas. Every finished part is written down at once,
  * so nothing that was paid for is lost and a 2nd try picks up where the 1st one stopped.
  * `arrived` is when the request came in: the run plans its time from there and ends before the platform would cut it off.
  */
-export async function runRow(o: { row: RunRow; io: RunIO; provider: AIProvider; arrived: number; now?: () => number; log?: (line: string) => void }): Promise<RunStanding> {
+export async function runRow(o: { row: RunRow; io: RunIO; provider: AIProvider; arrived: number; /** Write the ideas anew although there are some. */ rewrite?: boolean; now?: () => number; log?: (line: string) => void }): Promise<RunStanding> {
   const { row, io } = o, now = o.now ?? Date.now, log = o.log ?? ((line: string) => console.error(line))
   const spent = { input: row.input_tokens ?? 0, output: row.output_tokens ?? 0 }, duration = Number(row.duration)
   let meta: InspirationMeta = { ...readMeta(row.analysis), startedAt: new Date(now()).toISOString() }
-  const known = readAnalysis(row.analysis) ? readBreakdown(row.analysis) : null
+  const before = readAnalysis(row.analysis), known = before ? readBreakdown(row.analysis) : null
+  // While new ideas are written, the ones that are there stay on the page; they are only replaced by new ones.
+  const old = o.rewrite && before ? before.ideas : []
   const standing = (status: RunStanding['status'], ideas = 0): RunStanding => ({ id: row.id, status, heard: meta.heard, ideas })
   let taken = false
-  try { taken = await io.take(packAnalysis(meta, known, [])) } catch (e) {
+  try { taken = await io.take(packAnalysis(meta, known, old)) } catch (e) {
     log(`inspiration run failed ${reason(e)}`)
     await io.save({ status: 'failed' }).catch(() => undefined)
     return standing('failed')
@@ -153,6 +164,7 @@ export async function runRow(o: { row: RunRow; io: RunIO; provider: AIProvider; 
       breakdown: known,
       // The breakdown is on the page while the ideas are still being written.
       onBreakdown: (b) => io.save({ analysis: packAnalysis(meta, b, []) }),
+      ground: await io.ground().catch(() => null),
       until: o.arrived + RUN_BUDGET_MS,
       now,
     })
@@ -160,8 +172,9 @@ export async function runRow(o: { row: RunRow; io: RunIO; provider: AIProvider; 
     if (result.cut.length) log(`inspiration answer cut off, kept as far as written: ${result.cut.join(' ')}`)
     const tokens = { input_tokens: spent.input + result.usage.input, output_tokens: spent.output + result.usage.output, ...(result.model ? { model: result.model } : {}) }
     if (!result.breakdown) { await io.save({ status: 'failed', analysis: packAnalysis(meta, null, []), ...tokens }); return standing('failed') }
-    await io.save({ status: 'ready', analysis: packAnalysis(meta, result.breakdown, result.ideas), ...tokens })
-    return standing('ready', result.ideas.length)
+    const ideas = result.ideas.length ? result.ideas : old
+    await io.save({ status: 'ready', analysis: packAnalysis(meta, result.breakdown, ideas), ...tokens })
+    return { ...standing('ready', ideas.length), ...(result.failed ? { missing: result.failed.reason } : {}) }
   } catch (e) {
     log(`inspiration run failed ${reason(e)}`)
     // Whatever was written down before stays; only the state changes.

@@ -1162,10 +1162,23 @@ export type Database = {
           },
         ]
       }
+      brand_profiles: {
+        Row: { user_id: string; profile: Json; minds: string[]; updated_at: string }
+        Insert: { user_id: string; profile?: Json; minds?: string[]; updated_at?: string }
+        Update: { user_id?: string; profile?: Json; minds?: string[]; updated_at?: string }
+        Relationships: []
+      }
+      knowledge_items: {
+        Row: { id: string; user_id: string; title: string; category: string; body: string; source: string; archived_at: string | null; created_at: string }
+        Insert: { id?: string; user_id: string; title: string; category?: string; body: string; source?: string; archived_at?: string | null; created_at?: string }
+        Update: { id?: string; user_id?: string; title?: string; category?: string; body?: string; source?: string; archived_at?: string | null; created_at?: string }
+        Relationships: []
+      }
       inspirations: {
         Row: {
           analysis: Json | null
           archived_at: string | null
+          category: string
           created_at: string
           duration: number
           frames: number
@@ -1185,6 +1198,7 @@ export type Database = {
         Insert: {
           analysis?: Json | null
           archived_at?: string | null
+          category?: string
           created_at?: string
           duration: number
           frames: number
@@ -1204,6 +1218,7 @@ export type Database = {
         Update: {
           analysis?: Json | null
           archived_at?: string | null
+          category?: string
           created_at?: string
           duration?: number
           frames?: number

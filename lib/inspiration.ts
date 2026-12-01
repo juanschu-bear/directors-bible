@@ -10,6 +10,7 @@ import type { Database, Json } from './supabase/database.types'
 import { accountClient } from './elevenlabs/account'
 import { actualCost, estimateCost, estimateIdeasCost, inspirationRequest, packAnalysis, PRICES, readAnalysis, readMeta, retryRequest, SHEET_BYTES, slotRequest, transcriptLines, type InspirationMeta, type Prices } from './inspiration-shared'
 import { runRow, type RunIO, type RunStanding } from './inspiration-run'
+import { getBrand, groundFor } from './knowledge'
 
 const sheetPath = (userId: string, id: string, i: number) => `${userId}/inspiration-${id}-${i + 1}.jpg`
 const videoPath = (userId: string, id: string) => `${userId}/inspiration-${id}-video`
@@ -89,9 +90,10 @@ function rowIO(row: Row, loaded?: Buffer[]): RunIO {
       if (link.error || !link.data?.signedUrl) throw new Error('video_missing')
       return transcriptLines((await (await accountClient(row.user_id)).transcribe(link.data.signedUrl, undefined, withinMs)).words)
     },
+    ground: () => groundFor(row.user_id, row.language),
   }
 }
-const execute = (row: Row, provider: AIProvider, arrived: number, loaded?: Buffer[]) => runRow({ row, io: rowIO(row, loaded), provider, arrived })
+const execute = (row: Row, provider: AIProvider, arrived: number, loaded?: Buffer[], rewrite = false) => runRow({ row, io: rowIO(row, loaded), provider, arrived, rewrite })
 
 /**
  * Step 2: listens to the video if asked, lets the built-in intelligence take it apart, and keeps the result with the project.
@@ -124,15 +126,15 @@ export async function analyseInspiration(input: unknown, provider: AIProvider = 
 /** Starts again what did not finish: the whole analysis after a failure, or only the ideas when the breakdown is already there. Nothing is uploaded again. */
 export async function retryInspiration(input: unknown, provider: AIProvider = new AnthropicProvider()) {
   const arrived = Date.now()
-  const { id } = retryRequest.parse(input)
+  const { id, ideas } = retryRequest.parse(input)
   const { userId } = await requireUser()
   const { data: row, error } = await adminClient().from('inspirations').select('*').eq('id', id).eq('user_id', userId).is('archived_at', null).maybeSingle()
   if (error) throw error
   if (!row) throw new Error('not_found')
   const now = standing(row)
   // A run that is still alive is left alone, and a finished one has nothing left to do.
-  if (now.status === 'analysing' || (now.status === 'ready' && now.ideas > 0)) return now
-  return execute(row, provider, arrived)
+  if (now.status === 'analysing' || (now.status === 'ready' && now.ideas > 0 && !ideas)) return now
+  return execute(row, provider, arrived, undefined, ideas)
 }
 
 export async function listInspirations(projectId?: string) {
@@ -151,18 +153,23 @@ export async function listInspirations(projectId?: string) {
     await Promise.all(wanted.filter((path) => !address.has(path)).map(async (path) => { const one = await store.createSignedUrl(path, 3600); if (one.data?.signedUrl) address.set(path, one.data.signedUrl) }))
   }
   const listen = data.some((r) => r.status !== 'ready') ? await canListen() : false
+  const brand = (await getBrand().catch(() => null))?.ready ?? false
+  const ideasCost = estimateIdeasCost(p)
   return data.map((r) => {
     const meta = metas.get(r.id)!, analysis = readAnalysis(r.analysis), status = viewStatus(r), duration = Number(r.duration)
     const ideasMissing = Boolean(analysis) && analysis!.ideas.length === 0
     // What starting again would cost: everything when there is no breakdown yet, only the ideas otherwise.
     const again = status === 'analysing' ? null : !analysis ? estimateCost(r.sheet_paths.map(() => ({ w: 2576, h: 2576 })), duration, listen && meta.listen && meta.video && meta.heard !== 'yes' && meta.heard !== 'no', p) : ideasMissing ? estimateIdeasCost(p) : null
     return {
-      id: r.id, title: r.title, liked: r.liked, voice: r.voice, status, duration, frames: r.frames, createdAt: r.created_at,
+      id: r.id, title: r.title, liked: r.liked, voice: r.voice, category: r.category ?? '', status, duration, frames: r.frames, createdAt: r.created_at,
       analysis, ideasMissing, heard: meta.heard,
       sheets: r.sheet_paths.map((path) => address.get(path)).filter((u): u is string => Boolean(u)),
       video: meta.video ? address.get(videoPath(userId, r.id)) ?? null : null,
       cost: r.input_tokens != null && r.output_tokens != null && r.input_tokens + r.output_tokens > 0 ? actualCost(r.input_tokens, r.output_tokens, meta.heard === 'yes' || meta.heard === 'no' ? duration : 0, p) : null,
       retry: again ? { low: again.low + again.sound, high: again.high + again.sound } : null,
+      // Ideas are written from the brand. Without one there is nothing to write them from.
+      brand,
+      rewrite: analysis && status !== 'analysing' ? { low: ideasCost.low, high: ideasCost.high } : null,
     }
   })
 }

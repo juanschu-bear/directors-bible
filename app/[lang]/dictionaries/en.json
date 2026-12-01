@@ -20,7 +20,8 @@
     "gallery": "Cut and gallery",
     "cut": "Director's Cut",
     "material": "Material",
-    "inspiration": "Inspiration"
+    "inspiration": "Inspiration",
+    "knowledge": "Knowledge base"
   },
   "board": {
     "shots": "shots",
@@ -1200,7 +1201,103 @@
     "ideasWrite": "Write the ideas",
     "ideasRunning": "The ideas are being written right now.",
     "heardFailed": "The sound could not be listened to. Only the picture was analysed.",
-    "noVoice": "You gave no subject, so these ideas are examples.",
-    "ideasSome": "Ideas for you"
+    "ideasSome": "Ideas for you",
+    "noBrand": "Ideas need your brand brain. Without it nothing is made up.",
+    "toBrand": "Fill in the brand brain",
+    "ideasAgain": "Write the ideas anew",
+    "ideasAgainBusy": "Writing the ideas",
+    "ideasAgainFail": "New ideas could not be written right now. The ones you have are still there.",
+    "shelf": "Your videos",
+    "shelfHint": "Sorted by category. Everything folds open and shut.",
+    "uncategorised": "No category",
+    "count": "Videos: {n}",
+    "stateRunning": "running",
+    "stateFailed": "failed",
+    "stateIdeas": "{n} ideas",
+    "category": "Category",
+    "categoryHint": "Category",
+    "sort": "Sort in"
+  },
+  "knowledge": {
+    "title": "Knowledge base",
+    "lead": "Everything your videos come from: what you stand for, how you speak, and every document, article and loose idea you throw in here. Every video idea is written from it.",
+    "setup": "The knowledge base still needs its tables. Run the SQL 20261201000006_knowledge and it is there.",
+    "ruleTitle": "No idea from nowhere",
+    "rule": "Without a brand brain the platform writes no ideas. What anyone could post is thrown out before you see it.",
+    "brandTitle": "Brand brain",
+    "brandSaved": "Saved. Used for every new idea.",
+    "brandDraft": "Draft, not saved yet",
+    "draftNote": "This is a proposal from what is known about ONIOKO. Read it, change what is wrong, and save. Only then is it used.",
+    "save": "Save the brand brain",
+    "saveDraft": "Take the draft and save",
+    "fields": {
+      "who": {
+        "name": "Who speaks",
+        "hint": "You, your company, your role."
+      },
+      "stands": {
+        "name": "What you stand for",
+        "hint": "Your theses, in your words."
+      },
+      "audience": {
+        "name": "Who you speak to",
+        "hint": "Language, country, who should listen."
+      },
+      "terms": {
+        "name": "Your words",
+        "hint": "Words you use, and words that never come up."
+      },
+      "rules": {
+        "name": "Rules for every video",
+        "hint": "Length, tone, what must never happen."
+      },
+      "proof": {
+        "name": "Proof and stories",
+        "hint": "Real cases, moments, numbers that are true."
+      }
+    },
+    "mindsTitle": "The round",
+    "mindsHint": "Every idea comes from a different mind. Choose at least 2.",
+    "minds": {
+      "reptile": {
+        "name": "Reptile brain",
+        "hint": "Fear of loss, safety, control, status."
+      },
+      "proof": {
+        "name": "Proof, not promise",
+        "hint": "Show the result, do not claim it."
+      },
+      "thesis": {
+        "name": "Your thesis",
+        "hint": "Your conviction as a provocation."
+      },
+      "principles": {
+        "name": "First principles",
+        "hint": "What is really true, without the market's assumptions."
+      },
+      "investor": {
+        "name": "The investor",
+        "hint": "The most expensive problem, and why now."
+      }
+    },
+    "feedTitle": "Throw it in",
+    "feedLead": "Articles, documents, notes, ideas. The more lies here, the more of your own material is in the ideas.",
+    "empty": "Nothing thrown in yet. A first article or loose idea is enough.",
+    "uncategorised": "No category",
+    "count": "Entries: {n}",
+    "open": "Open the source",
+    "add": {
+      "title": "Title",
+      "titleHint": "What it is about",
+      "category": "Category",
+      "categoryHint": "e.g. articles, cases, ideas",
+      "body": "Content",
+      "bodyHint": "Paste text or just start writing",
+      "source": "Source (a link, if there is one)",
+      "file": "Read a text file",
+      "fileHint": "Text files (.txt, .md). From PDF or Word, please paste the text.",
+      "fileBad": "That is not a text file, or it is too large. Please paste the text.",
+      "save": "Into the knowledge base"
+    }
   }
 }

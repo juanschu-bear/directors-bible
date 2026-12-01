@@ -5,7 +5,9 @@ import { InspirationUpload } from '@/components/InspirationUpload'
 import { InspirationCard } from '@/components/InspirationCard'
 import { SubmitButton } from '@/components/SubmitButton'
 import { AutoRefresh } from '@/components/AutoRefresh'
-import { remove } from './actions'
+import { remove, sort } from './actions'
+
+const TONE = ['c-brass', 'c-teal', 'c-coral', 'c-slate']
 
 export const instant = false
 export const maxDuration = 300
@@ -19,6 +21,10 @@ export default async function InspirationPage() {
   if (!data) return <section className="screen" id="inspiration"><div className="wrap"><div className="head in-hero" style={{ marginTop: 40 }}><div><h1>{t.title}</h1><p className="lead">{t.setup}</p></div></div></div></section>
   const [items, summary, listen] = data
   const steps = [[t.s1, t.s1p], [t.s2, t.s2p], [t.s3, t.s3p]]
+  const byCategory = new Map<string, typeof items>()
+  for (const x of items) byCategory.set(x.category, [...(byCategory.get(x.category) ?? []), x])
+  const groups = [...byCategory.entries()].sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)))
+  const categories = groups.map(([c]) => c).filter(Boolean)
 
   return (
     <section className="screen" id="inspiration">
@@ -36,7 +42,24 @@ export default async function InspirationPage() {
         <div className="sectitle"><h2>{t.add}</h2><p>{dict.gallery.project.replace('{x}', summary.project)}</p></div>
         <InspirationUpload projectId={summary.projectId} lang={lang} lastVoice={items.find((i) => i.voice)?.voice ?? ''} canListen={listen} prices={prices()} t={t.up} />
 
-        {items.map((x) => <InspirationCard key={x.id} x={x} lang={lang} t={t} remove={<form action={remove.bind(null, x.id)}><SubmitButton className="gl-link">{dict.gallery.remove}</SubmitButton></form>} />)}
+        {items.length > 0 && <div className="sectitle tint c-coral"><h2>{t.shelf}</h2><p>{t.shelfHint}</p></div>}
+        <datalist id="in-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+        {groups.map(([category, list], g) => (
+          <details key={category || '-'} className={`in-group tint ${TONE[g % TONE.length]}`} open>
+            <summary><b>{category || t.uncategorised}</b><span>{t.count.replace('{n}', String(list.length))}</span></summary>
+            {list.map((x) => (
+              // The newest video and everything still running is open; the rest waits folded.
+              <details key={x.id} className="in-fold" open={x.id === items[0].id || x.status === 'analysing'}>
+                <summary><b>{x.title}</b><span>{x.status === 'analysing' ? t.stateRunning : x.status === 'failed' && !x.analysis ? t.stateFailed : t.stateIdeas.replace('{n}', String(x.analysis?.ideas.length ?? 0))}</span></summary>
+                <InspirationCard x={x} lang={lang} t={t} remove={
+                  <div className="in-tools">
+                    <form className="in-cat" action={sort.bind(null, x.id)}><input name="category" defaultValue={x.category} list="in-categories" maxLength={60} placeholder={t.categoryHint} aria-label={t.category} /><SubmitButton className="gl-link">{t.sort}</SubmitButton></form>
+                    <form action={remove.bind(null, x.id)}><SubmitButton className="gl-link">{dict.gallery.remove}</SubmitButton></form>
+                  </div>} />
+              </details>
+            ))}
+          </details>
+        ))}
       </div>
     </section>
   )
