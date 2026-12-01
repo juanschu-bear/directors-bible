@@ -4,7 +4,7 @@ import {actualCost,ANSWER_LIMIT,breakdownPrompt,closeJson,packAnalysis,estimateC
 import {LISTEN_WITHIN_MS,QUESTION_NEEDS_MS,RUN_BUDGET_MS,runAnalysis,runRow,type RowPatch,type RunIO,type RunRow} from '../lib/inspiration-run'
 import type {AIProvider,AIRequest} from '../lib/ai/provider'
 import type {TranscriptLine} from '../lib/inspiration-shared'
-import {pitchPrompt,parsePitches} from '../lib/inspiration-shared'
+import {pitchPrompt,parsePitches,ideaFields} from '../lib/inspiration-shared'
 import {buildGround,brandInput,knowledgeInput,readBrand,readMinds,DEFAULT_MINDS,NOTES_LIMIT,type Ground} from '../lib/knowledge-shared'
 const brand={who:'Juan, Gründer von ONIOKO',stands:'Wahrnehmen vor Interpretieren',audience:'Ecuador',terms:'Extended Expert, nie Avatar',rules:'Höchstens 30 Sekunden',proof:''}
 const mindNames={reptile:'Reptilienhirn',proof:'Beweis',thesis:'Deine These',principles:'Erste Prinzipien',investor:'Der Investor'}
@@ -364,4 +364,13 @@ test('a video comes with 2 to 3 proposed categories, and the film maker’s own 
  const row={...fresh(),analysis:old.stored.analysis},again=world({row}),c=scripted(JSON.stringify({categories:['Duell','Zwei Stimmen'],ideas:[idea,idea,idea]}))
  await runRow({row,io:again.io,provider:c.provider,arrived:Date.now(),rewrite:true,log:again.write})
  assert.deepEqual(readAnalysis(again.stored.analysis)?.categories,['Duell','Zwei Stimmen']);assert.equal(readAnalysis(again.stored.analysis)?.ideas.length,3)
+})
+
+test('an idea taken into the writing step fills every field of the template',()=>{
+ const fields=['Describe the building, interior, resort, product, development, etc.','Write your idea, even if it is only 1 to 3 sentences.','Architecture / interior design / atmosphere / lifestyle / product / other','Describe any renders, images, characters, assets, locations or other visuals I already have.','Cinematic / emotional / luxury / mysterious / peaceful / energetic / etc.','Example: 60 seconds / 2 minutes / 5 minutes']
+ const v=ideaFields({...idea,mind:'',from:[],firstShots:['Nah: ein Zettel.']},fields)
+ assert.deepEqual(Object.keys(v),fields);assert.ok(Object.values(v).every(x=>x.trim().length>0),'no field stays empty')
+ assert.match(v[fields[0]],/^Das Etikett\n\nEin Zettel klebt/);assert.match(v[fields[1]],/1\. Nah: ein Zettel\./);assert.match(v[fields[2]],/short-form social video/);assert.match(v[fields[3]],/Etikett: das Urteil anderer/);assert.match(v[fields[3]],/Ein Archiv bei Nacht/);assert.match(v[fields[4]],/Provocative/);assert.match(v[fields[5]],/30 seconds/)
+ // A template with other fields: what nothing fits gets the whole idea.
+ assert.match(ideaFields({...idea,mind:'',from:[],firstShots:[]},['IDEE','Sonstiges'])['Sonstiges'],/^Das Etikett/)
 })

@@ -781,7 +781,7 @@
     "saveResult": "Guardar corrección",
     "editHint": "El resultado en su forma de datos. Cambia solo los textos entre comillas.",
     "editError": "La corrección no coincide con la forma de esta etapa y no se guardó.",
-    "fromIdea": "Tomado de la inspiración. Todavía puedes cambiar el texto."
+    "fromIdea": "Tu idea de la inspiración ya llenó todos los campos. Pulsa «Escribir», o cambia antes lo que quieras."
   },
   "gen": {
     "quote": "Calcular coste",

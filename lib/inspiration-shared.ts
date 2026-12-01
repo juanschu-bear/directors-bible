@@ -248,6 +248,26 @@ export function ideaText(idea: Idea) {
    Question 1 takes the video apart. Question 2 reads that answer and writes the film maker's own ideas.
    Each answer has a size written into the question, far below what the model may write at most, so an answer is never cut off. */
 const LANGUAGE = { de: 'German', en: 'English', es: 'Spanish' } as const
+/**
+ * An idea taken over into the first writing step fills every field of that step, not only one:
+ * the film maker pressed "develop this idea" and should only have to press "write".
+ * The fields are those of the writing template, recognised by what they ask for; a field nothing fits gets the whole idea.
+ */
+export function ideaFields(idea: Idea, fields: string[]): Record<string, string> {
+  const whole = ideaText(idea)
+  const figures = idea.figures.map((f) => `${f.name}: ${f.stands}`).join('\n')
+  const rules: [RegExp, string][] = [
+    [/\b(your idea|idea,|idee|tu idea)\b/i, whole],
+    [/\b(seconds|minutes|sekunden|minuten|segundos|minutos|length|duration|dauer|duraci)/i, '30 seconds, vertical 9:16, for social media'],
+    [/\b(renders|images|characters|assets|visuals|locations)\b/i, [figures && `Figures:\n${figures}`, idea.world && `Place and light: ${idea.world}`, 'Nothing is produced yet; everything is to be created.'].filter(Boolean).join('\n\n')],
+    [/\b(cinematic|emotional|mysterious|energetic|mood|tone|stimmung)\b/i, ['Provocative and direct, punchline after punchline, made to stop the scroll.', idea.world].filter(Boolean).join(' ')],
+    // What the film is about comes before the kind of film: both fields can name "interior" or "product".
+    [/\b(building|resort|development|subject|thema)\b/i, [idea.title, idea.hook, idea.resolution].filter(Boolean).join('\n\n')],
+    [/\b(architecture|interior|lifestyle|atmosphere)\b/i, 'Other: a short-form social video (reel) that makes 1 idea undeniable'],
+  ]
+  return Object.fromEntries(fields.map((f) => [f, rules.find(([r]) => r.test(f))?.[1] || whole]))
+}
+
 export type PromptInput = {
   title: string; liked: string; voice: string; language: keyof typeof LANGUAGE; duration: number; frames: number; from?: number | null; to?: number | null
   /** For a row from before the marked part was written down: about how many seconds of the file the frames show. */

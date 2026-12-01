@@ -2,15 +2,16 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ideaFields, type Idea } from '@/lib/inspiration-shared'
 
 type Prompt = { id: string; name: string; version: number; placeholders: string[] }
 type Labels = { template: string; run: string; running: string; errMissing: string; errUpstream: string; errFailed: string }
 
-export function StageRunner({ stage, prompts, labels, initial, initialNote }: { stage: number; prompts: Prompt[]; labels: Labels; initial?: string; initialNote?: string }) {
+export function StageRunner({ stage, prompts, labels, initial, initialNote }: { stage: number; prompts: Prompt[]; labels: Labels; initial?: Idea; initialNote?: string }) {
   const router = useRouter()
   const [promptId, setPromptId] = useState(prompts[0]?.id ?? '')
-  // An idea taken over from an inspiration lands in the first field, ready to run or to edit.
-  const [values, setValues] = useState<Record<string, string>>(() => (initial && prompts[0]?.placeholders[0] ? { [prompts[0].placeholders[0]]: initial } : {}))
+  // An idea taken over from an inspiration fills every field of the step, ready to run or to edit.
+  const [values, setValues] = useState<Record<string, string>>(() => (initial && prompts[0] ? ideaFields(initial, prompts[0].placeholders) : {}))
   const [busy, setBusy] = useState(false)
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
