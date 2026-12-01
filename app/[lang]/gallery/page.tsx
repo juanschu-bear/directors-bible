@@ -56,7 +56,6 @@ export default async function GalleryPage() {
         <div className="gl-pool">
           <div className={`gl-tile${summary.clips === 0 ? ' miss' : ''}`}>
             <strong>{summary.clips}</strong><span>{t.mClips}</span>
-            <GalleryUpload kind="clip" projectId={summary.projectId} primary={summary.clips === 0} labels={{ ...up, choose: t.upClips }} />
           </div>
           <div className="gl-tile"><strong>{summary.voices}</strong><span>{t.mVoices}</span></div>
           <div className="gl-tile"><strong>{summary.narration}</strong><span>{t.mNarration}</span></div>
@@ -65,6 +64,7 @@ export default async function GalleryPage() {
             <GalleryUpload kind="music" projectId={summary.projectId} primary={music.length === 0} labels={{ ...up, choose: t.upMusic }} />
           </div>
         </div>
+        <GalleryUpload kind="clip" projectId={summary.projectId} primary={summary.clips === 0} labels={{ ...up, choose: t.upClips, drop: t.dropClips.replace('{x}', summary.project), dropNow: t.dropNow }} />
         {clips.length > 0 && (
           <details className="gl-clips" open={clips.length <= 12}>
             <summary>{t.ownClips.replace('{n}', String(clips.length))}</summary>

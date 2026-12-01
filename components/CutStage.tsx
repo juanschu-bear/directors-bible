@@ -40,6 +40,8 @@ export function CutStage({ session, initial, lang, t, galleryHref }: Props) {
   const [pos, setPos] = useState<number | null>(null)
   const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1)
+  // A live cut reports in bursts. The page lets each event arrive on its own, so it reads as work and not as a jump.
+  const [arrived, setArrived] = useState(initial.length)
   const hydrated = useSyncExternalStore(noop, () => true, () => false)
   const live = state === 'live'
   const last = events.length > 0 ? events[events.length - 1].seq : 0
@@ -63,6 +65,13 @@ export function CutStage({ session, initial, lang, t, galleryHref }: Props) {
     return () => clearInterval(id)
   }, [live, last, session.id])
 
+  useEffect(() => {
+    if (arrived >= events.length) return
+    const behind = events.length - arrived
+    const id = setTimeout(() => setArrived((n) => n + 1), behind > 25 ? 60 : 260)
+    return () => clearTimeout(id)
+  }, [arrived, events.length])
+
   // Playback: 1 event after the other, in the rhythm of the real cut.
   useEffect(() => {
     if (!playing || pos === null) return
@@ -74,7 +83,7 @@ export function CutStage({ session, initial, lang, t, galleryHref }: Props) {
     return () => clearTimeout(id)
   }, [playing, pos, speed, events])
 
-  const shown = pos ?? events.length
+  const shown = pos ?? Math.min(arrived, events.length)
   const s = useMemo(() => foldCut(events, shown), [events, shown])
   const stepIndex = s.step ? CUT_STEPS.indexOf(s.step) : -1
   const finished = !live && pos === null && state === 'done'
@@ -122,6 +131,7 @@ export function CutStage({ session, initial, lang, t, galleryHref }: Props) {
                 </div>
               )}
               {events.length === 0 && <div className="dc-card dc-wait">{t.waiting}</div>}
+              {s.busy && <div className="dc-busy">{say(s.busy, lang)}<i></i></div>}
               {stepIndex >= 0 && <span className="dc-ml" key={stepIndex}>{t.mon[stepIndex]}</span>}
             </div>
             {s.clips.length > 0 && (<>

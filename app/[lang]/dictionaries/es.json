@@ -967,7 +967,9 @@
     "emptyFilter": "No hay ninguna versión para esta selección.",
     "upClips": "Subir clips",
     "upProgress": "Subiendo {i} de {n}",
-    "ownClips": "{n} clips subidos"
+    "ownClips": "{n} clips subidos",
+    "dropClips": "Arrastra aquí tus clips o una carpeta entera. Van al proyecto «{x}».",
+    "dropNow": "Suelta y todo se sube"
   },
   "cut": {
     "title": "Director's Cut",

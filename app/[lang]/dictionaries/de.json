@@ -967,7 +967,9 @@
     "emptyFilter": "Zu dieser Auswahl gibt es keine Fassung.",
     "upClips": "Clips hochladen",
     "upProgress": "Lädt {i} von {n}",
-    "ownClips": "{n} hochgeladene Clips"
+    "ownClips": "{n} hochgeladene Clips",
+    "dropClips": "Zieh deine Clips oder einen ganzen Ordner hierher. Sie landen im Projekt „{x}“.",
+    "dropNow": "Loslassen, dann lädt alles hoch"
   },
   "cut": {
     "title": "Director's Cut",

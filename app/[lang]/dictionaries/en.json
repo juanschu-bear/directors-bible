@@ -967,7 +967,9 @@
     "emptyFilter": "There is no version for this selection.",
     "upClips": "Upload clips",
     "upProgress": "Uploading {i} of {n}",
-    "ownClips": "{n} uploaded clips"
+    "ownClips": "{n} uploaded clips",
+    "dropClips": "Drag your clips or a whole folder here. They go into the project \"{x}\".",
+    "dropNow": "Let go and everything uploads"
   },
   "cut": {
     "title": "Director's Cut",

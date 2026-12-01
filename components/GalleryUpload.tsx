@@ -4,7 +4,27 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { uploadClip, uploadMusic, uploadVariant } from '@/lib/gallery-client'
 
-type Labels = { choose: string; busy: string; done: string; error: string; tooBig: string; progress?: string }
+type Labels = { choose: string; busy: string; done: string; error: string; tooBig: string; progress?: string; drop?: string; dropNow?: string }
+const VIDEO = /\.(mp4|mov)$/i
+
+/** Everything that was dropped: single files, and the files inside dropped folders, however deep. */
+async function droppedFiles(data: DataTransfer): Promise<File[]> {
+  const entries = Array.from(data.items).map((i) => i.webkitGetAsEntry?.()).filter((e): e is FileSystemEntry => Boolean(e))
+  if (entries.length === 0) return Array.from(data.files)
+  const out: File[] = []
+  const walk = async (entry: FileSystemEntry): Promise<void> => {
+    if (entry.isFile) { out.push(await new Promise<File>((ok, no) => (entry as FileSystemFileEntry).file(ok, no))); return }
+    const reader = (entry as FileSystemDirectoryEntry).createReader()
+    // A folder hands out its content in portions; an empty portion means it is through.
+    for (;;) {
+      const part = await new Promise<FileSystemEntry[]>((ok, no) => reader.readEntries(ok, no))
+      if (part.length === 0) break
+      for (const e of part) await walk(e)
+    }
+  }
+  for (const e of entries) await walk(e)
+  return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+}
 const SEND = { music: uploadMusic, video: uploadVariant, clip: uploadClip }
 
 /** 1 button that takes files, shows that it is working, and says when every file has arrived. */
@@ -14,6 +34,7 @@ export function GalleryUpload({ kind, projectId, labels, primary = false }: { ki
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
   const [error, setError] = useState<string | null>(null)
   const [at, setAt] = useState([0, 0])
+  const [over, setOver] = useState(false)
   const send = async (files: File[]) => {
     if (files.length === 0) return
     setError(null)
@@ -31,8 +52,19 @@ export function GalleryUpload({ kind, projectId, labels, primary = false }: { ki
       if (input.current) input.current.value = ''
     }
   }
+  const zone = Boolean(labels.drop)
+  const drop = zone ? {
+    onDragOver: (e: React.DragEvent) => { e.preventDefault(); if (state !== 'busy') setOver(true) },
+    onDragLeave: (e: React.DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) },
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault(); setOver(false)
+      if (state === 'busy') return
+      void droppedFiles(e.dataTransfer).then((files) => send(kind === 'music' ? files : files.filter((f) => VIDEO.test(f.name))))
+    },
+  } : {}
   return (
-    <div className="gl-up">
+    <div className={`gl-up${zone ? ' gl-drop' : ''}${over ? ' over' : ''}`} {...drop}>
+      {zone && <p className="gl-drophint">{over ? labels.dropNow : labels.drop}</p>}
       <input ref={input} type="file" hidden multiple accept={kind === 'music' ? 'audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a' : 'video/mp4,video/quicktime'} onChange={(e) => void send(Array.from(e.target.files ?? []))} />
       <button type="button" className={`btn ${primary ? 'primary' : 'ghost'} sb${state === 'busy' ? ' is-pending' : ''}${state === 'done' ? ' is-done' : ''}`} disabled={state === 'busy'} aria-busy={state === 'busy'} onClick={() => input.current?.click()}>
         <span className="sb-label">{state === 'busy' ? (at[1] > 1 && labels.progress ? labels.progress.replace('{i}', String(at[0])).replace('{n}', String(at[1])) : labels.busy) : state === 'done' ? labels.done : labels.choose}</span>

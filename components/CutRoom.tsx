@@ -3,6 +3,7 @@ import { getDictionary, getLocale } from '@/app/[lang]/dictionaries'
 import { getCut, listCutSessions } from '@/lib/cut'
 import { CutStage } from '@/components/CutStage'
 import { clock } from '@/lib/cut-events'
+import { AutoRefresh } from '@/components/AutoRefresh'
 
 /** The cutting room: 1 cut on the stage, the saved ones below. Without an id it shows the newest. */
 export async function CutRoom({ id }: { id?: string }) {
@@ -21,6 +22,8 @@ export async function CutRoom({ id }: { id?: string }) {
   return (
     <section className="screen" id="cut">
       <div className="wrap dc-wrap">
+        {/* The overview looks for a cut that has just begun, so nobody has to reload to see it start. */}
+        {!id && !cut?.session.live && <AutoRefresh seconds={5} />}
         {cut ? <CutStage key={cut.session.id} session={cut.session} initial={cut.events} lang={lang} t={t} galleryHref={`/${lang}/gallery`} /> : (
           <div className="head" style={{ marginTop: 40 }}>
             <div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div>

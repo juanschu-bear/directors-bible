@@ -19,6 +19,7 @@ test('the events fold into the picture of the cutting room, up to any point of t
 })
 test('an event of a kind this page does not know only moves the step',()=>{
  const s=applyCut(emptyCut(),ev(1,'check','hologram',{x:1}));assert.equal(s.step,'check');assert.deepEqual({...s,step:null},emptyCut())
+ const b=applyCut(emptyCut(),ev(1,'timeline','busy',{text:'rendering'}));assert.equal(b.busy,'rendering');assert.equal(applyCut(b,ev(2,'timeline','log',{text:'x'})).busy,null)
 })
 test('pictures in events are found and swapped for links, whatever does not belong is dropped',()=>{
  const data={frame:'u/cut-1/a.jpg',frames:['u/cut-1/b.jpg',7],items:[{key:'S01',frame:'other/x.jpg'},{t:1}]}

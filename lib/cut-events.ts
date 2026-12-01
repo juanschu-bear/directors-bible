@@ -26,6 +26,8 @@ export type Span = { at: number; dur: number }
 export type MixMove = { from: number; to: number; db: number; why: Txt }
 export type CutState = {
   step: CutStep | null
+  /** What takes long right now (a render); the next event clears it. */
+  busy: Txt | null
   log: { seq: number; text: Txt }[]
   clips: { key: string; frame: string | null }[]
   voice: { peaks: number[]; duration: number } | null
@@ -47,7 +49,7 @@ export type CutState = {
   delivered: { variantId: string | null; title: string; duration: number; format: string; frame: string | null } | null
 }
 export const emptyCut = (): CutState => ({
-  step: null, log: [], clips: [], voice: null, sentences: [], gaps: [], tightened: null, duration: 0, pic: [], sound: [], narr: [],
+  step: null, busy: null, log: [], clips: [], voice: null, sentences: [], gaps: [], tightened: null, duration: 0, pic: [], sound: [], narr: [],
   music: null, mix: [], moves: [], snapped: false, peak: null, loudness: null, sheet: null, monitor: { frame: null, frames: [], card: null }, delivered: null,
 })
 
@@ -62,8 +64,9 @@ const pairs = (v: unknown) => list(v).map(pair).filter((p): p is [number, number
 /** Folds 1 event into the picture. An event of an unknown kind only moves the step, so an older page survives a newer cut. */
 export function applyCut(s: CutState, e: CutEvent): CutState {
   const d = e.data
-  const next: CutState = { ...s, step: e.step }
+  const next: CutState = { ...s, step: e.step, busy: null }
   switch (e.kind) {
+    case 'busy': return { ...next, busy: txt(d.text) }
     case 'log': return { ...next, log: [...s.log, { seq: e.seq, text: txt(d.text) }] }
     case 'clips': return { ...next, clips: [...s.clips, ...list(d.items).map(obj).map((c, i) => ({ key: str(c.key) ?? `c${s.clips.length + i}`, frame: str(c.frame) }))] }
     case 'voice': return { ...next, voice: { peaks: list(d.peaks).map((p) => Math.max(0, Math.min(1, num(p)))), duration: num(d.duration) } }
