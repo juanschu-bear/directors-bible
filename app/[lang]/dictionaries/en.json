@@ -332,7 +332,15 @@
     "orphPick": "Replace with",
     "orphChoose": "Please choose",
     "orphDo": "Replace in all shots",
-    "orphNone": "Create the entry again below, then you can choose it here."
+    "orphNone": "Create the entry again below, then you can choose it here.",
+    "genAllTitle": "{n} images still missing",
+    "genAllLead": "1 press creates everything in your world that has no image yet: places, figures with their 5 views, and props. You see the maximum cost first.",
+    "genAll": "Create all missing images",
+    "genAllMax": "At most {c} credits for {n} images, up to 3 tries each.",
+    "genOne": "Create image",
+    "genOneMax": "At most {c} credits, up to 3 tries.",
+    "genNone": "No image is missing here right now.",
+    "genNoText": "Without a description no image can be made."
   },
   "video": {
     "title": "Video",

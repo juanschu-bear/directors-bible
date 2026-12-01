@@ -332,7 +332,15 @@
     "orphPick": "Reemplazar por",
     "orphChoose": "Elige una",
     "orphDo": "Reemplazar en todas las tomas",
-    "orphNone": "Crea la entrada de nuevo abajo y luego podrás elegirla aquí."
+    "orphNone": "Crea la entrada de nuevo abajo y luego podrás elegirla aquí.",
+    "genAllTitle": "Faltan {n} imágenes",
+    "genAllLead": "1 toque crea todo lo que en tu mundo aún no tiene imagen: lugares, personajes con sus 5 vistas y objetos. Antes ves el costo máximo.",
+    "genAll": "Crear todas las imágenes que faltan",
+    "genAllMax": "Como máximo {c} créditos para {n} imágenes, hasta 3 intentos cada una.",
+    "genOne": "Crear imagen",
+    "genOneMax": "Como máximo {c} créditos, hasta 3 intentos.",
+    "genNone": "Aquí no falta ninguna imagen ahora.",
+    "genNoText": "Sin descripción no se puede crear una imagen."
   },
   "video": {
     "title": "Vídeo",

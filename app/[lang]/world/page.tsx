@@ -24,6 +24,11 @@ export default async function WorldPage() {
   // Seedream 5.5 is Juan's default image model (spec D6).
   const charModel = imageModels.find((m) => m.id.includes('seedream-5-5')) ?? imageModels[0]
   const ts = dict.shot
+  const ratios = charModel ? { character: pick(charModel.aspectRatios, ['2:3', '3:4', '9:16']), location: pick(charModel.aspectRatios, ['16:9', '3:2', '4:3']), prop: pick(charModel.aspectRatios, ['1:1', '4:3', '3:2']) } : null
+  const world = charModel && ratios ? { projectId, model: charModel.id, resolution: pick(charModel.resolutions, ['2k', '1k']), ratios } : null
+  const genLabels = { quoting: g.quoting, confirm: g.confirm, cancel: g.cancel, started: g.started, error: t.genNeed, unknown: dict.production.priceUnknown, none: t.genNone }
+  // What 1 press on "everything" would create: every image slot that is empty and not running, of elements that have a description to draw from.
+  const open = assets.reduce((n, a) => n + (a.kind === 'character' || (a.prompt || a.description || '').trim() ? (a.views.length === 0 && a.kind !== 'character' ? 1 : a.views.filter((v) => !v.signedUrl && !running.has(v.id)).length) : 0), 0)
   const labels = { title: t.viewUpload, sub: '', choose: ts.choose, uploading: ts.uploading, error: ts.uploadError, tooBig: ts.tooBig }
   const viewName: Record<string, string> = { front: t.front, side: t.side, back: t.back, 'full body': t.full, 'face close-up': t.face, main: t.image, overview: t.image, 'required reference': t.image, '3-panel sheet': t.sheet3 }
   const order = ['front', 'side', 'back', 'full body', 'face close-up', 'main']
@@ -40,6 +45,13 @@ export default async function WorldPage() {
       </div>
       <div className="wrap">
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.libraryLead}</p></div></div>
+        {world && open > 0 && (
+          <div className="pickbox" style={{ marginBottom: '1.5rem', padding: '1.25rem 1.5rem', display: 'grid', gap: 10 }}>
+            <h2 style={{ margin: 0 }}>{t.genAllTitle.replace('{n}', String(open))}</h2>
+            <p className="note" style={{ margin: 0 }}>{t.genAllLead}</p>
+            <CharacterViewsButton locale={lang} action="world" primary input={world} labels={{ ...genLabels, quote: t.genAll, max: t.genAllMax }} />
+          </div>
+        )}
         {orphans.length > 0 && (
           <div className="pickbox" style={{ borderColor: 'var(--coral)', marginBottom: '1.5rem', padding: '1.25rem 1.5rem' }}>
             <h2 style={{ marginTop: 0 }}>{t.orphTitle}</h2>
@@ -98,6 +110,10 @@ export default async function WorldPage() {
                                 labels={{ quote: t.genViews, quoting: g.quoting, max: t.genMax, confirm: g.confirm, cancel: g.cancel, started: g.started, error: t.genNeed, unknown: dict.production.priceUnknown }} />
                             </>
                           )}
+                          {kind !== 'character' && world && (a.prompt || a.description || '').trim() && (views.length === 0 || views.some((v) => !v.signedUrl)) && !views.some((v) => running.has(v.id)) && (
+                            <CharacterViewsButton locale={lang} action="world" input={{ ...world, assetId: a.id }} labels={{ ...genLabels, quote: t.genOne, max: t.genOneMax }} />
+                          )}
+                          {kind !== 'character' && !(a.prompt || a.description || '').trim() && <p className="note">{t.genNoText}</p>}
                           {views.some((v) => running.has(v.id)) && <p className="note" role="status"><span className="chip s-prompt">{t.genRunning.replace('{n}', String(views.filter((v) => running.has(v.id)).length))}</span></p>}
                           <form action={removeAsset.bind(null, a.id)}><SubmitButton className="btn ghost" style={{ fontSize: '.85rem' }}>{t.delete}</SubmitButton></form>
                         </div>
@@ -113,6 +129,9 @@ export default async function WorldPage() {
                                 <CharacterViewsButton locale={lang}
                                   input={{ projectId, assetId: a.id, viewId: v.id, model: charModel.id, resolution: pick(charModel.resolutions, ['2k', '1k']), aspectRatio: pick(charModel.aspectRatios, ['2:3', '3:4', '9:16']) }}
                                   labels={{ quote: t.regen, quoting: g.quoting, max: t.regenMax, confirm: g.confirm, cancel: g.cancel, started: g.started, error: t.genNeed, unknown: dict.production.priceUnknown }} />
+                              )}
+                              {kind !== 'character' && world && v.signedUrl && !running.has(v.id) && (a.prompt || a.description || '').trim() && (
+                                <CharacterViewsButton locale={lang} action="world" input={{ ...world, assetId: a.id, viewId: v.id }} labels={{ ...genLabels, quote: t.regen, max: t.regenMax }} />
                               )}
                               {v.signedUrl && !running.has(v.id) && <form action={clearView.bind(null, v.id)}><SubmitButton className="btn ghost" style={{ fontSize: '.85rem', width: '100%' }}>{t.clearView}</SubmitButton></form>}
                               <UploadDrop compact target={{ assetViewId: v.id }} labels={labels} />

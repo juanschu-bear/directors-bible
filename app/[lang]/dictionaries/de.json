@@ -332,7 +332,15 @@
     "orphPick": "Ersetzen durch",
     "orphChoose": "Bitte wählen",
     "orphDo": "In allen Shots ersetzen",
-    "orphNone": "Lege den Eintrag unten neu an, dann kannst du ihn hier auswählen."
+    "orphNone": "Lege den Eintrag unten neu an, dann kannst du ihn hier auswählen.",
+    "genAllTitle": "{n} Bilder fehlen noch",
+    "genAllLead": "1 Druck erzeugt alles, was in deiner Welt noch kein Bild hat: Orte, Figuren mit ihren 5 Ansichten und Gegenstände. Vorher siehst du die Höchstkosten.",
+    "genAll": "Alle fehlenden Bilder erzeugen",
+    "genAllMax": "Höchstens {c} Credits für {n} Bilder, je bis zu 3 Versuche.",
+    "genOne": "Bild erzeugen",
+    "genOneMax": "Höchstens {c} Credits, bis zu 3 Versuche.",
+    "genNone": "Hier fehlt gerade kein Bild.",
+    "genNoText": "Ohne Beschreibung kann kein Bild entstehen."
   },
   "video": {
     "title": "Video",

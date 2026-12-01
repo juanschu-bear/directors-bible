@@ -374,3 +374,9 @@ test('an idea taken into the writing step fills every field of the template',()=
  // A template with other fields: what nothing fits gets the whole idea.
  assert.match(ideaFields({...idea,mind:'',from:[],firstShots:[]},['IDEE','Sonstiges'])['Sonstiges'],/^Das Etikett/)
 })
+
+test('a place comes empty and a prop alone, so every shot can build on them',async()=>{
+ const {worldPrompt}=await import('../lib/world-prompt')
+ const place=worldPrompt('location','Archiv','Ein Archiv bei Nacht.'),prop=worldPrompt('prop','Zettel','Ein gelber Zettel.')
+ assert.match(place,/"Archiv": Ein Archiv bei Nacht\./);assert.match(place,/No people/);assert.match(prop,/Only this one object/);assert.match(prop,/"Zettel": Ein gelber Zettel\./)
+})
