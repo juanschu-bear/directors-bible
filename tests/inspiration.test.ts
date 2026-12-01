@@ -388,3 +388,11 @@ test('the run in one go fills later steps from earlier ones and stops where it w
  assert.deepEqual(chainValues(['PASTE APPROVED SCRIPT HERE'],{script:'INT. ARCHIV'}),{'PASTE APPROVED SCRIPT HERE':'INT. ARCHIV'})
  assert.equal(chainValues(['NUMBER'],{}),null,'no recommendation: stop');assert.equal(chainValues(['Brand colours'],{recommendation:1,script:'x'}),null,'an unknown field: stop')
 })
+
+test('a writing step reads the answer even when the model adds a fence or a sentence around it',async()=>{
+ const {firstJson,parseStageOutput}=await import('../lib/stage-contract')
+ const obj='{"text":"Sie sagt \\"}\\" und {geht}.","n":{"a":1}}'
+ for(const around of [obj,'```json\n'+obj+'\n```','```json\n'+obj+'\n```\n\nNote: I chose direction 2.','Here it is:\n'+obj+'\nDone.'])assert.equal(firstJson(around),obj)
+ assert.equal(parseStageOutput(2,'```json\n{"text":"Treatment"}\n```\nHope this helps.').text,'Treatment')
+ assert.throws(()=>parseStageOutput(2,'{"text":"cut off'),'an answer that ends inside the object still fails')
+})
