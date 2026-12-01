@@ -1303,3 +1303,9 @@ details[open].kb-group>summary::before,details[open].in-group>summary::before,de
 @media (prefers-reduced-motion:reduce){.kb-mind,.kb-group>summary::before,.in-group>summary::before,.kb-item>summary::before,.in-fold>summary::before{transition:none}}
 .kb-brand,.kb-add{padding:20px}
 @media (max-width:560px){.kb-brand,.kb-add{padding:14px}}
+
+/* Inspiration: categories the platform proposes for a video; 1 tap sorts it in */
+.in-suggest{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:.86rem}
+.in-chip{font:inherit;font-size:.86rem;font-weight:650;cursor:pointer;padding:5px 12px;border-radius:999px;color:var(--teal);background:color-mix(in oklab,var(--teal) 12%,transparent);border:1px solid color-mix(in oklab,var(--teal) 40%,transparent);transition:transform .14s cubic-bezier(.23,1,.32,1),background-color .14s ease}
+.in-chip:active{transform:scale(.96)}
+@media (hover:hover){.in-chip:hover{background:color-mix(in oklab,var(--teal) 22%,transparent)}}

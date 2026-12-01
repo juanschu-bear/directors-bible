@@ -1,6 +1,6 @@
 import type { AIProvider, AIRequest } from './ai/provider'
 import type { Ground } from './knowledge-shared'
-import { ANSWER_LIMIT, breakdownPrompt, ideasPrompt, packAnalysis, parseBreakdown, parseIdeas, parsePitches, pitchPrompt, type Pitch, readAnalysis, readBreakdown, readMeta, rescueBreakdown, rescueIdeas, type Breakdown, type Heard, type Idea, type InspirationMeta, type PromptInput, type TranscriptLine } from './inspiration-shared'
+import { ANSWER_LIMIT, breakdownPrompt, ideasPrompt, packAnalysis, parseBreakdown, parseCategories, parseIdeas, parsePitches, pitchPrompt, type Pitch, readAnalysis, readBreakdown, readMeta, rescueBreakdown, rescueIdeas, type Breakdown, type Heard, type Idea, type InspirationMeta, type PromptInput, type TranscriptLine } from './inspiration-shared'
 
 /** How long 1 run may take from the moment its request arrives. The request itself is cut off by the platform a little later, so a run always ends on its own terms. */
 export const RUN_BUDGET_MS = 280_000
@@ -90,8 +90,11 @@ export async function runAnalysis(o: {
   let pitches: Pitch[] = []
   try { pitches = (await ask({ provider: o.provider, request: { ...pitchPrompt(o.input, breakdown, o.ground), maxTokens: ANSWER_LIMIT.pitches }, read: parsePitches, rescue: () => null, usage, left, needs: QUESTION_NEEDS_MS.pitches })).value } catch { /* written directly below */ }
   try {
-    const b = await ask({ provider: o.provider, request: { ...ideasPrompt(o.input, breakdown, o.ground, pitches), maxTokens: ANSWER_LIMIT.ideas }, read: parseIdeas, rescue: rescueIdeas, usage, left, needs: QUESTION_NEEDS_MS.ideas })
+    let proposed: string[] = []
+    const b = await ask({ provider: o.provider, request: { ...ideasPrompt(o.input, breakdown, o.ground, pitches), maxTokens: ANSWER_LIMIT.ideas }, read: (text) => { proposed = parseCategories(text); return parseIdeas(text) }, rescue: rescueIdeas, usage, left, needs: QUESTION_NEEDS_MS.ideas })
     if (b.cut) cut.push('ideas')
+    // A video taken apart before categories were proposed gets its proposals with its ideas.
+    if (breakdown.categories.length === 0 && proposed.length) breakdown = { ...breakdown, categories: proposed }
     return { breakdown, ideas: b.value.slice(0, 3), failed: null, cut, model: b.model ?? model, usage }
   } catch (e) { return { breakdown, ideas: [], failed: { part: 'ideas', reason: reason(e) }, cut, model, usage } }
 }
@@ -111,6 +114,8 @@ export type RunIO = {
   listen: (withinMs: number) => Promise<TranscriptLine[] | null>
   /** The film maker's brand and knowledge base, or nothing while the brand is not written down. */
   ground: () => Promise<Ground | null>
+  /** The categories the film maker already uses. */
+  categories?: () => Promise<string[]>
 }
 export type RunStanding = { id: string; status: 'analysing' | 'ready' | 'failed'; heard: Heard | null; ideas: number; /** Why new ideas were not written. */ missing?: string }
 
@@ -158,6 +163,7 @@ export async function runRow(o: { row: RunRow; io: RunIO; provider: AIProvider; 
         title: row.title, liked: row.liked, voice: row.voice, language: row.language === 'en' || row.language === 'es' ? row.language : 'de', duration, frames: row.frames, from: meta.range?.[0], to: meta.range?.[1],
         // A row from before the marked part was written down: about 1 frame was taken per second, so the frames tell how long that part is.
         covers: !meta.range && row.frames > 15 && row.frames < 96 && duration > row.frames + 3 ? row.frames : null,
+        categories: await io.categories?.().catch(() => []) ?? [],
       },
       images: sheets.map((b) => ({ base64: b.toString('base64'), mime: 'image/jpeg' as const })),
       transcript: meta.transcript.length ? meta.transcript : undefined,

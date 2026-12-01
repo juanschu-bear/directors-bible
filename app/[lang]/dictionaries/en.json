@@ -1216,7 +1216,8 @@
     "stateIdeas": "{n} ideas",
     "category": "Category",
     "categoryHint": "Category",
-    "sort": "Sort in"
+    "sort": "Sort in",
+    "suggest": "Proposals:"
   },
   "knowledge": {
     "title": "Knowledge base",

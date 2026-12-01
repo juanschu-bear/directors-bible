@@ -91,6 +91,7 @@ function rowIO(row: Row, loaded?: Buffer[]): RunIO {
       return transcriptLines((await (await accountClient(row.user_id)).transcribe(link.data.signedUrl, undefined, withinMs)).words)
     },
     ground: () => groundFor(row.user_id, row.language),
+    categories: async () => { const { data } = await db.from('inspirations').select('category').eq('user_id', row.user_id).is('archived_at', null).neq('category', ''); return [...new Set((data ?? []).map((r) => r.category))].slice(0, 20) },
   }
 }
 const execute = (row: Row, provider: AIProvider, arrived: number, loaded?: Buffer[], rewrite = false) => runRow({ row, io: rowIO(row, loaded), provider, arrived, rewrite })

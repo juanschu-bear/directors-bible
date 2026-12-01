@@ -53,6 +53,7 @@ export default async function InspirationPage() {
                 <summary><b>{x.title}</b><span>{x.status === 'analysing' ? t.stateRunning : x.status === 'failed' && !x.analysis ? t.stateFailed : t.stateIdeas.replace('{n}', String(x.analysis?.ideas.length ?? 0))}</span></summary>
                 <InspirationCard x={x} lang={lang} t={t} remove={
                   <div className="in-tools">
+                    {!x.category && (x.analysis?.categories.length ?? 0) > 0 && <div className="in-suggest"><span>{t.suggest}</span>{x.analysis!.categories.map((c) => <form key={c} action={sort.bind(null, x.id)}><input type="hidden" name="category" value={c} /><SubmitButton className="in-chip">{c}</SubmitButton></form>)}</div>}
                     <form className="in-cat" action={sort.bind(null, x.id)}><input name="category" defaultValue={x.category} list="in-categories" maxLength={60} placeholder={t.categoryHint} aria-label={t.category} /><SubmitButton className="gl-link">{t.sort}</SubmitButton></form>
                     <form action={remove.bind(null, x.id)}><SubmitButton className="gl-link">{dict.gallery.remove}</SubmitButton></form>
                   </div>} />

@@ -92,6 +92,8 @@ export type Breakdown = {
   weak: string[]
   formula: string[]
   takeaways: Point[]
+  /** 2 to 3 categories this video could be sorted into, as proposals. */
+  categories: string[]
 }
 export type Idea = { /** The way of thinking this idea was written from, when the round of minds wrote it. */ mind: string; title: string; hook: string; concept: string; figures: { name: string; stands: string }[]; resolution: string; world: string; from: { seen: string; at: number | null; became: string }[]; firstShots: string[] }
 export type Heard = 'yes' | 'no' | 'failed'
@@ -111,6 +113,9 @@ const points = (v: unknown, key: string, max: number) => list<Point>(v, max, (x)
   return text ? { text, at: toSeconds(o.at) } : null
 })
 
+/** Short names only, each once. */
+export const readCategories = (v: unknown): string[] => [...new Set(list(v, 6, (x) => str(x, 40) || null))].slice(0, 3)
+
 export function readBreakdown(v: unknown): Breakdown {
   const o = rec(v), hook = rec(o.hook), what = str(hook.what, SHORT)
   return {
@@ -124,6 +129,7 @@ export function readBreakdown(v: unknown): Breakdown {
     weak: texts(o.weak, 6),
     formula: texts(o.formula, 10),
     takeaways: points(o.takeaways, 'rule', 12),
+    categories: readCategories(o.categories),
   }
 }
 export function readIdeas(v: unknown): Idea[] {
@@ -173,6 +179,8 @@ export function parseBreakdown(text: string): Breakdown {
   if (!b.summary || b.whyItWorks.length === 0) throw new Error('breakdown_empty')
   return b
 }
+/** The categories an ideas answer proposes, if it does. */
+export const parseCategories = (text: string): string[] => { try { return readCategories(rec(jsonIn(text)).categories) } catch { return [] } }
 export function parseIdeas(text: string): Idea[] {
   const ideas = readIdeas(jsonIn(text))
   if (ideas.length === 0) throw new Error('ideas_empty')
@@ -244,6 +252,8 @@ export type PromptInput = {
   title: string; liked: string; voice: string; language: keyof typeof LANGUAGE; duration: number; frames: number; from?: number | null; to?: number | null
   /** For a row from before the marked part was written down: about how many seconds of the file the frames show. */
   covers?: number | null
+  /** The categories the film maker already uses, so a proposal can pick one of them. */
+  categories?: string[]
 }
 
 export function breakdownPrompt(input: PromptInput & { transcript?: TranscriptLine[] }) {
@@ -266,10 +276,11 @@ Answer in ${LANGUAGE[input.language]}. Plain everyday words. Be dense: no filler
 - "weak": 2 to 3 things that are weak or could be stronger, 1 sentence each
 - "formula": the reusable building plan of this video in 5 to 8 steps, 1 sentence each, free of its subject
 - "takeaways": 6 to 8 craft rules worth carrying over, 1 sentence each
+- "categories": 2 to 3 names of at most 3 words under which the film maker could sort this video, by the kind of video it is (its format or device), not by its subject${input.categories?.length ? `; where one of the film maker's own categories fits, use it exactly as written: ${input.categories.map((c) => `"${c}"`).join(', ')}` : ''}
 The whole answer stays under 1,800 words.
 
 Every "at" is a number of seconds from the start of the video file, or null when a point belongs to no single moment. Answer with exactly 1 complete JSON object and nothing else, in this shape:
-{"summary": string, "hook": {"what": string, "why": string, "at": number}, "whyItWorks": [{"point": string, "at": number|null}], "structure": [{"at": number, "what": string, "job": string}], "camera": string, "figures": string, "world": string, "captions": string, "rhythm": string, "sound": string, "lines": [{"at": number, "text": string, "why": string}], "psychology": [{"name": string, "how": string, "at": number|null}], "weak": string[], "formula": string[], "takeaways": [{"rule": string, "at": number|null}]}`
+{"summary": string, "hook": {"what": string, "why": string, "at": number}, "whyItWorks": [{"point": string, "at": number|null}], "structure": [{"at": number, "what": string, "job": string}], "camera": string, "figures": string, "world": string, "captions": string, "rhythm": string, "sound": string, "lines": [{"at": number, "text": string, "why": string}], "psychology": [{"name": string, "how": string, "at": number|null}], "weak": string[], "formula": string[], "takeaways": [{"rule": string, "at": number|null}], "categories": string[]}`
   const from = input.from ?? 0, to = input.to ?? input.duration
   const marked = from > 0.2 || to < input.duration - 0.2
   const part = !marked && input.covers != null && input.covers < input.duration - 3 ? Math.round(input.covers) : null
@@ -337,8 +348,9 @@ Answer in ${LANGUAGE[input.language]}. Plain everyday words. Each idea is a smal
 - "world": 1 sentence on place and light
 - "firstShots": exactly 3 shots as they would be filmed, 1 sentence each
 - "from": exactly 3 entries that show your working: "seen" names 1 concrete thing from the breakdown with its second in "at", "became" says what it turned into in this idea, 1 sentence each
+Next to the ideas, "categories" holds 2 to 3 names of at most 3 words under which the film maker could sort the admired video, by the kind of video it is, not by its subject${input.categories?.length ? `; where one of the film maker's own categories fits, use it exactly as written: ${input.categories.map((c) => `"${c}"`).join(', ')}` : ''}.
 The whole answer stays under 1,000 words. Answer with exactly 1 complete JSON object and nothing else, in this shape:
-{"ideas": [{"mind": string, "title": string, "hook": string, "concept": string, "figures": [{"name": string, "stands": string}], "resolution": string, "world": string, "firstShots": string[], "from": [{"seen": string, "at": number|null, "became": string}]}]}`
+{"categories": string[], "ideas": [{"mind": string, "title": string, "hook": string, "concept": string, "figures": [{"name": string, "stands": string}], "resolution": string, "world": string, "firstShots": string[], "from": [{"seen": string, "at": number|null, "became": string}]}]}`
   const prompt = `${groundText(ground)}
 
 THE BREAKDOWN OF THE ADMIRED VIDEO "${input.title}":

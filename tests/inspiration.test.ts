@@ -350,3 +350,18 @@ test('ideas can be written anew, and the ones that are there stay until new ones
  const none=world({row,ground:null}),d=scripted(I),r3=await runRow({row,io:none.io,provider:d.provider,arrived:Date.now(),rewrite:true,log:none.write})
  assert.deepEqual([r3.ideas,r3.missing],[3,'no_brand']);assert.equal(d.asked.length,0)
 })
+
+test('a video comes with 2 to 3 proposed categories, and the film maker’s own are offered first',async()=>{
+ assert.deepEqual(readBreakdown({...deep,categories:['Duell',' Duell ','Richter-Format','x'.repeat(90),'5.',7]}).categories,['Duell','Richter-Format','x'.repeat(40)]);assert.deepEqual(readBreakdown(deep).categories,[])
+ assert.match(breakdownPrompt(input).system,/"categories": 2 to 3 names/);assert.ok(!/own categories fits/.test(breakdownPrompt(input).system));assert.match(breakdownPrompt({...input,categories:['Duelle']}).system,/use it exactly as written: "Duelle"/)
+ // Stored and read back with the rest.
+ const w=world({row:fresh()});w.io.categories=async()=>['Duelle']
+ const a=scripted(JSON.stringify({...deep,categories:['Duelle','Richter']}),I);await runRow({row:fresh(),io:w.io,provider:a.provider,arrived:Date.now(),log:w.write})
+ assert.match(a.asked[0].system,/"Duelle"/);assert.deepEqual(readAnalysis(w.stored.analysis)?.categories,['Duelle','Richter'])
+ // A video taken apart earlier gets its proposals when its ideas are written anew.
+ const old=world({row:fresh()}),b=scripted(B,I);await runRow({row:fresh(),io:old.io,provider:b.provider,arrived:Date.now(),log:old.write})
+ assert.deepEqual(readAnalysis(old.stored.analysis)?.categories,[])
+ const row={...fresh(),analysis:old.stored.analysis},again=world({row}),c=scripted(JSON.stringify({categories:['Duell','Zwei Stimmen'],ideas:[idea,idea,idea]}))
+ await runRow({row,io:again.io,provider:c.provider,arrived:Date.now(),rewrite:true,log:again.write})
+ assert.deepEqual(readAnalysis(again.stored.analysis)?.categories,['Duell','Zwei Stimmen']);assert.equal(readAnalysis(again.stored.analysis)?.ideas.length,3)
+})
