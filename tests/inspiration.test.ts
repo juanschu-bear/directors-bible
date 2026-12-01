@@ -35,4 +35,6 @@ test('the brief asks for inspiration in the user\u2019s own voice and forbids a 
  assert.match(p.system,/INSPIRATION, never a template/);assert.match(p.system,/Never reuse the admired video/);assert.match(p.system,/Answer in Spanish/);assert.match(p.system,/at least 6 entries/)
  assert.match(p.prompt,/Wahrnehmung statt Interpretation/);assert.match(p.prompt,/72 still frames/);assert.match(p.system,/Never identify a real person/);assert.match(p.system,/you have no audio/)
  const h=analysisPrompt({title:'Reel',liked:'',voice:'',language:'de',duration:60,frames:60,transcript:[{at:2,speaker:'0',text:'Hallo'}]});assert.match(h.prompt,/\[2s 0\] Hallo/);assert.match(h.system,/quote at most 6 short lines/)
+ const c=analysisPrompt({title:'Reel',liked:'',voice:'',language:'de',duration:108,frames:100,from:2.4,to:106});assert.match(c.prompt,/starts at second 2\.4 and ends at second 106/);assert.match(c.prompt,/runs 104 seconds/)
+ assert.throws(()=>inspirationRequest.parse({id,projectId:id,title:'R',language:'de',duration:60,frames:60,sheets:4,from:30,to:20}));assert.equal(inspirationRequest.parse({id,projectId:id,title:'R',language:'de',duration:60,frames:60,sheets:4,from:2,to:58}).to,58)
 })

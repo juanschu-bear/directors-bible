@@ -9,11 +9,12 @@ export type InspirationLabels = {
   drop: string; dropNow: string; choose: string; liked: string; likedHint: string; voice: string; voiceHint: string
   note: string; reading: string; uploading: string; listening: string; thinking: string; done: string; errRead: string; errFailed: string; errBig: string
   sound: string; soundOff: string; noSound: string
+  cutTitle: string; cutHint: string; setStart: string; setEnd: string; whole: string; range: string; end: string; go: string; other: string
 }
 type Link = { path: string; token: string }
 
 /** Pulls still frames out of the video inside the browser and lays them on contact sheets, each frame with its time, about 1 frame per second. */
-async function contactSheets(file: File, onStep: (done: number, of: number) => void) {
+async function contactSheets(file: File, from: number, to: number | null, onStep: (done: number, of: number) => void) {
   const url = URL.createObjectURL(file)
   const video = document.createElement('video')
   video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = url
@@ -24,8 +25,9 @@ async function contactSheets(file: File, onStep: (done: number, of: number) => v
     const [cols, rows, tileW] = h > w ? [5, 3, 304] : [3, 4, 512]
     const tileH = Math.round(tileW * h / w / 2) * 2
     const perSheet = cols * rows
-    const count = Math.min(perSheet * SHEET_LIMIT, Math.max(perSheet, Math.round(duration)))
-    const times = Array.from({ length: count }, (_, i) => Math.min(duration - 0.05, (i + 0.5) * duration / count))
+    const end = Math.min(duration, to ?? duration), start = Math.min(Math.max(0, from), end - 0.5), span = end - start
+    const count = Math.min(perSheet * SHEET_LIMIT, Math.max(perSheet, Math.round(span)))
+    const times = Array.from({ length: count }, (_, i) => Math.min(duration - 0.05, start + (i + 0.5) * span / count))
     const sheets: Blob[] = []
     let canvas: HTMLCanvasElement | null = null, ctx: CanvasRenderingContext2D | null = null
     const flush = async () => {
@@ -72,12 +74,20 @@ export function InspirationUpload({ projectId, lang, lastVoice, canListen, t }: 
   const [at, setAt] = useState([0, 0])
   const [error, setError] = useState<string | null>(null)
   const busy = state !== 'idle' && state !== 'done'
+  // A chosen video waits here first: the film maker can mark where the film really starts and ends, then starts the analysis.
+  const [picked, setPicked] = useState<{ file: File; url: string } | null>(null)
+  const [cut, setCut] = useState<[number, number | null]>([0, null])
+  const preview = useRef<HTMLVideoElement>(null)
+  const pick = (file: File | undefined) => { if (!file || busy) return; if (picked) URL.revokeObjectURL(picked.url); setError(null); setCut([0, null]); setPicked({ file, url: URL.createObjectURL(file) }) }
+  const drop = () => { if (picked) URL.revokeObjectURL(picked.url); setPicked(null); if (input.current) input.current.value = '' }
+  const now = () => Math.round((preview.current?.currentTime ?? 0) * 10) / 10
 
   async function take(file: File | undefined) {
     if (!file || busy) return
+    preview.current?.pause()
     setError(null); setState('reading'); setAt([0, 0])
     try {
-      const { sheets, duration, frames } = await contactSheets(file, (a, b) => setAt([a, b]))
+      const { sheets, duration, frames } = await contactSheets(file, cut[0], cut[1], (a, b) => setAt([a, b]))
       setState('uploading')
       const type = (VIDEO_TYPES as readonly string[]).includes(file.type) ? file.type : /\.mov$/i.test(file.name) ? 'video/quicktime' : 'video/mp4'
       const keep = file.size <= VIDEO_LIMIT
@@ -89,9 +99,9 @@ export function InspirationUpload({ projectId, lang, lastVoice, canListen, t }: 
       const stored = slot.video ? await put(slot.video, file, type).then(() => true, () => false) : false
       setState('thinking')
       const title = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 160) || 'Video'
-      const result = await post<{ status: string }>('/api/inspiration', { id: slot.id, projectId, title, liked, voice, language: lang, duration, frames, sheets: sheets.length, video: stored, sound: stored && sound && canListen })
+      const result = await post<{ status: string }>('/api/inspiration', { id: slot.id, projectId, title, liked, voice, language: lang, duration, frames, sheets: sheets.length, video: stored, sound: stored && sound && canListen, from: cut[0], ...(cut[1] != null && cut[1] < duration ? { to: cut[1] } : {}) })
       if (result.status !== 'ready') throw new Error('failed')
-      setState('done'); setLiked(''); router.refresh(); setTimeout(() => setState('idle'), 2600)
+      setState('done'); setLiked(''); drop(); router.refresh(); setTimeout(() => setState('idle'), 2600)
     } catch (e) {
       const code = e instanceof Error ? e.message : ''
       setError(code === 'unreadable_video' ? t.errRead : code === 'sheet_too_large' ? t.errBig : t.errFailed)
@@ -109,12 +119,34 @@ export function InspirationUpload({ projectId, lang, lastVoice, canListen, t }: 
       {canListen
         ? <label className={`in-sound${sound ? ' on' : ''}`}><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} disabled={busy} /><span><b>{t.sound}</b>{sound ? '' : ` ${t.soundOff}`}</span></label>
         : <p className="note">{t.noSound}</p>}
-      <div className={`gl-up gl-drop${over ? ' over' : ''}`}
+      {picked && (
+        <div className="in-cut">
+          <video ref={preview} src={picked.url} controls playsInline preload="metadata" />
+          <div>
+            <h3>{t.cutTitle}</h3>
+            <p className="note">{t.cutHint}</p>
+            <p className="in-range">{cut[0] === 0 && cut[1] == null ? t.whole : t.range.replace('{a}', clock(cut[0])).replace('{b}', cut[1] == null ? t.end : clock(cut[1]))}</p>
+            <div className="in-cutbtns">
+              <button type="button" className="btn" disabled={busy} onClick={() => setCut(([, b]) => { const a = now(); return [a, b != null && b <= a ? null : b] })}>{t.setStart}</button>
+              <button type="button" className="btn" disabled={busy} onClick={() => setCut(([a]) => { const b = now(); return b > a + 0.5 ? [a, b] : [a, null] })}>{t.setEnd}</button>
+              {(cut[0] > 0 || cut[1] != null) && <button type="button" className="gl-link" disabled={busy} onClick={() => setCut([0, null])}>{t.whole}</button>}
+            </div>
+            <div className="in-cutbtns">
+              <button type="button" className={`btn primary sb${busy ? ' is-pending' : ''}${state === 'done' ? ' is-done' : ''}`} disabled={busy} aria-busy={busy} onClick={() => void take(picked.file)}>
+                <span className="sb-label">{busy || state === 'done' ? label : t.go}</span>
+                <span className="sb-mark" aria-hidden="true">{busy ? <i className="sb-spin"></i> : state === 'done' ? '✓' : null}</span>
+              </button>
+              {!busy && <button type="button" className="gl-link" onClick={drop}>{t.other}</button>}
+            </div>
+          </div>
+        </div>
+      )}
+      <div hidden={Boolean(picked)} className={`gl-up gl-drop${over ? ' over' : ''}`}
         onDragOver={(e) => { e.preventDefault(); if (!busy) setOver(true) }}
         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }}
-        onDrop={(e) => { e.preventDefault(); setOver(false); void take(Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(f.name))) }}>
+        onDrop={(e) => { e.preventDefault(); setOver(false); pick(Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(f.name))) }}>
         <p className="gl-drophint">{over ? t.dropNow : t.drop}</p>
-        <input ref={input} type="file" hidden accept="video/*" onChange={(e) => void take(e.target.files?.[0])} />
+        <input ref={input} type="file" hidden accept="video/*" onChange={(e) => pick(e.target.files?.[0])} />
         <button type="button" className={`btn primary sb${busy ? ' is-pending' : ''}${state === 'done' ? ' is-done' : ''}`} disabled={busy} aria-busy={busy} onClick={() => input.current?.click()}>
           <span className="sb-label">{label}</span>
           <span className="sb-mark" aria-hidden="true">{busy ? <i className="sb-spin"></i> : state === 'done' ? '✓' : null}</span>

@@ -1158,7 +1158,16 @@
       "listening": "Escuchando y desarmando",
       "sound": "Analizar también el sonido.",
       "soundOff": "Apagado: solo se analiza la imagen.",
-      "noSound": "El sonido no se analiza porque no hay una cuenta de voces conectada. Conéctala en Cuenta y la plataforma también escucha."
+      "noSound": "El sonido no se analiza porque no hay una cuenta de voces conectada. Conéctala en Cuenta y la plataforma también escucha.",
+      "cutTitle": "¿Este es el video completo?",
+      "cutHint": "Las grabaciones de pantalla suelen empezar a mitad del video o terminar tarde. Ve al punto donde el video empieza de verdad y pulsa «Aquí empieza el video». Igual para el final.",
+      "setStart": "Aquí empieza el video",
+      "setEnd": "Aquí termina el video",
+      "whole": "Analizar el video entero",
+      "range": "Se analiza de {a} a {b}",
+      "go": "Analizar ahora",
+      "other": "Otro video",
+      "end": "el final"
     },
     "hook": "El arranque",
     "camera": "Cámara y encuadre",

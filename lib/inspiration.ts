@@ -61,12 +61,12 @@ export async function analyseInspiration(input: unknown, provider: AIProvider = 
   if (error) throw error
   let transcript: TranscriptLine[] | undefined, heard: 'yes' | 'no' | 'failed' = 'no'
   if (v.sound && hasVideo) {
-    try { transcript = transcriptLines((await (await accountClient(userId)).transcribe(video!.data!.signedUrl)).words); heard = transcript.length ? 'yes' : 'no' }
+    try { transcript = transcriptLines((await (await accountClient(userId)).transcribe(video!.data!.signedUrl)).words).filter((l) => (l.at ?? 0) >= v.from - 0.5 && (l.at ?? 0) <= (v.to ?? v.duration)); heard = transcript.length ? 'yes' : 'no' }
     catch (e) { heard = 'failed'; console.error('inspiration transcript failed', e instanceof Error ? e.message.slice(0, 60) : 'unknown') }
   }
   try {
     const result = await provider.stream({ ...analysisPrompt({ ...v, transcript }), images: sheets.map((b) => ({ base64: b.toString('base64'), mime: 'image/jpeg' as const })), maxTokens: 16000 }, () => {})
-    const analysis: InspirationAnalysis = { ...parseAnalysis(result.text), video: hasVideo, ...(transcript?.length ? { transcript } : {}) }
+    const analysis: InspirationAnalysis = { ...parseAnalysis(result.text), video: hasVideo, ...(v.to !== undefined || v.from > 0 ? { range: [v.from, v.to ?? v.duration] as [number, number] } : {}), ...(transcript?.length ? { transcript } : {}) }
     const done = await db.from('inspirations').update({ status: 'ready', analysis: analysis as unknown as Json, model: result.model, input_tokens: result.usage.input_tokens, output_tokens: result.usage.output_tokens }).eq('id', v.id)
     if (done.error) throw done.error
     return { id: v.id, status: 'ready' as const, heard }

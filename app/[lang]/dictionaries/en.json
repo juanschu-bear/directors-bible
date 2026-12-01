@@ -1158,7 +1158,16 @@
       "listening": "Listening and taking it apart",
       "sound": "Analyse the sound too.",
       "soundOff": "Switched off: only the picture is analysed.",
-      "noSound": "Sound is not analysed because no voice account is connected. Connect it under Account and the platform listens as well."
+      "noSound": "Sound is not analysed because no voice account is connected. Connect it under Account and the platform listens as well.",
+      "cutTitle": "Is this the whole film?",
+      "cutHint": "Screen recordings often start in the middle of the video or stop too late. Move to where the film really starts and press \"The film starts here\". Same for the end.",
+      "setStart": "The film starts here",
+      "setEnd": "The film ends here",
+      "whole": "Analyse the whole video",
+      "range": "Analysed from {a} to {b}",
+      "go": "Analyse now",
+      "other": "Another video",
+      "end": "the end"
     },
     "hook": "The opening",
     "camera": "Camera and framing",

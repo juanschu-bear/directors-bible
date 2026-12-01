@@ -25,7 +25,7 @@ export function InspirationCard({ x, lang, t, remove }: { x: InspirationView; la
       </div>
       {x.status !== 'ready' || !a ? <p className="in-fail">{x.status === 'analysing' ? t.running : t.failed}</p> : (<>
         <div className={`in-body${x.video ? ' has-film' : ''}`}>
-          {x.video && <aside className="in-film"><video ref={film} src={x.video} controls playsInline preload="metadata" /><p className="note">{t.markHint}</p></aside>}
+          {x.video && <aside className="in-film"><video ref={film} src={a.range ? `${x.video}#t=${a.range[0]},${a.range[1]}` : x.video} controls playsInline preload="metadata" /><p className="note">{t.markHint}</p></aside>}
           <div className="in-read">
             {!x.video && <p className="note">{t.noVideo}</p>}
             <p className="in-sum">{a.summary}</p>

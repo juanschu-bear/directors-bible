@@ -42,7 +42,10 @@ export const inspirationRequest = z.object({
   video: z.boolean().default(false),
   /** Also listen to what is said. Only possible when the video was stored and a voice account is connected. */
   sound: z.boolean().default(false),
-}).strict()
+  /** The part of the file that is the film, in seconds. A screen recording often starts or ends with something else. */
+  from: z.number().min(0).max(3600).default(0),
+  to: z.number().positive().max(3600).optional(),
+}).strict().refine((v) => v.to === undefined || (v.to > v.from && v.to <= v.duration + 1), 'invalid_range')
 
 const line = z.object({ at: mark, end: mark.optional(), speaker: z.string().trim().max(40).default(''), text: z.string().trim().max(1200) })
 export type TranscriptLine = z.infer<typeof line>
@@ -76,6 +79,7 @@ export const inspirationAnalysis = z.object({
     firstShots: z.array(short).max(5).default([]),
   })).min(1).max(5),
   video: z.boolean().optional(),
+  range: z.tuple([z.number(), z.number()]).optional(),
   transcript: z.array(line).max(400).optional(),
 })
 export type InspirationAnalysis = z.infer<typeof inspirationAnalysis>
@@ -108,7 +112,7 @@ export function ideaText(idea: InspirationAnalysis['ideas'][number]) {
 }
 
 const LANGUAGE = { de: 'German', en: 'English', es: 'Spanish' } as const
-export function analysisPrompt(input: { title: string; liked: string; voice: string; language: keyof typeof LANGUAGE; duration: number; frames: number; transcript?: TranscriptLine[] }) {
+export function analysisPrompt(input: { title: string; liked: string; voice: string; language: keyof typeof LANGUAGE; duration: number; frames: number; transcript?: TranscriptLine[] ; from?: number; to?: number }) {
   const heard = input.transcript?.length
   const system = `You are a senior director and editor who takes short videos apart for a film maker, the way a film school breakdown does: precise, concrete, tied to the exact second. The film maker shares a video they admire. It is INSPIRATION, never a template to rebuild: a rebuilt video is only a worse copy. Your job has 2 halves.
 
@@ -133,7 +137,9 @@ HALF 2, the film maker's own work. Write 3 video ideas that carry over the CRAFT
 Answer in ${LANGUAGE[input.language]}. Plain everyday words, no jargon without a half-sentence of explanation. Every "at" is a number of seconds from the start of the video, or null when a point belongs to no single moment. Be generous: at least 6 entries in "whyItWorks", at least 4 in "psychology", at least 6 in "takeaways", and long, concrete paragraphs. Answer with exactly 1 JSON object and nothing else, in this shape:
 {"summary": string, "hook": {"what": string, "why": string, "at": number}, "whyItWorks": [{"point": string, "at": number|null}], "structure": [{"at": number, "what": string, "job": string}], "camera": string, "figures": string, "world": string, "captions": string, "rhythm": string, "sound": string, "lines": [{"at": number, "text": string, "why": string}], "psychology": [{"name": string, "how": string, "at": number|null}], "weak": string[], "formula": string[], "takeaways": [{"rule": string, "at": number|null}], "ideas": [{"title": string, "hook": string, "concept": string, "figures": [{"name": string, "stands": string}], "resolution": string, "world": string, "from": [{"seen": string, "at": number|null, "became": string}], "firstShots": string[]}]}`
   const spoken = heard ? `\n\nWhat is said in the video, with the second each line starts${input.transcript!.some((l) => l.speaker) ? ' and the speaker' : ''}:\n${input.transcript!.map((l) => `[${l.at ?? 0}s${l.speaker ? ` ${l.speaker}` : ''}] ${l.text}`).join('\n').slice(0, 60000)}` : ''
-  const prompt = `The video is called "${input.title}", runs ${Math.round(input.duration)} seconds, and is shown as ${input.frames} still frames on contact sheets, in reading order, each with its time (minutes:seconds) in the corner.
+  const from = input.from ?? 0, to = input.to ?? input.duration
+  const cut = from > 0.2 || to < input.duration - 0.2 ? ` The film maker marked the film inside this file: it starts at second ${from} and ends at second ${Math.round(to * 10) / 10}. Everything outside is not part of it. Second ${from} is the opening; keep every "at" in the file's own seconds.` : ''
+  const prompt = `The video is called "${input.title}", runs ${Math.round(to - from)} seconds, and is shown as ${input.frames} still frames on contact sheets, in reading order, each with its time (minutes:seconds) in the corner.${cut}
 
 What the film maker likes about it:
 ${input.liked || '(nothing said)'}

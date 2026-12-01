@@ -1158,7 +1158,16 @@
       "listening": "Hört zu und nimmt es auseinander",
       "sound": "Ton mit auswerten.",
       "soundOff": "Ausgeschaltet: Es wird nur das Bild ausgewertet.",
-      "noSound": "Der Ton wird nicht ausgewertet, weil kein Stimmen-Konto verbunden ist. Verbinde es unter Konto, dann hört die Plattform auch zu."
+      "noSound": "Der Ton wird nicht ausgewertet, weil kein Stimmen-Konto verbunden ist. Verbinde es unter Konto, dann hört die Plattform auch zu.",
+      "cutTitle": "Ist das der ganze Film?",
+      "cutHint": "Bildschirmaufnahmen fangen oft mitten im Video an oder hören zu spät auf. Spul an die Stelle, an der der Film wirklich beginnt, und drück „Hier beginnt der Film“. Für das Ende genauso.",
+      "setStart": "Hier beginnt der Film",
+      "setEnd": "Hier endet der Film",
+      "whole": "Ganzes Video auswerten",
+      "range": "Ausgewertet wird von {a} bis {b}",
+      "go": "Jetzt auswerten",
+      "other": "Anderes Video",
+      "end": "zum Ende"
     },
     "hook": "Der Einstieg",
     "camera": "Kamera und Bildausschnitt",
