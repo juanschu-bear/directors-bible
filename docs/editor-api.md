@@ -21,3 +21,12 @@ All take `Authorization: Bearer <EDITOR_API_KEY>`.
 | `POST /api/editor/variants/complete` | Body: `id`. Checks the uploaded film and shows the version in the gallery as new. A version with `replaces` takes the place of the one it corrects. |
 
 Upload: `PUT` the file to `signedUrl` with its `Content-Type`.
+
+## The same access, served by Supabase
+
+Requests from data centres are stopped by a bot check in front of the web app, so the editor uses the Edge Function `editor` instead (`supabase/functions/editor`). It does the same work with the same key and needs no browser.
+
+- Deploy it in the Supabase project `directors-bible` with **Verify JWT off**; the function checks its own key.
+- Secrets: `EDITOR_API_KEY`, `EDITOR_USER_ID`.
+- `GET  https://<ref>.supabase.co/functions/v1/editor` and `?project=<id>`
+- `POST https://<ref>.supabase.co/functions/v1/editor` with `{"action":"begin", …}` or `{"action":"complete","id":"…"}`
