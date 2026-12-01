@@ -1,5 +1,5 @@
 import { getDictionary, getLocale } from '../dictionaries'
-import { canListen, listInspirations } from '@/lib/inspiration'
+import { canListen, listInspirations, prices } from '@/lib/inspiration'
 import { materialSummary } from '@/lib/variants'
 import { InspirationUpload } from '@/components/InspirationUpload'
 import { InspirationCard } from '@/components/InspirationCard'
@@ -31,7 +31,7 @@ export default async function InspirationPage() {
         </ol>
 
         <div className="sectitle"><h2>{t.add}</h2><p>{dict.gallery.project.replace('{x}', summary.project)}</p></div>
-        <InspirationUpload projectId={summary.projectId} lang={lang} lastVoice={items.find((i) => i.voice)?.voice ?? ''} canListen={listen} t={t.up} />
+        <InspirationUpload projectId={summary.projectId} lang={lang} lastVoice={items.find((i) => i.voice)?.voice ?? ''} canListen={listen} prices={prices()} t={t.up} />
 
         {items.map((x) => <InspirationCard key={x.id} x={x} lang={lang} t={t} remove={<form action={remove.bind(null, x.id)}><SubmitButton className="gl-link">{dict.gallery.remove}</SubmitButton></form>} />)}
       </div>

@@ -1167,7 +1167,9 @@
       "range": "Analysed from {a} to {b}",
       "go": "Analyse now",
       "other": "Another video",
-      "end": "the end"
+      "end": "the end",
+      "cost": "The analysis costs about {a} to {b}.",
+      "costSound": "Plus {c} for listening."
     },
     "hook": "The opening",
     "camera": "Camera and framing",
@@ -1183,6 +1185,7 @@
     "transcript": "Spoken text",
     "jump": "Jump to {t} in the video",
     "noVideo": "No video is stored with this analysis, the time markers only show the place.",
-    "markHint": "Every time marker in the analysis jumps the video to that moment."
+    "markHint": "Every time marker in the analysis jumps the video to that moment.",
+    "costWas": "Cost: {x}"
   }
 }

@@ -1167,7 +1167,9 @@
       "range": "Se analiza desde {a} hasta {b}",
       "go": "Analizar ahora",
       "other": "Otro video",
-      "end": "el final"
+      "end": "el final",
+      "cost": "El análisis cuesta entre {a} y {b}, más o menos.",
+      "costSound": "Más {c} por la escucha."
     },
     "hook": "El arranque",
     "camera": "Cámara y encuadre",
@@ -1183,6 +1185,7 @@
     "transcript": "Texto hablado",
     "jump": "Saltar a {t} en el video",
     "noVideo": "No hay video guardado con este análisis, las marcas de tiempo solo indican el momento.",
-    "markHint": "Cada marca de tiempo del análisis salta a ese momento del video."
+    "markHint": "Cada marca de tiempo del análisis salta a ese momento del video.",
+    "costWas": "Costo: {x}"
   }
 }

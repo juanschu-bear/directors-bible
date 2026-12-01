@@ -8,7 +8,7 @@ import { AnthropicProvider } from './ai/anthropic'
 import type { AIProvider } from './ai/provider'
 import type { Json } from './supabase/database.types'
 import { accountClient } from './elevenlabs/account'
-import { analysisPrompt, inspirationAnalysis, inspirationRequest, parseAnalysis, SHEET_BYTES, slotRequest, transcriptLines, type InspirationAnalysis, type TranscriptLine } from './inspiration-shared'
+import { actualCost, PRICES, type Prices, analysisPrompt, inspirationAnalysis, inspirationRequest, parseAnalysis, SHEET_BYTES, slotRequest, transcriptLines, type InspirationAnalysis, type TranscriptLine } from './inspiration-shared'
 
 const sheetPath = (userId: string, id: string, i: number) => `${userId}/inspiration-${id}-${i + 1}.jpg`
 const videoPath = (userId: string, id: string) => `${userId}/inspiration-${id}-video`
@@ -17,6 +17,12 @@ async function ownProject(userId: string, projectId: string) {
   const { data, error } = await adminClient().from('projects').select('id').eq('id', projectId).eq('user_id', userId).is('archived_at', null).maybeSingle()
   if (error) throw error
   if (!data) throw new Error('not_found')
+}
+
+/** The price list, changeable per deployment when the model or a provider's price changes. */
+export function prices(): Prices {
+  const n = (v: string | undefined, d: number) => { const x = Number(v); return v && Number.isFinite(x) && x >= 0 ? x : d }
+  return { input: n(process.env.AI_PRICE_INPUT_USD, PRICES.input), output: n(process.env.AI_PRICE_OUTPUT_USD, PRICES.output), soundHour: n(process.env.SOUND_PRICE_HOUR_USD, PRICES.soundHour) }
 }
 
 /** Whether a voice account is connected, so the sound of a video can be listened to. */
@@ -92,6 +98,7 @@ export async function listInspirations(projectId?: string) {
       analysis: (parsed.success ? parsed.data : null) as InspirationAnalysis | null,
       sheets: (await Promise.all(r.sheet_paths.map(sign))).filter((u): u is string => Boolean(u)),
       video: hasVideo ? await sign(videoPath(userId, r.id)) : null,
+      cost: r.input_tokens != null && r.output_tokens != null ? actualCost(r.input_tokens, r.output_tokens, parsed.success && parsed.data.transcript?.length ? Number(r.duration) : 0, prices()) : null,
     }
   }))
 }

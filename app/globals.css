@@ -1117,3 +1117,5 @@ button.in-mark:active{transform:scale(.95)}
 .in-cutbtns .btn:active{transform:scale(.97)}
 @media (max-width:620px){.in-cut{grid-template-columns:minmax(0,1fr)}}
 .gl-drop[hidden]{display:none!important}
+
+.in-cost{font-weight:600;padding:8px 14px;border-radius:12px;background:color-mix(in oklab,var(--teal) 12%,transparent);border:1px solid color-mix(in oklab,var(--teal) 40%,transparent)}

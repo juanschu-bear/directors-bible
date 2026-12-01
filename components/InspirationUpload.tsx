@@ -3,13 +3,13 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { clock, SHEET_BYTES, SHEET_LIMIT, VIDEO_LIMIT, VIDEO_TYPES } from '@/lib/inspiration-shared'
+import { clock, estimateCost, money, sheetPlan, SHEET_BYTES, VIDEO_LIMIT, VIDEO_TYPES, type Prices } from '@/lib/inspiration-shared'
 
 export type InspirationLabels = {
   drop: string; dropNow: string; choose: string; liked: string; likedHint: string; voice: string; voiceHint: string
   note: string; reading: string; uploading: string; listening: string; thinking: string; done: string; errRead: string; errFailed: string; errBig: string
   sound: string; soundOff: string; noSound: string
-  cutTitle: string; cutHint: string; setStart: string; setEnd: string; whole: string; range: string; end: string; go: string; other: string
+  cutTitle: string; cutHint: string; setStart: string; setEnd: string; whole: string; range: string; end: string; cost: string; costSound: string; go: string; other: string
 }
 type Link = { path: string; token: string }
 
@@ -22,11 +22,8 @@ async function contactSheets(file: File, from: number, to: number | null, onStep
     await new Promise<void>((ok, no) => { video.onloadedmetadata = () => ok(); video.onerror = () => no(new Error('unreadable_video')) })
     const { duration, videoWidth: w, videoHeight: h } = video
     if (!duration || !w || !h || !Number.isFinite(duration)) throw new Error('unreadable_video')
-    const [cols, rows, tileW] = h > w ? [5, 3, 304] : [3, 4, 512]
-    const tileH = Math.round(tileW * h / w / 2) * 2
-    const perSheet = cols * rows
     const end = Math.min(duration, to ?? duration), start = Math.min(Math.max(0, from), end - 0.5), span = end - start
-    const count = Math.min(perSheet * SHEET_LIMIT, Math.max(perSheet, Math.round(span)))
+    const { cols, rows, tileW, tileH, perSheet, count } = sheetPlan(w, h, span)
     const times = Array.from({ length: count }, (_, i) => Math.min(duration - 0.05, start + (i + 0.5) * span / count))
     const sheets: Blob[] = []
     let canvas: HTMLCanvasElement | null = null, ctx: CanvasRenderingContext2D | null = null
@@ -63,7 +60,7 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return json
 }
 
-export function InspirationUpload({ projectId, lang, lastVoice, canListen, t }: { projectId: string; lang: 'de' | 'en' | 'es'; lastVoice: string; canListen: boolean; t: InspirationLabels }) {
+export function InspirationUpload({ projectId, lang, lastVoice, canListen, prices, t }: { projectId: string; lang: 'de' | 'en' | 'es'; lastVoice: string; canListen: boolean; prices: Prices; t: InspirationLabels }) {
   const router = useRouter()
   const input = useRef<HTMLInputElement>(null)
   const [liked, setLiked] = useState('')
@@ -78,9 +75,13 @@ export function InspirationUpload({ projectId, lang, lastVoice, canListen, t }: 
   const [picked, setPicked] = useState<{ file: File; url: string } | null>(null)
   const [cut, setCut] = useState<[number, number | null]>([0, null])
   const preview = useRef<HTMLVideoElement>(null)
-  const pick = (file: File | undefined) => { if (!file || busy) return; if (picked) URL.revokeObjectURL(picked.url); setError(null); setCut([0, null]); setPicked({ file, url: URL.createObjectURL(file) }) }
+  const pick = (file: File | undefined) => { if (!file || busy) return; if (picked) URL.revokeObjectURL(picked.url); setError(null); setCut([0, null]); setMeta(null); setPicked({ file, url: URL.createObjectURL(file) }) }
   const drop = () => { if (picked) URL.revokeObjectURL(picked.url); setPicked(null); if (input.current) input.current.value = '' }
   const now = () => Math.round((preview.current?.currentTime ?? 0) * 10) / 10
+  // Once the preview knows the film's size and length, the price of this analysis can be shown before it starts.
+  const [meta, setMeta] = useState<{ w: number; h: number; d: number } | null>(null)
+  const span = meta ? Math.max(0.5, Math.min(meta.d, cut[1] ?? meta.d) - cut[0]) : 0
+  const price = meta ? estimateCost(sheetPlan(meta.w, meta.h, span).sheets, span, sound && canListen && picked!.file.size <= VIDEO_LIMIT, prices) : null
 
   async function take(file: File | undefined) {
     if (!file || busy) return
@@ -121,7 +122,7 @@ export function InspirationUpload({ projectId, lang, lastVoice, canListen, t }: 
         : <p className="note">{t.noSound}</p>}
       {picked && (
         <div className="in-cut">
-          <video ref={preview} src={picked.url} controls playsInline preload="metadata" />
+          <video ref={preview} src={picked.url} controls playsInline preload="metadata" onLoadedMetadata={(e) => { const v = e.currentTarget; if (v.videoWidth && Number.isFinite(v.duration)) setMeta({ w: v.videoWidth, h: v.videoHeight, d: v.duration }) }} />
           <div>
             <h3>{t.cutTitle}</h3>
             <p className="note">{t.cutHint}</p>
@@ -131,6 +132,7 @@ export function InspirationUpload({ projectId, lang, lastVoice, canListen, t }: 
               <button type="button" className="btn" disabled={busy} onClick={() => setCut(([a]) => { const b = now(); return b > a + 0.5 ? [a, b] : [a, null] })}>{t.setEnd}</button>
               {(cut[0] > 0 || cut[1] != null) && <button type="button" className="gl-link" disabled={busy} onClick={() => setCut([0, null])}>{t.whole}</button>}
             </div>
+            {price && <p className="in-cost">{t.cost.replace('{a}', money(price.low, lang)).replace('{b}', money(price.high, lang))}{price.sound > 0 ? ` ${t.costSound.replace('{c}', money(price.sound, lang))}` : ''}</p>}
             <div className="in-cutbtns">
               <button type="button" className={`btn primary sb${busy ? ' is-pending' : ''}${state === 'done' ? ' is-done' : ''}`} disabled={busy} aria-busy={busy} onClick={() => void take(picked.file)}>
                 <span className="sb-label">{busy || state === 'done' ? label : t.go}</span>

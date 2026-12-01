@@ -1167,7 +1167,9 @@
       "range": "Ausgewertet wird von {a} bis {b}",
       "go": "Jetzt auswerten",
       "other": "Anderes Video",
-      "end": "zum Ende"
+      "end": "zum Ende",
+      "cost": "Die Auswertung kostet ungefähr {a} bis {b}.",
+      "costSound": "Dazu {c} fürs Mithören."
     },
     "hook": "Der Einstieg",
     "camera": "Kamera und Bildausschnitt",
@@ -1183,6 +1185,7 @@
     "transcript": "Gesprochener Text",
     "jump": "Zu {t} im Video springen",
     "noVideo": "Zu dieser Auswertung ist kein Video gespeichert, die Zeitmarken zeigen nur die Stelle.",
-    "markHint": "Jede Zeitmarke in der Auswertung springt im Video an diese Stelle."
+    "markHint": "Jede Zeitmarke in der Auswertung springt im Video an diese Stelle.",
+    "costWas": "Kosten: {x}"
   }
 }

@@ -1,10 +1,10 @@
 'use client'
 
 import { useRef, type ReactNode } from 'react'
-import { clock, type InspirationAnalysis } from '@/lib/inspiration-shared'
+import { clock, money, type InspirationAnalysis } from '@/lib/inspiration-shared'
 
-export type InspirationView = { id: string; title: string; status: 'analysing' | 'ready' | 'failed'; frames: number; createdAt: string; analysis: InspirationAnalysis | null; sheets: string[]; video: string | null }
-export type CardLabels = Record<'frames' | 'sheets' | 'running' | 'failed' | 'hook' | 'why' | 'take' | 'structure' | 'camera' | 'figures' | 'world' | 'captions' | 'rhythm' | 'sound' | 'lines' | 'psychology' | 'weak' | 'formula' | 'ideas' | 'resolution' | 'use' | 'from' | 'seen' | 'became' | 'firstShots' | 'transcript' | 'jump' | 'noVideo' | 'markHint', string>
+export type InspirationView = { id: string; title: string; status: 'analysing' | 'ready' | 'failed'; frames: number; createdAt: string; analysis: InspirationAnalysis | null; sheets: string[]; video: string | null; cost: number | null }
+export type CardLabels = Record<'frames' | 'sheets' | 'running' | 'failed' | 'hook' | 'why' | 'take' | 'structure' | 'camera' | 'figures' | 'world' | 'captions' | 'rhythm' | 'sound' | 'lines' | 'psychology' | 'weak' | 'formula' | 'ideas' | 'resolution' | 'use' | 'from' | 'seen' | 'became' | 'firstShots' | 'transcript' | 'jump' | 'noVideo' | 'markHint' | 'costWas', string>
 
 /** 1 shared video: the film itself, what makes it work second by second, and the ideas that came out of it. Every time marker jumps the film to that moment. */
 export function InspirationCard({ x, lang, t, remove }: { x: InspirationView; lang: string; t: CardLabels; remove: ReactNode }) {
@@ -20,7 +20,7 @@ export function InspirationCard({ x, lang, t, remove }: { x: InspirationView; la
   return (
     <article className="in-card panel" id={`i-${x.id}`}>
       <div className="in-top">
-        <div><h2>{x.title}</h2><p className="note">{date.format(new Date(x.createdAt))} · {t.frames.replace('{n}', String(x.frames))}</p></div>
+        <div><h2>{x.title}</h2><p className="note">{date.format(new Date(x.createdAt))} · {t.frames.replace('{n}', String(x.frames))}{x.cost != null ? ` · ${t.costWas.replace('{x}', money(x.cost, lang))}` : ''}</p></div>
         {remove}
       </div>
       {x.status !== 'ready' || !a ? <p className="in-fail">{x.status === 'analysing' ? t.running : t.failed}</p> : (<>

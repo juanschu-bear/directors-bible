@@ -8,6 +8,30 @@ export const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'] as con
 const short = z.string().trim().max(700)
 const long = z.string().trim().max(3200)
 
+/** How the still frames of 1 video are laid onto contact sheets: about 1 frame per second, in reading order. */
+export function sheetPlan(width: number, height: number, span: number) {
+  const [cols, rows, tileW] = height > width ? [5, 3, 304] : [3, 4, 512]
+  const tileH = Math.round(tileW * height / width / 2) * 2
+  const perSheet = cols * rows
+  const count = Math.min(perSheet * SHEET_LIMIT, Math.max(perSheet, Math.round(span)))
+  const sheets = Array.from({ length: Math.ceil(count / perSheet) }, (_, i) => ({ w: cols * tileW, h: Math.min(rows, Math.ceil((count - i * perSheet) / cols)) * tileH }))
+  return { cols, rows, tileW, tileH, perSheet, count, sheets }
+}
+
+/** Prices in US dollars as the providers list them (read on 2026-12-01): the writing model per million tokens, listening per hour of sound. */
+export type Prices = { input: number; output: number; soundHour: number }
+export const PRICES: Prices = { input: 2, output: 10, soundHour: 0.2 }
+/** What 1 analysis will roughly cost. An image costs 1 token per 28 by 28 pixels, at most 4784; the answer is between a short and the longest allowed one. */
+export function estimateCost(sheets: { w: number; h: number }[], seconds: number, sound: boolean, prices: Prices = PRICES) {
+  const images = sheets.reduce((n, s) => { const scale = Math.min(1, 2576 / Math.max(s.w, s.h)); return n + Math.min(4784, Math.ceil(s.w * scale / 28) * Math.ceil(s.h * scale / 28)) }, 0)
+  const input = images + 2500 + (sound ? Math.round(seconds * 4) : 0)
+  const usd = (out: number) => (input * prices.input + out * prices.output) / 1e6
+  return { low: usd(6000), high: usd(16000), sound: sound ? seconds / 3600 * prices.soundHour : 0 }
+}
+/** What 1 finished analysis did cost, from the tokens the model reported. */
+export const actualCost = (input: number, output: number, soundSeconds = 0, prices: Prices = PRICES) => (input * prices.input + output * prices.output) / 1e6 + soundSeconds / 3600 * prices.soundHour
+export const money = (usd: number, lang: string) => new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: usd < 0.1 ? 3 : 2 }).format(usd)
+
 /** A place in the video, in seconds. Older analyses wrote "1:05"; both are read. */
 export function toSeconds(v: unknown): number | null {
   if (typeof v === 'number') return Number.isFinite(v) && v >= 0 ? Math.round(v * 10) / 10 : null
