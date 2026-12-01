@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { useRouter } from 'next/navigation'
 import { CUT_STEPS, clock, foldCut, mixPath, say, waitBefore, type CutEvent, type Lang } from '@/lib/cut-events'
 import type { CutSession } from '@/lib/cut'
 
@@ -11,9 +12,9 @@ export type CutLabels = {
   hook: string; saved: string; loud: string; norm: string; onNorm: string
   example: string; bpm: string; mixTitle: string; mixLead: string; mixNone: string; full: string; silence: string
   play: string; pause: string; resume: string; again: string; speed: string; position: string; scrub: string
-  inGallery: string; toGallery: string; fresh: string; f169: string; f916: string; f11: string
+  watch: string; inGallery: string; toGallery: string; fresh: string; f169: string; f916: string; f11: string
 }
-type Props = { session: CutSession; initial: CutEvent[]; lang: Lang; t: CutLabels; galleryHref: string }
+type Props = { session: CutSession; initial: CutEvent[]; film?: { url: string; poster: string | null } | null; lang: Lang; t: CutLabels; galleryHref: string }
 
 const POLL_MS = 1500
 const SPEEDS = [1, 2, 4] as const
@@ -33,7 +34,9 @@ function Reel({ frames }: { frames: string[] }) {
   return <>{frames.map((f, n) => <i key={n} className={`dc-mf${n === i ? ' on' : ''}`} style={bg(f)} />)}</>
 }
 
-export function CutStage({ session, initial, lang, t, galleryHref }: Props) {
+export function CutStage({ session, initial, film = null, lang, t, galleryHref }: Props) {
+  const router = useRouter()
+  const [watching, setWatching] = useState(false)
   const [events, setEvents] = useState(initial)
   const [state, setState] = useState(session.state)
   // null follows the newest event; a number is a position in the playback.
@@ -59,11 +62,13 @@ export function CutStage({ session, initial, lang, t, galleryHref }: Props) {
           const next = (await r.json()) as { session: CutSession; events: CutEvent[] }
           if (next.events.length > 0) setEvents((old) => [...old, ...next.events.filter((e) => e.seq > (old.length > 0 ? old[old.length - 1].seq : 0))])
           setState(next.session.state)
+          // The cut has ended: fetch the page once more, so the finished film is there to watch.
+          if (next.session.state !== 'live') router.refresh()
         }
       } catch { /* the next round tries again */ } finally { busy = false }
     }, POLL_MS)
     return () => clearInterval(id)
-  }, [live, last, session.id])
+  }, [live, last, session.id, router])
 
   useEffect(() => {
     if (arrived >= events.length) return
@@ -99,6 +104,7 @@ export function CutStage({ session, initial, lang, t, galleryHref }: Props) {
   const started = hydrated ? new Date(session.startedAt).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' }) : ''
 
   function toggle() {
+    setWatching(false)
     if (playing) return setPlaying(false)
     if (pos === null || pos >= events.length) setPos(0)
     setPlaying(true)
@@ -131,6 +137,9 @@ export function CutStage({ session, initial, lang, t, galleryHref }: Props) {
                 </div>
               )}
               {events.length === 0 && <div className="dc-card dc-wait">{t.waiting}</div>}
+              {film && !live && pos === null && (watching
+                ? <video className="dc-film-play" src={film.url} poster={film.poster ?? undefined} controls autoPlay playsInline />
+                : <button type="button" className="dc-watch" onClick={() => setWatching(true)}><span aria-hidden="true"></span>{t.watch}</button>)}
               {s.busy && <div className="dc-busy">{say(s.busy, lang)}<i></i></div>}
               {stepIndex >= 0 && <span className="dc-ml" key={stepIndex}>{t.mon[stepIndex]}</span>}
             </div>

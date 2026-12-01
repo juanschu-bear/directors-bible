@@ -2,7 +2,7 @@ import 'server-only'
 import { z } from 'zod'
 import { requireUser } from './auth'
 import { getProjectId } from './projects'
-import { MEDIA_BUCKET } from './media'
+import { MEDIA_BUCKET, signedMediaUrl } from './media'
 import { CUT_STEPS, framePaths, mapFrames, type CutEvent, type CutStep } from './cut-events'
 
 /** A cut that has been silent this long is no longer shown as running, whatever its status says. */
@@ -53,5 +53,13 @@ export async function getCut(id: string, after = 0) {
   if (!row) return null
   const { data: rows, error: ee } = await supabase.from('cut_events').select('seq,step,kind,data,t').eq('session_id', sessionId).gt('seq', z.number().int().min(0).parse(after)).order('seq').limit(2000)
   if (ee) throw ee
-  return { session: shape(row), events: await withLinks(sessionId, rows) }
+  // The finished film of this cut, so it can be watched right where it was made.
+  let film: { url: string; poster: string | null } | null = null
+  if (row.variant_id) {
+    const { data: v, error: ve } = await supabase.from('variants').select('file_path,thumbnail_path').eq('id', row.variant_id).neq('status', 'uploading').maybeSingle()
+    if (ve) throw ve
+    const url = v ? await signedMediaUrl(v.file_path, 3600) : null
+    if (v && url) film = { url, poster: await signedMediaUrl(v.thumbnail_path, 3600) }
+  }
+  return { session: shape(row), events: await withLinks(sessionId, rows), film }
 }

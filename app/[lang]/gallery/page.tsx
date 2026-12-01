@@ -66,7 +66,7 @@ export default async function GalleryPage() {
         </div>
         <GalleryUpload kind="clip" projectId={summary.projectId} primary={summary.clips === 0} labels={{ ...up, choose: t.upClips, drop: t.dropClips.replace('{x}', summary.project), dropNow: t.dropNow }} />
         {clips.length > 0 && (
-          <details className="gl-clips" open={clips.length <= 12}>
+          <details className="gl-clips" open>
             <summary>{t.ownClips.replace('{n}', String(clips.length))}</summary>
             <ul>
               {clips.map((c) => (

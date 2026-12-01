@@ -24,7 +24,7 @@ export async function CutRoom({ id }: { id?: string }) {
       <div className="wrap dc-wrap">
         {/* The overview looks for a cut that has just begun, so nobody has to reload to see it start. */}
         {!id && !cut?.session.live && <AutoRefresh seconds={5} />}
-        {cut ? <CutStage key={cut.session.id} session={cut.session} initial={cut.events} lang={lang} t={t} galleryHref={`/${lang}/gallery`} /> : (
+        {cut ? <CutStage key={cut.session.id} session={cut.session} initial={cut.events} film={cut.film} lang={lang} t={t} galleryHref={`/${lang}/gallery`} /> : (
           <div className="head" style={{ marginTop: 40 }}>
             <div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div>
             <div className="panel next"><h3>{t.noneTitle}</h3><p>{t.none}</p><div className="row"><Link className="btn primary" href={`/${lang}/gallery#order`}>{t.toOrder}</Link></div></div>

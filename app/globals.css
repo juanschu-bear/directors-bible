@@ -938,3 +938,10 @@ textarea.nr-text{min-height:3.6rem;height:auto;field-sizing:content}
 .dc-busy i{height:4px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
 .dc-busy i::after{content:"";position:absolute;inset:0;width:40%;border-radius:999px;background:linear-gradient(90deg,#6CCFC3,#D2A85A);animation:dc-run 1.4s cubic-bezier(.77,0,.175,1) infinite}
 @keyframes dc-run{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+
+.dc-film-play{position:absolute;inset:0;width:100%;height:100%;background:#000;z-index:7;object-fit:contain}
+.dc-watch{position:absolute;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:12px;border:0;cursor:pointer;background:radial-gradient(60% 60% at 50% 50%,rgba(0,0,0,.55),rgba(0,0,0,.15));color:#fff;font:650 1.02rem var(--body);transition:background .2s}
+.dc-watch:hover{background:radial-gradient(60% 60% at 50% 50%,rgba(0,0,0,.4),rgba(0,0,0,.05))}
+.dc-watch span{width:74px;height:74px;border-radius:50%;background:#D2A85A;box-shadow:0 14px 30px -8px #000;position:relative;transition:transform .16s cubic-bezier(.23,1,.32,1)}
+.dc-watch span::after{content:"";position:absolute;left:29px;top:22px;border-left:24px solid #14100A;border-top:15px solid transparent;border-bottom:15px solid transparent}
+.dc-watch:active span{transform:scale(.94)}
