@@ -789,7 +789,8 @@
     "saveResult": "Save correction",
     "editHint": "The result in its data form. Change only the texts between the quotation marks.",
     "editError": "The correction doesn't match this stage's form and was not saved.",
-    "fromIdea": "Your idea from the inspiration fills every field. Press \"Write\", or change what you like first."
+    "fromIdea": "Your idea from the inspiration fills every field. Press \"Write\", or change what you like first.",
+    "why": "Reason:"
   },
   "gen": {
     "quote": "Calculate cost",

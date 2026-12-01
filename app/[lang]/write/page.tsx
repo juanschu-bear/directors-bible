@@ -76,6 +76,7 @@ export default async function WritePage({ searchParams }: PageProps<'/[lang]/wri
                 {run && (
                   <div style={{ display: 'grid', gap: 12 }}>
                     <p className="note">{df.format(new Date(run.created_at))} · {run.model}{older > 0 ? ` · ${t.history.replace('{n}', String(older))}` : ''}</p>
+                    {run.status === 'failed' && run.error && <p className="note" style={{ color: 'var(--coral)' }}>{t.why} {run.error}</p>}
                     {out?.directions && (
                       <div style={{ display: 'grid', gap: 10 }}>
                         <div className="note">{t.directions}</div>

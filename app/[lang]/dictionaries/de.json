@@ -789,7 +789,8 @@
     "saveResult": "Korrektur speichern",
     "editHint": "Das Ergebnis in seiner Datenform. Ändere nur die Texte zwischen den Anführungszeichen.",
     "editError": "Die Korrektur passt nicht zur Form dieser Stufe und wurde nicht gespeichert.",
-    "fromIdea": "Deine Idee aus der Inspiration ist in alle Felder übernommen. Drück „Schreiben lassen“, oder ändere vorher, was du willst."
+    "fromIdea": "Deine Idee aus der Inspiration ist in alle Felder übernommen. Drück „Schreiben lassen“, oder ändere vorher, was du willst.",
+    "why": "Grund:"
   },
   "gen": {
     "quote": "Kosten berechnen",
