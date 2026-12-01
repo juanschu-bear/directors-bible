@@ -1317,7 +1317,7 @@
     "resume": "Seguir desde el paso {x}",
     "stop": "Parar después de este paso",
     "stopping": "Para después de este paso …",
-    "stopped": "En pausa. Todo hasta aquí está guardado.",
+    "stopped": "En pausa. Todo hasta aquí está guardado y aprobado.",
     "writing": "escribe",
     "approving": "aprueba",
     "waiting": "espera",
@@ -1338,6 +1338,8 @@
     "imagesOff": "Falta la conexión para las imágenes: conecta Buzzy en Producción y carga allí los modelos.",
     "imagesFailed": "No se pudieron iniciar las imágenes. Revisa la conexión en Producción.",
     "toWorld": "Al mundo",
-    "tab": "Deja esta página abierta mientras escribe. Cada paso terminado queda guardado al instante."
+    "tab": "Puedes cerrar la página o la laptop. Sigue escribiendo en el servidor, y cada paso terminado queda guardado al instante.",
+    "starting": "Iniciando …",
+    "startFailed": "No se pudo iniciar. Inténtalo otra vez."
   }
 }

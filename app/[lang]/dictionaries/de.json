@@ -1317,7 +1317,7 @@
     "resume": "Weiter ab Schritt {x}",
     "stop": "Nach diesem Schritt anhalten",
     "stopping": "Hält nach diesem Schritt an …",
-    "stopped": "Angehalten. Alles bis hierhin ist gespeichert.",
+    "stopped": "Angehalten. Alles bis hierhin ist gespeichert und freigegeben.",
     "writing": "schreibt",
     "approving": "gibt frei",
     "waiting": "wartet",
@@ -1338,6 +1338,8 @@
     "imagesOff": "Für die Bilder fehlt die Verbindung: Verbinde Buzzy unter Produktion und lade dort die Modelle.",
     "imagesFailed": "Die Bilder ließen sich nicht starten. Prüf die Verbindung unter Produktion.",
     "toWorld": "Zur Welt",
-    "tab": "Lass diese Seite offen, solange geschrieben wird. Jeder fertige Schritt ist sofort gespeichert."
+    "tab": "Du kannst die Seite schließen oder den Laptop zuklappen. Es schreibt auf dem Server weiter, und jeder fertige Schritt ist sofort gespeichert.",
+    "starting": "Startet …",
+    "startFailed": "Der Start hat nicht geklappt. Versuch es noch einmal."
   }
 }

@@ -1317,7 +1317,7 @@
     "resume": "Continue from step {x}",
     "stop": "Stop after this step",
     "stopping": "Stopping after this step …",
-    "stopped": "Stopped. Everything up to here is saved.",
+    "stopped": "Stopped. Everything up to here is saved and approved.",
     "writing": "writing",
     "approving": "approving",
     "waiting": "waiting",
@@ -1338,6 +1338,8 @@
     "imagesOff": "The connection for images is missing: connect Buzzy under Production and load the models there.",
     "imagesFailed": "The images could not be started. Check the connection under Production.",
     "toWorld": "To the world",
-    "tab": "Keep this page open while it writes. Every finished step is saved at once."
+    "tab": "You can close the page or the laptop. It keeps writing on the server, and every finished step is saved at once.",
+    "starting": "Starting …",
+    "startFailed": "The start did not work. Try again."
   }
 }
