@@ -1,18 +1,53 @@
 'use client'
 
-import { useRef, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import { clock, money, type InspirationAnalysis } from '@/lib/inspiration-shared'
 
-export type InspirationView = { id: string; title: string; status: 'analysing' | 'ready' | 'failed'; frames: number; createdAt: string; analysis: InspirationAnalysis | null; sheets: string[]; video: string | null; cost: number | null }
-export type CardLabels = Record<'frames' | 'sheets' | 'running' | 'failed' | 'hook' | 'why' | 'take' | 'structure' | 'camera' | 'figures' | 'world' | 'captions' | 'rhythm' | 'sound' | 'lines' | 'psychology' | 'weak' | 'formula' | 'ideas' | 'resolution' | 'use' | 'from' | 'seen' | 'became' | 'firstShots' | 'transcript' | 'jump' | 'noVideo' | 'markHint' | 'costWas', string>
+export type InspirationView = { id: string; title: string; status: 'analysing' | 'ready' | 'failed'; frames: number; createdAt: string; analysis: InspirationAnalysis | null; sheets: string[]; video: string | null; cost: number | null; voice: string; heard: 'yes' | 'no' | 'failed' | null; retry: { low: number; high: number } | null }
+export type CardLabels = Record<'frames' | 'sheets' | 'running' | 'failed' | 'hook' | 'why' | 'take' | 'structure' | 'camera' | 'figures' | 'world' | 'captions' | 'rhythm' | 'sound' | 'lines' | 'psychology' | 'weak' | 'formula' | 'ideas' | 'resolution' | 'use' | 'from' | 'seen' | 'became' | 'firstShots' | 'transcript' | 'jump' | 'noVideo' | 'markHint' | 'costWas' | 'retry' | 'retryBusy' | 'retryCost' | 'retryFail' | 'ideasMissing' | 'ideasWrite' | 'ideasRunning' | 'ideasSome' | 'heardFailed' | 'noVoice', string>
+
+/** Starts again what did not finish. The button shows that it is working; the page itself shows the progress, because it re-reads while a run is alive. */
+function Retry({ id, label, cost, lang, t }: { id: string; label: string; cost: { low: number; high: number } | null; lang: string; t: CardLabels }) {
+  const router = useRouter()
+  const [state, setState] = useState<'idle' | 'busy' | 'fail'>('idle')
+  async function go() {
+    setState('busy')
+    const peek = setTimeout(() => router.refresh(), 4000)
+    try {
+      const r = await fetch('/api/inspiration/retry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+      const result = (await r.json().catch(() => null)) as { status?: string } | null
+      setState(r.ok && result?.status !== 'failed' ? 'idle' : 'fail')
+    } catch {
+      // The connection broke, not the run: it goes on, and the page shows when it is through.
+      setState('idle')
+    } finally { clearTimeout(peek); router.refresh() }
+  }
+  return (
+    <div className="in-retry">
+      <button type="button" className={`btn primary sb${state === 'busy' ? ' is-pending' : ''}`} disabled={state === 'busy'} aria-busy={state === 'busy'} onClick={go}>
+        <span className="sb-label">{state === 'busy' ? t.retryBusy : label}</span>
+        <span className="sb-mark" aria-hidden="true">{state === 'busy' ? <i className="sb-spin"></i> : null}</span>
+      </button>
+      {cost && <p className="note">{t.retryCost.replace('{a}', money(cost.low, lang)).replace('{b}', money(cost.high, lang))}</p>}
+      {state === 'fail' && <p role="alert" className="in-fail">{t.retryFail}</p>}
+    </div>
+  )
+}
 
 /** 1 shared video: the film itself, what makes it work second by second, and the ideas that came out of it. Every time marker jumps the film to that moment. */
 export function InspirationCard({ x, lang, t, remove }: { x: InspirationView; lang: string; t: CardLabels; remove: ReactNode }) {
   const film = useRef<HTMLVideoElement>(null)
   const date = new Intl.DateTimeFormat(lang, { dateStyle: 'medium' })
   const a = x.analysis
+  // A stored file gets a new signed address every time the page data is read again, and the page reads again while a video is being taken apart.
+  // The player and the pictures keep the address they started with, so the film never starts over under the viewer.
+  const [video, setVideo] = useState(x.video)
+  const [sheets, setSheets] = useState(x.sheets)
+  if (!video && x.video) setVideo(x.video)
+  if (sheets.length === 0 && x.sheets.length > 0) setSheets(x.sheets)
   const jump = (s: number) => { const v = film.current; if (!v) return; v.currentTime = s; void v.play().catch(() => undefined); v.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }
-  const mark = (at: number | null | undefined) => at == null ? null : x.video
+  const mark = (at: number | null | undefined) => at == null ? null : video
     ? <button type="button" className="in-mark" onClick={() => jump(at)} aria-label={t.jump.replace('{t}', clock(at))}>{clock(at)}</button>
     : <span className="in-mark">{clock(at)}</span>
   const text = (title: string, text: string, c: string) => text ? <section className={c} key={title}><h3>{title}</h3><p>{text}</p></section> : null
@@ -23,12 +58,17 @@ export function InspirationCard({ x, lang, t, remove }: { x: InspirationView; la
         <div><h2>{x.title}</h2><p className="note">{date.format(new Date(x.createdAt))} · {t.frames.replace('{n}', String(x.frames))}{x.cost != null ? ` · ${t.costWas.replace('{x}', money(x.cost, lang))}` : ''}</p></div>
         {remove}
       </div>
-      {x.status !== 'ready' || !a ? <p className="in-fail">{x.status === 'analysing' ? t.running : t.failed}</p> : (<>
-        <div className={`in-body${x.video ? ' has-film' : ''}`}>
-          {x.video && <aside className="in-film"><video ref={film} src={a.range ? `${x.video}#t=${a.range[0]},${a.range[1]}` : x.video} controls playsInline preload="metadata" /><p className="note">{t.markHint}</p></aside>}
+      {!a ? (x.status === 'analysing'
+        ? <p className="in-run"><i className="sb-spin" aria-hidden="true"></i>{t.running}</p>
+        : <div className="in-failbox"><p className="in-fail">{t.failed}</p><Retry id={x.id} label={t.retry} cost={x.retry} lang={lang} t={t} /></div>
+      ) : (<>
+        <div className={`in-body${video ? ' has-film' : ''}`}>
+          {/* An address is good for 1 hour. If the kept one has run out, the player takes the fresh one. */}
+          {video && <aside className="in-film"><video ref={film} src={a.range ? `${video}#t=${a.range[0]},${a.range[1]}` : video} controls playsInline preload="metadata" onError={() => { if (x.video && x.video !== video) setVideo(x.video) }} /><p className="note">{t.markHint}</p></aside>}
           <div className="in-read">
-            {!x.video && <p className="note">{t.noVideo}</p>}
+            {!video && <p className="note">{t.noVideo}</p>}
             <p className="in-sum">{a.summary}</p>
+            {x.heard === 'failed' && <p className="note in-heard">{t.heardFailed}</p>}
             {a.hook && <section className="c-coral in-hookbox"><h3>{t.hook} {mark(a.hook.at)}</h3><p>{a.hook.what}</p><p>{a.hook.why}</p></section>}
             <section className="c-teal"><h3>{t.why}</h3><ul>{a.whyItWorks.map((w, i) => <li key={i}>{w.text} {mark(w.at)}</li>)}</ul></section>
             {a.structure.length > 0 && <section className="c-slate"><h3>{t.structure}</h3><ol className="in-beats">{a.structure.map((b, i) => <li key={i}>{mark(b.at)}<div><b>{b.what}</b>{b.job && <span>{b.job}</span>}</div></li>)}</ol></section>}
@@ -50,19 +90,23 @@ export function InspirationCard({ x, lang, t, remove }: { x: InspirationView; la
           {a.weak.length > 0 && <section className="c-coral"><h3>{t.weak}</h3><ul>{a.weak.map((w, i) => <li key={i}>{w}</li>)}</ul></section>}
         </div>
         {a.transcript && a.transcript.length > 0 && <details className="in-more"><summary>{t.transcript}</summary><ol className="in-script">{a.transcript.map((l, i) => <li key={i}>{mark(l.at)}<p>{l.speaker && <b>{l.speaker} </b>}{l.text}</p></li>)}</ol></details>}
-        {x.sheets.length > 0 && <details className="in-sheets"><summary>{t.sheets}</summary><div>{x.sheets.map((u) => <img key={u} src={u} alt="" loading="lazy" />)}</div></details>}
-        <h3 className="in-ideas-title">{t.ideas}</h3>
+        {sheets.length > 0 && <details className="in-sheets"><summary>{t.sheets}</summary><div>{sheets.map((u, i) => <img key={i} src={u} alt="" loading="lazy" />)}</div></details>}
+        <h3 className="in-ideas-title">{a.ideas.length === 0 || a.ideas.length === 3 ? t.ideas : t.ideasSome}</h3>
+        {a.ideas.length === 0 && (x.status === 'analysing'
+          ? <p className="in-run"><i className="sb-spin" aria-hidden="true"></i>{t.ideasRunning}</p>
+          : <div className="in-failbox"><p className="in-fail">{t.ideasMissing}</p><Retry id={x.id} label={t.ideasWrite} cost={x.retry} lang={lang} t={t} /></div>)}
+        {a.ideas.length > 0 && !x.voice && <p className="note">{t.noVoice}</p>}
         <ol className="in-ideas">
           {a.ideas.map((idea, i) => (
             <li key={i} className={['c-brass', 'c-teal', 'c-coral'][i % 3]}>
               <span className="nr-no">{i + 1}</span>
               <div>
                 <h4>{idea.title}</h4>
-                <p className="in-hook">{idea.hook}</p>
+                {idea.hook && <p className="in-hook">{idea.hook}</p>}
                 <p>{idea.concept}</p>
                 {idea.figures.length > 0 && <ul className="in-figs">{idea.figures.map((f) => <li key={f.name}><b>{f.name}</b><span>{f.stands}</span></li>)}</ul>}
-                <p><b>{t.resolution}</b> {idea.resolution}</p>
-                <p><b>{t.world}:</b> {idea.world}</p>
+                {idea.resolution && <p><b>{t.resolution}</b> {idea.resolution}</p>}
+                {idea.world && <p><b>{t.world}:</b> {idea.world}</p>}
                 {idea.firstShots.length > 0 && <div className="in-shots"><b>{t.firstShots}</b><ol>{idea.firstShots.map((s, k) => <li key={k}>{s}</li>)}</ol></div>}
                 {idea.from.length > 0 && <div className="in-from"><b>{t.from}</b>{idea.from.map((f, k) => <div key={k} className="in-fromrow"><div><small>{t.seen} {mark(f.at)}</small><p>{f.seen}</p></div><i aria-hidden="true">→</i><div><small>{t.became}</small><p>{f.became}</p></div></div>)}</div>}
                 <a className="btn primary" href={`/${lang}/write?idea=${x.id}.${i + 1}#stage-1`}>{t.use}</a>

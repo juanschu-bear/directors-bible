@@ -1128,8 +1128,8 @@
     "add": "Share a video",
     "frames": "{n} still frames",
     "sheets": "View still frames",
-    "running": "Being taken apart right now.",
-    "failed": "The analysis failed. Share the video once more.",
+    "running": "Being taken apart right now. The page updates by itself.",
+    "failed": "The analysis failed. Nothing is lost: the still frames are stored, you do not have to upload anything again.",
     "why": "Why it works",
     "take": "What you can take with you",
     "structure": "Structure, second by second",
@@ -1153,7 +1153,7 @@
       "thinking": "Taking it apart",
       "done": "Analysis is ready",
       "errRead": "This video cannot be read. Try MP4 or MOV.",
-      "errFailed": "The analysis failed. Nothing was saved.",
+      "errFailed": "The video could not be handed over. Nothing was saved. Try again.",
       "errBig": "The video makes still frames that are too large. Try a shorter recording.",
       "uploading": "Storing the video",
       "listening": "Listening and taking it apart",
@@ -1170,7 +1170,11 @@
       "other": "Another video",
       "end": "the end",
       "cost": "The analysis costs about {a} to {b}.",
-      "costSound": "Plus {c} for listening."
+      "costSound": "Plus {c} for listening.",
+      "errKept": "The analysis failed. Nothing is lost: you can start it again right below.",
+      "runsOn": "The connection dropped for a moment. Your video is stored and is still being analysed. The result appears below by itself.",
+      "errOffline": "No connection right now. Your video is already uploaded, you do not have to upload anything again. Tap \"Hand over again\" once you are back online.",
+      "again": "Hand over again"
     },
     "hook": "The opening",
     "camera": "Camera and framing",
@@ -1187,6 +1191,16 @@
     "jump": "Jump to {t} in the video",
     "noVideo": "No video is stored with this analysis, the time markers only show the place.",
     "markHint": "Every time marker in the analysis jumps the video to that moment.",
-    "costWas": "Cost: {x}"
+    "costWas": "Cost: {x}",
+    "retry": "Analyse again",
+    "retryBusy": "Analysing",
+    "retryCost": "Costs about {a} to {b}.",
+    "retryFail": "That did not work again. Try once more in a few minutes.",
+    "ideasMissing": "The analysis is done. The ideas could not be written yet.",
+    "ideasWrite": "Write the ideas",
+    "ideasRunning": "The ideas are being written right now.",
+    "heardFailed": "The sound could not be listened to. Only the picture was analysed.",
+    "noVoice": "You gave no subject, so these ideas are examples.",
+    "ideasSome": "Ideas for you"
   }
 }

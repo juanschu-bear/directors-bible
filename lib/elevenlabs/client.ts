@@ -17,10 +17,10 @@ export class ElevenClient{
   return voices
  }
  /** Writes down what is said in a stored audio or video file, word by word with times and speakers. Follows the official speech-to-text reference: multipart form, the file given by its URL. */
- async transcribe(url:string,model='scribe_v2'){
+ async transcribe(url:string,model='scribe_v2',timeout=240000){
   const send=async(field:string)=>{const form=new FormData();form.set('model_id',model);form.set(field,url);form.set('diarize','true');form.set('timestamps_granularity','word');form.set('tag_audio_events','true')
    let r:Response
-   try{r=await this.transport('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':this.key},body:form,redirect:'error',signal:AbortSignal.timeout(240000)})}catch{throw new ElevenError('elevenlabs_failed',502)}
+   try{r=await this.transport('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':this.key},body:form,redirect:'error',signal:AbortSignal.timeout(timeout)})}catch{throw new ElevenError('elevenlabs_failed',502)}
    return r}
   let r=await send('source_url');if(r.status===422||r.status===400)r=await send('cloud_storage_url')
   if(!r.ok)throw new ElevenError(r.status===401?'elevenlabs_key_invalid':r.status===402?'elevenlabs_quota':'elevenlabs_failed',r.status)

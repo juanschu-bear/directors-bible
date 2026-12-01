@@ -4,6 +4,7 @@ import { materialSummary } from '@/lib/variants'
 import { InspirationUpload } from '@/components/InspirationUpload'
 import { InspirationCard } from '@/components/InspirationCard'
 import { SubmitButton } from '@/components/SubmitButton'
+import { AutoRefresh } from '@/components/AutoRefresh'
 import { remove } from './actions'
 
 export const instant = false
@@ -21,6 +22,8 @@ export default async function InspirationPage() {
 
   return (
     <section className="screen" id="inspiration">
+      {/* While a video is being taken apart, the page re-reads itself: first the breakdown appears, then the ideas. */}
+      {items.some((i) => i.status === 'analysing') && <AutoRefresh seconds={8} />}
       <div className="wrap">
         <div className="head in-hero" style={{ marginTop: 40 }}>
           <div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div>

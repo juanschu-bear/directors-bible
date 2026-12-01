@@ -1128,8 +1128,8 @@
     "add": "Video teilen",
     "frames": "{n} Standbilder",
     "sheets": "Standbilder ansehen",
-    "running": "Wird gerade auseinandergenommen.",
-    "failed": "Die Auswertung ist fehlgeschlagen. Teile das Video noch einmal.",
+    "running": "Wird gerade auseinandergenommen. Die Seite aktualisiert sich von selbst.",
+    "failed": "Die Auswertung ist fehlgeschlagen. Es ist nichts verloren: Die Standbilder sind gespeichert, du musst nichts neu hochladen.",
     "why": "Warum es wirkt",
     "take": "Was du mitnehmen kannst",
     "structure": "Aufbau, Sekunde für Sekunde",
@@ -1153,7 +1153,7 @@
       "thinking": "Wird auseinandergenommen",
       "done": "Auswertung ist da",
       "errRead": "Dieses Video lässt sich nicht lesen. Versuch es als MP4 oder MOV.",
-      "errFailed": "Die Auswertung ist fehlgeschlagen. Es wurde nichts übernommen.",
+      "errFailed": "Das Video konnte nicht übergeben werden. Es wurde nichts gespeichert. Versuch es noch einmal.",
       "errBig": "Das Video ergibt zu große Standbilder. Versuch eine kürzere Aufnahme.",
       "uploading": "Video wird abgelegt",
       "listening": "Hört zu und nimmt es auseinander",
@@ -1170,7 +1170,11 @@
       "other": "Anderes Video",
       "end": "zum Ende",
       "cost": "Die Auswertung kostet ungefähr {a} bis {b}.",
-      "costSound": "Dazu {c} fürs Mithören."
+      "costSound": "Dazu {c} fürs Mithören.",
+      "errKept": "Die Auswertung ist fehlgeschlagen. Es ist nichts verloren: Unten kannst du sie direkt noch einmal starten.",
+      "runsOn": "Die Verbindung war kurz weg. Dein Video ist gespeichert und wird weiter ausgewertet. Das Ergebnis erscheint unten von selbst.",
+      "errOffline": "Gerade keine Verbindung. Dein Video ist schon hochgeladen, du musst nichts noch einmal hochladen. Tippe auf „Noch einmal übergeben“, sobald du wieder Netz hast.",
+      "again": "Noch einmal übergeben"
     },
     "hook": "Der Einstieg",
     "camera": "Kamera und Bildausschnitt",
@@ -1187,6 +1191,16 @@
     "jump": "Zu {t} im Video springen",
     "noVideo": "Zu dieser Auswertung ist kein Video gespeichert, die Zeitmarken zeigen nur die Stelle.",
     "markHint": "Jede Zeitmarke in der Auswertung springt im Video an diese Stelle.",
-    "costWas": "Kosten: {x}"
+    "costWas": "Kosten: {x}",
+    "retry": "Noch einmal auswerten",
+    "retryBusy": "Wird ausgewertet",
+    "retryCost": "Kostet ungefähr {a} bis {b}.",
+    "retryFail": "Das hat wieder nicht geklappt. Versuch es in ein paar Minuten noch einmal.",
+    "ideasMissing": "Die Auswertung steht. Die Ideen konnten noch nicht geschrieben werden.",
+    "ideasWrite": "Ideen schreiben",
+    "ideasRunning": "Die Ideen werden gerade geschrieben.",
+    "heardFailed": "Der Ton konnte nicht mitgehört werden. Ausgewertet wurde nur das Bild.",
+    "noVoice": "Du hast kein Thema angegeben, deshalb sind diese Ideen Beispiele.",
+    "ideasSome": "Ideen für dich"
   }
 }

@@ -1128,8 +1128,8 @@
     "add": "Compartir un video",
     "frames": "{n} fotogramas",
     "sheets": "Ver fotogramas",
-    "running": "Se está desarmando ahora.",
-    "failed": "El análisis falló. Comparte el video otra vez.",
+    "running": "Se está desarmando ahora. La página se actualiza sola.",
+    "failed": "El análisis falló. No se perdió nada: los fotogramas están guardados, no tienes que subir nada otra vez.",
     "why": "Por qué funciona",
     "take": "Lo que te puedes llevar",
     "structure": "Estructura, segundo a segundo",
@@ -1153,7 +1153,7 @@
       "thinking": "Desarmando el video",
       "done": "El análisis está listo",
       "errRead": "Este video no se puede leer. Prueba con MP4 o MOV.",
-      "errFailed": "El análisis falló. No se guardó nada.",
+      "errFailed": "No se pudo entregar el video. No se guardó nada. Inténtalo otra vez.",
       "errBig": "El video genera fotogramas demasiado grandes. Prueba con una grabación más corta.",
       "uploading": "Guardando el video",
       "listening": "Escuchando y desarmando",
@@ -1170,7 +1170,11 @@
       "other": "Otro video",
       "end": "el final",
       "cost": "El análisis cuesta entre {a} y {b}, más o menos.",
-      "costSound": "Más {c} por la escucha."
+      "costSound": "Más {c} por la escucha.",
+      "errKept": "El análisis falló. No se perdió nada: puedes iniciarlo otra vez aquí abajo.",
+      "runsOn": "La conexión se cortó un momento. Tu video está guardado y se sigue analizando. El resultado aparece abajo solo.",
+      "errOffline": "Ahora no hay conexión. Tu video ya está subido, no tienes que subir nada otra vez. Toca «Entregar otra vez» en cuanto tengas señal.",
+      "again": "Entregar otra vez"
     },
     "hook": "El arranque",
     "camera": "Cámara y encuadre",
@@ -1187,6 +1191,16 @@
     "jump": "Saltar a {t} en el video",
     "noVideo": "No hay video guardado con este análisis, las marcas de tiempo solo indican el momento.",
     "markHint": "Cada marca de tiempo del análisis salta a ese momento del video.",
-    "costWas": "Costo: {x}"
+    "costWas": "Costo: {x}",
+    "retry": "Analizar otra vez",
+    "retryBusy": "Analizando",
+    "retryCost": "Cuesta entre {a} y {b}, más o menos.",
+    "retryFail": "Otra vez no funcionó. Inténtalo de nuevo en unos minutos.",
+    "ideasMissing": "El análisis está listo. Las ideas todavía no se pudieron escribir.",
+    "ideasWrite": "Escribir las ideas",
+    "ideasRunning": "Las ideas se están escribiendo ahora.",
+    "heardFailed": "No se pudo escuchar el sonido. Solo se analizó la imagen.",
+    "noVoice": "No indicaste un tema, por eso estas ideas son ejemplos.",
+    "ideasSome": "Ideas para ti"
   }
 }

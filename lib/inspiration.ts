@@ -6,9 +6,10 @@ import { getProjectId } from './projects'
 import { MEDIA_BUCKET } from './media'
 import { AnthropicProvider } from './ai/anthropic'
 import type { AIProvider } from './ai/provider'
-import type { Json } from './supabase/database.types'
+import type { Database, Json } from './supabase/database.types'
 import { accountClient } from './elevenlabs/account'
-import { actualCost, PRICES, type Prices, analysisPrompt, inspirationAnalysis, inspirationRequest, parseAnalysis, SHEET_BYTES, slotRequest, transcriptLines, type InspirationAnalysis, type TranscriptLine } from './inspiration-shared'
+import { actualCost, estimateCost, estimateIdeasCost, inspirationRequest, packAnalysis, PRICES, readAnalysis, readMeta, retryRequest, SHEET_BYTES, slotRequest, transcriptLines, type InspirationMeta, type Prices } from './inspiration-shared'
+import { runRow, type RunIO, type RunStanding } from './inspiration-run'
 
 const sheetPath = (userId: string, id: string, i: number) => `${userId}/inspiration-${id}-${i + 1}.jpg`
 const videoPath = (userId: string, id: string) => `${userId}/inspiration-${id}-video`
@@ -46,41 +47,92 @@ export async function inspirationSlot(input: unknown) {
   return { id, bucket: MEDIA_BUCKET, sheets: await Promise.all(Array.from({ length: v.sheets }, (_, i) => link(sheetPath(userId, id, i)))), video: v.video ? await link(videoPath(userId, id)) : null }
 }
 
-/** Step 2: listens to the video if asked, lets the built-in intelligence take it apart, and keeps the result with the project. */
-export async function analyseInspiration(input: unknown, provider: AIProvider = new AnthropicProvider()) {
-  const v = inspirationRequest.parse(input)
-  const { userId } = await requireUser()
-  await ownProject(userId, v.projectId)
-  const db = adminClient(), store = db.storage.from(MEDIA_BUCKET)
-  const paths = Array.from({ length: v.sheets }, (_, i) => sheetPath(userId, v.id, i))
+/** The routes that run an analysis are cut off by the platform after 300 seconds (their maxDuration). A run that started longer ago than that is dead and can be started again. */
+const STALE_AFTER_MS = 310_000
+type Row = Database['public']['Tables']['inspirations']['Row']
+const viewStatus = (r: Pick<Row, 'status' | 'analysis' | 'created_at'>): 'analysing' | 'ready' | 'failed' =>
+  r.status === 'ready' ? 'ready' : r.status === 'analysing' && Date.now() - Date.parse(readMeta(r.analysis).startedAt ?? r.created_at) < STALE_AFTER_MS ? 'analysing' : 'failed'
+/** How things stand with 1 row, as both routes answer. */
+const standing = (r: Row): RunStanding => ({ id: r.id, status: viewStatus(r), heard: readMeta(r.analysis).heard, ideas: readAnalysis(r.analysis)?.ideas.length ?? 0 })
+
+async function loadSheets(paths: string[]) {
+  const store = adminClient().storage.from(MEDIA_BUCKET)
   const sheets = await Promise.all(paths.map(async (p) => {
     const file = await store.download(p)
     if (file.error) throw new Error('sheet_missing')
     return Buffer.from(await file.data.arrayBuffer())
   }))
   // A sheet must really be a JPEG of a sane size, whatever the browser sent.
-  if (sheets.some((b) => b.length > SHEET_BYTES || b.length < 200 || b[0] !== 0xff || b[1] !== 0xd8)) throw new Error('invalid_sheet')
-  const video = v.video ? await store.createSignedUrl(videoPath(userId, v.id), 3600) : null
+  if (sheets.length === 0 || sheets.some((b) => b.length > SHEET_BYTES || b.length < 200 || b[0] !== 0xff || b[1] !== 0xd8)) throw new Error('invalid_sheet')
+  return sheets
+}
+
+/** What a run reads and writes for 1 row. The course of the run itself is in inspiration-run, where it is tested. */
+function rowIO(row: Row, loaded?: Buffer[]): RunIO {
+  const db = adminClient()
+  return {
+    // Taking the row only succeeds while it still is as it was read, so 2 requests for the same row never both run it.
+    take: async (analysis) => {
+      const taken = await db.from('inspirations').update({ status: 'analysing', analysis: analysis as unknown as Json }).eq('id', row.id).eq('status', row.status).select('id')
+      if (taken.error) throw taken.error
+      return taken.data.length > 0
+    },
+    save: async ({ analysis, ...rest }) => {
+      const { error } = await db.from('inspirations').update({ ...rest, ...(analysis ? { analysis: analysis as unknown as Json } : {}) }).eq('id', row.id)
+      if (error) throw error
+    },
+    sheets: async () => loaded ?? loadSheets(row.sheet_paths),
+    listen: async (withinMs) => {
+      const connected = await db.from('elevenlabs_connections').select('user_id').eq('user_id', row.user_id).maybeSingle()
+      if (!connected.data) return null
+      const link = await db.storage.from(MEDIA_BUCKET).createSignedUrl(videoPath(row.user_id, row.id), 3600)
+      if (link.error || !link.data?.signedUrl) throw new Error('video_missing')
+      return transcriptLines((await (await accountClient(row.user_id)).transcribe(link.data.signedUrl, undefined, withinMs)).words)
+    },
+  }
+}
+const execute = (row: Row, provider: AIProvider, arrived: number, loaded?: Buffer[]) => runRow({ row, io: rowIO(row, loaded), provider, arrived })
+
+/**
+ * Step 2: listens to the video if asked, lets the built-in intelligence take it apart, and keeps the result with the project.
+ * The same hand-over may arrive more than once (a phone that lost its connection asks again): there is 1 run per video, and every further request is told how that run stands.
+ */
+export async function analyseInspiration(input: unknown, provider: AIProvider = new AnthropicProvider()) {
+  const arrived = Date.now()
+  const v = inspirationRequest.parse(input)
+  const { userId } = await requireUser()
+  await ownProject(userId, v.projectId)
+  const db = adminClient()
+  const known = async () => { const { data, error } = await db.from('inspirations').select('*').eq('id', v.id).eq('user_id', userId).maybeSingle(); if (error) throw error; return data }
+  const before = await known()
+  if (before) return standing(before)
+  const paths = Array.from({ length: v.sheets }, (_, i) => sheetPath(userId, v.id, i))
+  const sheets = await loadSheets(paths)
+  const video = v.video ? await db.storage.from(MEDIA_BUCKET).createSignedUrl(videoPath(userId, v.id), 60) : null
   const hasVideo = Boolean(video && !video.error && video.data?.signedUrl)
-  const row = { id: v.id, user_id: userId, project_id: v.projectId, title: v.title, liked: v.liked, voice: v.voice, language: v.language, duration: v.duration, frames: v.frames, sheet_paths: paths, analysis: { video: hasVideo } as Json }
-  const { error } = await db.from('inspirations').insert(row)
+  const meta: InspirationMeta = { video: hasVideo, range: v.to !== undefined || v.from > 0 ? [v.from, v.to ?? v.duration] : null, listen: v.sound && hasVideo, startedAt: new Date().toISOString(), heard: null, transcript: [] }
+  const { data: row, error } = await db.from('inspirations').insert({ id: v.id, user_id: userId, project_id: v.projectId, title: v.title, liked: v.liked, voice: v.voice, language: v.language, duration: v.duration, frames: v.frames, sheet_paths: paths, status: 'analysing', analysis: packAnalysis(meta, null, []) as unknown as Json }).select('*').single()
+  if (error) {
+    // 2 hand-overs of the same video at the same moment: the other one wrote the row first and runs it.
+    const other = error.code === '23505' ? await known() : null
+    if (other) return standing(other)
+    throw error
+  }
+  return execute(row, provider, arrived, sheets)
+}
+
+/** Starts again what did not finish: the whole analysis after a failure, or only the ideas when the breakdown is already there. Nothing is uploaded again. */
+export async function retryInspiration(input: unknown, provider: AIProvider = new AnthropicProvider()) {
+  const arrived = Date.now()
+  const { id } = retryRequest.parse(input)
+  const { userId } = await requireUser()
+  const { data: row, error } = await adminClient().from('inspirations').select('*').eq('id', id).eq('user_id', userId).is('archived_at', null).maybeSingle()
   if (error) throw error
-  let transcript: TranscriptLine[] | undefined, heard: 'yes' | 'no' | 'failed' = 'no'
-  if (v.sound && hasVideo) {
-    try { transcript = transcriptLines((await (await accountClient(userId)).transcribe(video!.data!.signedUrl)).words).filter((l) => (l.at ?? 0) >= v.from - 0.5 && (l.at ?? 0) <= (v.to ?? v.duration)); heard = transcript.length ? 'yes' : 'no' }
-    catch (e) { heard = 'failed'; console.error('inspiration transcript failed', e instanceof Error ? e.message.slice(0, 60) : 'unknown') }
-  }
-  try {
-    const result = await provider.stream({ ...analysisPrompt({ ...v, transcript }), images: sheets.map((b) => ({ base64: b.toString('base64'), mime: 'image/jpeg' as const })), maxTokens: 16000 }, () => {})
-    const analysis: InspirationAnalysis = { ...parseAnalysis(result.text), video: hasVideo, ...(v.to !== undefined || v.from > 0 ? { range: [v.from, v.to ?? v.duration] as [number, number] } : {}), ...(transcript?.length ? { transcript } : {}) }
-    const done = await db.from('inspirations').update({ status: 'ready', analysis: analysis as unknown as Json, model: result.model, input_tokens: result.usage.input_tokens, output_tokens: result.usage.output_tokens }).eq('id', v.id)
-    if (done.error) throw done.error
-    return { id: v.id, status: 'ready' as const, heard }
-  } catch (e) {
-    console.error('inspiration analysis failed', e instanceof Error ? e.message.slice(0, 80) : 'unknown')
-    await db.from('inspirations').update({ status: 'failed' }).eq('id', v.id)
-    return { id: v.id, status: 'failed' as const, heard }
-  }
+  if (!row) throw new Error('not_found')
+  const now = standing(row)
+  // A run that is still alive is left alone, and a finished one has nothing left to do.
+  if (now.status === 'analysing' || (now.status === 'ready' && now.ideas > 0)) return now
+  return execute(row, provider, arrived)
 }
 
 export async function listInspirations(projectId?: string) {
@@ -88,19 +140,31 @@ export async function listInspirations(projectId?: string) {
   const id = await getProjectId(projectId)
   const { data, error } = await supabase.from('inspirations').select('*').eq('project_id', id).is('archived_at', null).order('created_at', { ascending: false }).limit(30)
   if (error) throw error
-  const store = adminClient().storage.from(MEDIA_BUCKET)
-  const sign = async (path: string) => (path.startsWith(`${userId}/`) ? (await store.createSignedUrl(path, 3600)).data?.signedUrl ?? null : null)
-  return Promise.all(data.map(async (r) => {
-    const parsed = inspirationAnalysis.safeParse(r.analysis)
-    const hasVideo = (r.analysis as { video?: unknown } | null)?.video === true
+  const store = adminClient().storage.from(MEDIA_BUCKET), p = prices()
+  const metas = new Map(data.map((r) => [r.id, readMeta(r.analysis)]))
+  // Every address of the page is asked for in 1 request; what that does not return is asked for 1 by 1.
+  const wanted = data.flatMap((r) => [...r.sheet_paths, ...(metas.get(r.id)!.video ? [videoPath(userId, r.id)] : [])]).filter((path) => path.startsWith(`${userId}/`))
+  const address = new Map<string, string>()
+  if (wanted.length > 0) {
+    const all = await store.createSignedUrls(wanted, 3600).catch(() => null)
+    for (const s of all?.data ?? []) if (s.path && s.signedUrl && !s.error) address.set(s.path, s.signedUrl)
+    await Promise.all(wanted.filter((path) => !address.has(path)).map(async (path) => { const one = await store.createSignedUrl(path, 3600); if (one.data?.signedUrl) address.set(path, one.data.signedUrl) }))
+  }
+  const listen = data.some((r) => r.status !== 'ready') ? await canListen() : false
+  return data.map((r) => {
+    const meta = metas.get(r.id)!, analysis = readAnalysis(r.analysis), status = viewStatus(r), duration = Number(r.duration)
+    const ideasMissing = Boolean(analysis) && analysis!.ideas.length === 0
+    // What starting again would cost: everything when there is no breakdown yet, only the ideas otherwise.
+    const again = status === 'analysing' ? null : !analysis ? estimateCost(r.sheet_paths.map(() => ({ w: 2576, h: 2576 })), duration, listen && meta.listen && meta.video && meta.heard !== 'yes' && meta.heard !== 'no', p) : ideasMissing ? estimateIdeasCost(p) : null
     return {
-      id: r.id, title: r.title, liked: r.liked, voice: r.voice, status: r.status as 'analysing' | 'ready' | 'failed', duration: Number(r.duration), frames: r.frames, createdAt: r.created_at,
-      analysis: (parsed.success ? parsed.data : null) as InspirationAnalysis | null,
-      sheets: (await Promise.all(r.sheet_paths.map(sign))).filter((u): u is string => Boolean(u)),
-      video: hasVideo ? await sign(videoPath(userId, r.id)) : null,
-      cost: r.input_tokens != null && r.output_tokens != null ? actualCost(r.input_tokens, r.output_tokens, parsed.success && parsed.data.transcript?.length ? Number(r.duration) : 0, prices()) : null,
+      id: r.id, title: r.title, liked: r.liked, voice: r.voice, status, duration, frames: r.frames, createdAt: r.created_at,
+      analysis, ideasMissing, heard: meta.heard,
+      sheets: r.sheet_paths.map((path) => address.get(path)).filter((u): u is string => Boolean(u)),
+      video: meta.video ? address.get(videoPath(userId, r.id)) ?? null : null,
+      cost: r.input_tokens != null && r.output_tokens != null && r.input_tokens + r.output_tokens > 0 ? actualCost(r.input_tokens, r.output_tokens, meta.heard === 'yes' || meta.heard === 'no' ? duration : 0, p) : null,
+      retry: again ? { low: again.low + again.sound, high: again.high + again.sound } : null,
     }
-  }))
+  })
 }
 export type Inspiration = Awaited<ReturnType<typeof listInspirations>>[number]
 
@@ -110,8 +174,7 @@ export async function inspirationIdea(ref: string) {
   if (!z.uuid().safeParse(id).success || !/^[1-5]$/.test(n ?? '')) return null
   const { supabase } = await requireUser()
   const { data } = await supabase.from('inspirations').select('analysis').eq('id', id).is('archived_at', null).maybeSingle()
-  const parsed = inspirationAnalysis.safeParse(data?.analysis)
-  return parsed.success ? parsed.data.ideas[Number(n) - 1] ?? null : null
+  return readAnalysis(data?.analysis)?.ideas[Number(n) - 1] ?? null
 }
 /** Takes an inspiration off the page and frees the space its video took. */
 export async function archiveInspiration(id: string) {
