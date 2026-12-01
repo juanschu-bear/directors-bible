@@ -6,10 +6,11 @@ import { useRouter } from 'next/navigation'
 type Prompt = { id: string; name: string; version: number; placeholders: string[] }
 type Labels = { template: string; run: string; running: string; errMissing: string; errUpstream: string; errFailed: string }
 
-export function StageRunner({ stage, prompts, labels }: { stage: number; prompts: Prompt[]; labels: Labels }) {
+export function StageRunner({ stage, prompts, labels, initial, initialNote }: { stage: number; prompts: Prompt[]; labels: Labels; initial?: string; initialNote?: string }) {
   const router = useRouter()
   const [promptId, setPromptId] = useState(prompts[0]?.id ?? '')
-  const [values, setValues] = useState<Record<string, string>>({})
+  // An idea taken over from an inspiration lands in the first field, ready to run or to edit.
+  const [values, setValues] = useState<Record<string, string>>(() => (initial && prompts[0]?.placeholders[0] ? { [prompts[0].placeholders[0]]: initial } : {}))
   const [busy, setBusy] = useState(false)
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -59,6 +60,7 @@ export function StageRunner({ stage, prompts, labels }: { stage: number; prompts
           </select>
         </div>
       )}
+      {initial && initialNote && <p className="note">{initialNote}</p>}
       {prompt?.placeholders.map((k) => (
         <div className="field" key={k}><label htmlFor={`ph-${stage}-${k}`}>{k}</label>
           <textarea className="input" id={`ph-${stage}-${k}`} value={values[k] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [k]: e.target.value }))}></textarea>

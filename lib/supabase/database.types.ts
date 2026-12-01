@@ -1162,6 +1162,74 @@ export type Database = {
           },
         ]
       }
+      inspirations: {
+        Row: {
+          analysis: Json | null
+          archived_at: string | null
+          created_at: string
+          duration: number
+          frames: number
+          id: string
+          input_tokens: number | null
+          language: string
+          liked: string
+          model: string | null
+          output_tokens: number | null
+          project_id: string
+          sheet_paths: string[]
+          status: string
+          title: string
+          user_id: string
+          voice: string
+        }
+        Insert: {
+          analysis?: Json | null
+          archived_at?: string | null
+          created_at?: string
+          duration: number
+          frames: number
+          id?: string
+          input_tokens?: number | null
+          language?: string
+          liked?: string
+          model?: string | null
+          output_tokens?: number | null
+          project_id: string
+          sheet_paths?: string[]
+          status?: string
+          title: string
+          user_id: string
+          voice?: string
+        }
+        Update: {
+          analysis?: Json | null
+          archived_at?: string | null
+          created_at?: string
+          duration?: number
+          frames?: number
+          id?: string
+          input_tokens?: number | null
+          language?: string
+          liked?: string
+          model?: string | null
+          output_tokens?: number | null
+          project_id?: string
+          sheet_paths?: string[]
+          status?: string
+          title?: string
+          user_id?: string
+          voice?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inspirations_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       source_clips: {
         Row: {
           archived_at: string | null

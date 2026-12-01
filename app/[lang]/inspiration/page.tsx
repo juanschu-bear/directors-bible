@@ -1,0 +1,40 @@
+import { getDictionary, getLocale } from '../dictionaries'
+import { listInspirations } from '@/lib/inspiration'
+import { materialSummary } from '@/lib/variants'
+import { InspirationUpload } from '@/components/InspirationUpload'
+import { InspirationCard } from '@/components/InspirationCard'
+import { SubmitButton } from '@/components/SubmitButton'
+import { remove } from './actions'
+
+export const instant = false
+export const maxDuration = 300
+
+export default async function InspirationPage() {
+  const lang = await getLocale()
+  const dict = await getDictionary()
+  const t = dict.inspiration
+  // Until the migration has run, the page says so instead of failing.
+  const data = await Promise.all([listInspirations(), materialSummary()]).catch(() => null)
+  if (!data) return <section className="screen" id="inspiration"><div className="wrap"><div className="head" style={{ marginTop: 40 }}><div><h1>{t.title}</h1><p className="lead">{t.setup}</p></div></div></div></section>
+  const [items, summary] = data
+  const steps = [[t.s1, t.s1p], [t.s2, t.s2p], [t.s3, t.s3p]]
+
+  return (
+    <section className="screen" id="inspiration">
+      <div className="wrap">
+        <div className="head" style={{ marginTop: 40 }}>
+          <div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div>
+          <div className="panel next"><h3>{t.ruleTitle}</h3><p>{t.rule}</p></div>
+        </div>
+        <ol className="gl-steps">
+          {steps.map(([title, text], i) => <li key={title} className="gl-step"><span className="nr-no">{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
+        </ol>
+
+        <div className="sectitle"><h2>{t.add}</h2><p>{dict.gallery.project.replace('{x}', summary.project)}</p></div>
+        <InspirationUpload projectId={summary.projectId} lang={lang} lastVoice={items.find((i) => i.voice)?.voice ?? ''} t={t.up} />
+
+        {items.map((x) => <InspirationCard key={x.id} x={x} lang={lang} t={t} remove={<form action={remove.bind(null, x.id)}><SubmitButton className="gl-link">{dict.gallery.remove}</SubmitButton></form>} />)}
+      </div>
+    </section>
+  )
+}

@@ -19,7 +19,8 @@
     "projects": "Projects",
     "gallery": "Cut and gallery",
     "cut": "Director's Cut",
-    "material": "Material"
+    "material": "Material",
+    "inspiration": "Inspiration"
   },
   "board": {
     "shots": "shots",
@@ -778,7 +779,8 @@
     "editResult": "Correct the result by hand",
     "saveResult": "Save correction",
     "editHint": "The result in its data form. Change only the texts between the quotation marks.",
-    "editError": "The correction doesn't match this stage's form and was not saved."
+    "editError": "The correction doesn't match this stage's form and was not saved.",
+    "fromIdea": "Taken from the inspiration. You can still change the text."
   },
   "gen": {
     "quote": "Calculate cost",
@@ -1108,6 +1110,51 @@
         "elevenlabs_failed": "Speaking failed. Nothing was saved.",
         "failed": "Speaking failed. Nothing was saved."
       }
+    }
+  },
+  "inspiration": {
+    "title": "Inspiration",
+    "lead": "You find a video that blows you away. Here it is taken apart: why it works, and what of it belongs in your own videos.",
+    "setup": "This area is built in, but the database is 1 step short. Once the migration \"20261201000005_inspirations\" has run in the Supabase project directors-bible, you can share videos here.",
+    "ruleTitle": "A spark, not a rebuild",
+    "rule": "Rebuilding only makes worse copies. What carries over is the craft. Figures, world and words are made new, in your voice and for your subject.",
+    "s1": "Share a video",
+    "s1p": "Drag it in and say what you like about it.",
+    "s2": "Take it apart",
+    "s2p": "Structure, figures, world, text and rhythm are described, and why it works.",
+    "s3": "Your own ideas",
+    "s3p": "3 video ideas for your subject come out of it. 1 click puts one into the writing flow.",
+    "add": "Share a video",
+    "frames": "{n} still frames",
+    "sheets": "View still frames",
+    "running": "Being taken apart right now.",
+    "failed": "The analysis failed. Share the video once more.",
+    "why": "Why it works",
+    "take": "What you can take with you",
+    "more": "Full analysis",
+    "structure": "Structure",
+    "figures": "Figures",
+    "world": "World and light",
+    "captions": "Text on screen",
+    "rhythm": "Rhythm",
+    "ideas": "3 ideas for you",
+    "resolution": "Resolution:",
+    "use": "Develop this idea",
+    "up": {
+      "drop": "Drag the video here, for example a screen recording from your phone.",
+      "dropNow": "Let go and it starts",
+      "choose": "Choose video",
+      "liked": "What do you like about it?",
+      "likedHint": "e.g. the figures, the light, how the story resolves",
+      "voice": "Your subject and your voice",
+      "voiceHint": "What do you talk about, for whom, and in which tone? This applies to every idea.",
+      "note": "Your browser only pulls still frames. The video itself is not uploaded. Sound is not analysed yet.",
+      "reading": "Still frame {i} of {n}",
+      "thinking": "Taking it apart",
+      "done": "Analysis is ready",
+      "errRead": "This video cannot be read. Try MP4 or MOV.",
+      "errFailed": "The analysis failed. Nothing was saved.",
+      "errBig": "The video makes still frames that are too large. Try a shorter recording."
     }
   }
 }

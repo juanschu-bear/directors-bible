@@ -19,7 +19,8 @@
     "projects": "Proyectos",
     "gallery": "Montaje y galería",
     "cut": "Director's Cut",
-    "material": "Material"
+    "material": "Material",
+    "inspiration": "Inspiración"
   },
   "board": {
     "shots": "shots",
@@ -778,7 +779,8 @@
     "editResult": "Corregir el resultado a mano",
     "saveResult": "Guardar corrección",
     "editHint": "El resultado en su forma de datos. Cambia solo los textos entre comillas.",
-    "editError": "La corrección no coincide con la forma de esta etapa y no se guardó."
+    "editError": "La corrección no coincide con la forma de esta etapa y no se guardó.",
+    "fromIdea": "Tomado de la inspiración. Todavía puedes cambiar el texto."
   },
   "gen": {
     "quote": "Calcular coste",
@@ -1108,6 +1110,51 @@
         "elevenlabs_failed": "La grabación falló. No se guardó nada.",
         "failed": "La grabación falló. No se guardó nada."
       }
+    }
+  },
+  "inspiration": {
+    "title": "Inspiración",
+    "lead": "Encuentras un video que te vuela la cabeza. Aquí se desarma: por qué funciona y qué de eso pertenece a tus propios videos.",
+    "setup": "Esta área está construida, pero a la base de datos le falta 1 paso. Cuando la migración «20261201000005_inspirations» haya corrido en el proyecto de Supabase directors-bible, podrás compartir videos aquí.",
+    "ruleTitle": "Inspiración, no una copia",
+    "rule": "Reconstruir solo produce copias peores. Lo que se lleva es el oficio. Los personajes, el mundo y las palabras nacen de nuevo, en tu voz y para tu tema.",
+    "s1": "Compartir un video",
+    "s1p": "Arrástralo y di qué te gusta de él.",
+    "s2": "Desarmarlo",
+    "s2p": "Se describen la estructura, los personajes, el mundo, el texto y el ritmo, y por qué funciona.",
+    "s3": "Tus propias ideas",
+    "s3p": "De ahí salen 3 ideas de video para tu tema. 1 clic lleva una al flujo de escritura.",
+    "add": "Compartir un video",
+    "frames": "{n} fotogramas",
+    "sheets": "Ver fotogramas",
+    "running": "Se está desarmando ahora.",
+    "failed": "El análisis falló. Comparte el video otra vez.",
+    "why": "Por qué funciona",
+    "take": "Lo que te puedes llevar",
+    "more": "Análisis completo",
+    "structure": "Estructura",
+    "figures": "Personajes",
+    "world": "Mundo y luz",
+    "captions": "Texto en pantalla",
+    "rhythm": "Ritmo",
+    "ideas": "3 ideas para ti",
+    "resolution": "Desenlace:",
+    "use": "Desarrollar esta idea",
+    "up": {
+      "drop": "Arrastra el video aquí, por ejemplo una grabación de pantalla del móvil.",
+      "dropNow": "Suelta y empieza",
+      "choose": "Elegir video",
+      "liked": "¿Qué te gusta de él?",
+      "likedHint": "p. ej. los personajes, la luz, cómo se resuelve la historia",
+      "voice": "Tu tema y tu voz",
+      "voiceHint": "¿De qué hablas, para quién y en qué tono? Esto vale para todas las ideas.",
+      "note": "Tu navegador solo extrae fotogramas. El video no se sube. El sonido todavía no se analiza.",
+      "reading": "Fotograma {i} de {n}",
+      "thinking": "Desarmando el video",
+      "done": "El análisis está listo",
+      "errRead": "Este video no se puede leer. Prueba con MP4 o MOV.",
+      "errFailed": "El análisis falló. No se guardó nada.",
+      "errBig": "El video genera fotogramas demasiado grandes. Prueba con una grabación más corta."
     }
   }
 }

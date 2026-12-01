@@ -19,7 +19,8 @@
     "projects": "Projekte",
     "gallery": "Schnitt und Galerie",
     "cut": "Director's Cut",
-    "material": "Material"
+    "material": "Material",
+    "inspiration": "Inspiration"
   },
   "board": {
     "shots": "Shots",
@@ -778,7 +779,8 @@
     "editResult": "Ergebnis von Hand korrigieren",
     "saveResult": "Korrektur speichern",
     "editHint": "Das Ergebnis in seiner Datenform. Ändere nur die Texte zwischen den Anführungszeichen.",
-    "editError": "Die Korrektur passt nicht zur Form dieser Stufe und wurde nicht gespeichert."
+    "editError": "Die Korrektur passt nicht zur Form dieser Stufe und wurde nicht gespeichert.",
+    "fromIdea": "Übernommen aus der Inspiration. Du kannst den Text noch ändern."
   },
   "gen": {
     "quote": "Kosten berechnen",
@@ -1108,6 +1110,51 @@
         "elevenlabs_failed": "Das Einsprechen ist fehlgeschlagen. Es wurde nichts gespeichert.",
         "failed": "Das Einsprechen ist fehlgeschlagen. Es wurde nichts gespeichert."
       }
+    }
+  },
+  "inspiration": {
+    "title": "Inspiration",
+    "lead": "Du findest ein Video, das dich umhaut. Hier wird es auseinandergenommen: warum es wirkt, und was davon in deine eigenen Videos gehört.",
+    "setup": "Dieser Bereich ist eingebaut, aber der Datenbank fehlt noch 1 Schritt. Sobald die Migration „20261201000005_inspirations“ im Supabase-Projekt directors-bible gelaufen ist, kannst du hier Videos teilen.",
+    "ruleTitle": "Anregung, kein Nachbau",
+    "rule": "Nachbauen ergibt nur schlechtere Kopien. Übernommen wird die Machart. Figuren, Welt und Worte entstehen neu, in deiner Stimme und für dein Thema.",
+    "s1": "Video teilen",
+    "s1p": "Zieh es hinein und sag, was dir daran gefällt.",
+    "s2": "Auseinandernehmen",
+    "s2p": "Aufbau, Figuren, Welt, Schrift und Rhythmus werden beschrieben, und warum es funktioniert.",
+    "s3": "Eigene Ideen",
+    "s3p": "Daraus entstehen 3 Videoideen für dein Thema. 1 Klick trägt sie in den Schreib-Ablauf.",
+    "add": "Video teilen",
+    "frames": "{n} Standbilder",
+    "sheets": "Standbilder ansehen",
+    "running": "Wird gerade auseinandergenommen.",
+    "failed": "Die Auswertung ist fehlgeschlagen. Teile das Video noch einmal.",
+    "why": "Warum es wirkt",
+    "take": "Was du mitnehmen kannst",
+    "more": "Ganze Auswertung",
+    "structure": "Aufbau",
+    "figures": "Figuren",
+    "world": "Welt und Licht",
+    "captions": "Schrift im Bild",
+    "rhythm": "Rhythmus",
+    "ideas": "3 Ideen für dich",
+    "resolution": "Auflösung:",
+    "use": "Diese Idee ausarbeiten",
+    "up": {
+      "drop": "Zieh das Video hierher, zum Beispiel eine Bildschirmaufnahme vom Handy.",
+      "dropNow": "Loslassen, dann geht es los",
+      "choose": "Video auswählen",
+      "liked": "Was gefällt dir daran?",
+      "likedHint": "z. B. die Figuren, das Licht, wie die Geschichte aufgelöst wird",
+      "voice": "Dein Thema und deine Stimme",
+      "voiceHint": "Worüber sprichst du, für wen, und in welchem Ton? Das gilt für alle Ideen.",
+      "note": "Dein Browser zieht nur Standbilder heraus. Das Video selbst wird nicht hochgeladen. Der Ton wird noch nicht ausgewertet.",
+      "reading": "Standbild {i} von {n}",
+      "thinking": "Wird auseinandergenommen",
+      "done": "Auswertung ist da",
+      "errRead": "Dieses Video lässt sich nicht lesen. Versuch es als MP4 oder MOV.",
+      "errFailed": "Die Auswertung ist fehlgeschlagen. Es wurde nichts übernommen.",
+      "errBig": "Das Video ergibt zu große Standbilder. Versuch eine kürzere Aufnahme."
     }
   }
 }

@@ -40,6 +40,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
               {signedIn && (<>
               <Link href={`/${lang}/projects`}>{dict.nav.projects}</Link>
               <Link href={`/${lang}`}>{dict.nav.board}</Link>
+              <Link href={`/${lang}/inspiration`}>{dict.nav.inspiration}</Link>
               <Link href={`/${lang}/write`}>{dict.nav.write}</Link>
               <Link href={`/${lang}/bible`}>{dict.nav.bible}</Link>
               <Link href={`/${lang}/world`}>{dict.nav.world}</Link>

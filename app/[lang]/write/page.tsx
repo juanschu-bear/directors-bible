@@ -5,6 +5,8 @@ import { dependencies } from '@/lib/stage-contract'
 import { redirect } from 'next/navigation'
 import { approveStage, reopenStage, editStageRun } from '@/lib/stage-actions'
 import { StageRunner } from '@/components/StageRunner'
+import { inspirationIdea } from '@/lib/inspiration'
+import { ideaText } from '@/lib/inspiration-shared'
 
 export const instant = false
 
@@ -20,7 +22,9 @@ async function correct(id: string, lang: string, stage: number, form: FormData) 
 type Output = { text?: string; directions?: { title: string; concept: string }[]; recommendation?: number; assets?: unknown[]; rules?: unknown[]; sheets?: unknown[]; shots?: unknown[] }
 
 export default async function WritePage({ searchParams }: PageProps<'/[lang]/write'>) {
-  const failedStage = Number((await searchParams).error)
+  const query = await searchParams
+  const failedStage = Number(query.error)
+  const taken = typeof query.idea === 'string' ? await inspirationIdea(query.idea).catch(() => null) : null
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.write
@@ -92,7 +96,7 @@ export default async function WritePage({ searchParams }: PageProps<'/[lang]/wri
                   ? <div className="lock"><span>{t.locked.replace('{x}', missing.map((d) => `${d}. ${t.stages[d - 1]}`).join(', '))}</span></div>
                   : run?.status === 'approved' ? null
                   : list.length === 0 ? <p className="note">{t.noPrompt}</p>
-                  : <StageRunner stage={n} prompts={list.map((p) => ({ id: p.id, name: p.name, version: p.version, placeholders: p.placeholders }))} labels={{ template: t.template, run: run ? t.rerun : t.run, running: t.running, errMissing: t.errMissing, errUpstream: t.errUpstream, errFailed: t.errFailed }} />}
+                  : <StageRunner stage={n} prompts={list.map((p) => ({ id: p.id, name: p.name, version: p.version, placeholders: p.placeholders }))} labels={{ template: t.template, run: run ? t.rerun : t.run, running: t.running, errMissing: t.errMissing, errUpstream: t.errUpstream, errFailed: t.errFailed }} initial={n === 1 && taken ? ideaText(taken) : undefined} initialNote={t.fromIdea} />}
               </article>
             )
           })}
