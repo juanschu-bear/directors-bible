@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react'
 import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
+import { NavLinks } from '@/components/NavLinks'
 import { getDictionary, getLocale, locales } from './dictionaries'
 import { createClient } from '@/lib/supabase/server'
 import { logout } from './login/actions'
@@ -16,7 +17,7 @@ const body = localFont({ src: '../fonts/instrument-sans.woff2', variable: '--fon
 // so this segment is allowed to block instead of being prerendered.
 export const instant = false
 
-export const metadata: Metadata = { title: "Director's Bible" }
+export const metadata: Metadata = { title: "Director's OS" }
 
 export async function generateStaticParams() {
   return locales.map((lang) => ({ lang }))
@@ -35,24 +36,9 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
       <body>
         <header className="top">
           <div className="wrap">
-            <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s Bible</Link>
+            <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s OS</Link>
             <nav className="nav" aria-label={dict.shell.screens}>
-              {signedIn && (<>
-              <Link href={`/${lang}/projects`}>{dict.nav.projects}</Link>
-              <Link href={`/${lang}`}>{dict.nav.board}</Link>
-              <Link href={`/${lang}/inspiration`}>{dict.nav.inspiration}</Link>
-              <Link href={`/${lang}/write`}>{dict.nav.write}</Link>
-              <Link href={`/${lang}/bible`}>{dict.nav.bible}</Link>
-              <Link href={`/${lang}/world`}>{dict.nav.world}</Link>
-              <Link href={`/${lang}/video`}>{dict.nav.video}</Link>
-              <Link href={`/${lang}/production`}>{dict.nav.production}</Link>
-              <Link href={`/${lang}/material`}>{dict.nav.material}</Link>
-              <Link href={`/${lang}/gallery`}>{dict.nav.gallery}</Link>
-              <Link href={`/${lang}/cut`}>{dict.nav.cut}</Link>
-              <Link href={`/${lang}/export`}>{dict.nav.export}</Link>
-              <Link href={`/${lang}/prompts`}>{dict.nav.prompts}</Link>
-              <Link href={`/${lang}/guide`}>{dict.nav.guide}</Link>
-            </>)}
+              {signedIn && <NavLinks lang={lang} items={[{ path: '/projects', label: dict.nav.projects }, { path: '', label: dict.nav.board }, { path: '/inspiration', label: dict.nav.inspiration }, { path: '/write', label: dict.nav.write }, { path: '/bible', label: dict.nav.bible }, { path: '/world', label: dict.nav.world }, { path: '/video', label: dict.nav.video }, { path: '/production', label: dict.nav.production }, { path: '/material', label: dict.nav.material }, { path: '/gallery', label: dict.nav.gallery }, { path: '/cut', label: dict.nav.cut }, { path: '/export', label: dict.nav.export }, { path: '/prompts', label: dict.nav.prompts }, { path: '/guide', label: dict.nav.guide }]} />}
             </nav>
             <span className="lang" role="group" aria-label={dict.shell.language}>
               {locales.map((l) => (

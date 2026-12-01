@@ -1058,3 +1058,7 @@ textarea.nr-text{min-height:3.6rem;height:auto;field-sizing:content}
 @keyframes in-rise{from{opacity:0;transform:translateY(14px)}}
 @media (prefers-reduced-motion:reduce){.in-ideas>li{animation:none;transition:none}}
 @media (max-width:560px){.in-ideas>li{grid-template-columns:minmax(0,1fr)}.in-beats::before{left:4.25rem}}
+
+/* The page you are on is always marked in the menu */
+.nav a[aria-current=page]{color:#14100A;background:linear-gradient(135deg,var(--brass),color-mix(in oklab,var(--brass) 70%,var(--coral)));font-weight:650;box-shadow:0 6px 18px -8px var(--brass)}
+.nav a[aria-current=page]:hover{color:#14100A;background:linear-gradient(135deg,var(--brass),color-mix(in oklab,var(--brass) 70%,var(--coral)))}
