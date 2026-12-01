@@ -15,18 +15,18 @@ export default async function InspirationPage() {
   const t = dict.inspiration
   // Until the migration has run, the page says so instead of failing.
   const data = await Promise.all([listInspirations(), materialSummary()]).catch(() => null)
-  if (!data) return <section className="screen" id="inspiration"><div className="wrap"><div className="head" style={{ marginTop: 40 }}><div><h1>{t.title}</h1><p className="lead">{t.setup}</p></div></div></div></section>
+  if (!data) return <section className="screen" id="inspiration"><div className="wrap"><div className="head in-hero" style={{ marginTop: 40 }}><div><h1>{t.title}</h1><p className="lead">{t.setup}</p></div></div></div></section>
   const [items, summary] = data
   const steps = [[t.s1, t.s1p], [t.s2, t.s2p], [t.s3, t.s3p]]
 
   return (
     <section className="screen" id="inspiration">
       <div className="wrap">
-        <div className="head" style={{ marginTop: 40 }}>
+        <div className="head in-hero" style={{ marginTop: 40 }}>
           <div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div>
-          <div className="panel next"><h3>{t.ruleTitle}</h3><p>{t.rule}</p></div>
+          <div className="panel next in-rule"><h3>{t.ruleTitle}</h3><p>{t.rule}</p></div>
         </div>
-        <ol className="gl-steps">
+        <ol className="gl-steps in-steps">
           {steps.map(([title, text], i) => <li key={title} className="gl-step"><span className="nr-no">{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
         </ol>
 

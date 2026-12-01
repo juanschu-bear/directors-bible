@@ -1013,3 +1013,48 @@ textarea.nr-text{min-height:3.6rem;height:auto;field-sizing:content}
 .in-figs span{color:var(--muted);font-size:.9rem}
 .in-fail{color:var(--coral);font-weight:600}
 @media (max-width:560px){.in-ideas>li{grid-template-columns:minmax(0,1fr)}.in-card{padding:16px}}
+
+/* Inspiration, colour: every kind of content has its own colour, so the page reads at a glance */
+.c-brass{--c:var(--brassink);--cbg:var(--brassbg)}.c-teal{--c:var(--teal);--cbg:var(--tealbg)}.c-coral{--c:var(--coral);--cbg:var(--coralbg)}.c-slate{--c:var(--slate);--cbg:var(--slatebg)}
+.in-hero{position:relative;isolation:isolate}
+.in-hero::before{content:"";position:absolute;z-index:-1;inset:-70px -40px -50px;pointer-events:none;border-radius:40px;filter:blur(8px);
+ background:radial-gradient(38rem 16rem at 8% 20%,color-mix(in oklab,var(--brass) 24%,transparent),transparent 70%),radial-gradient(30rem 14rem at 52% 90%,color-mix(in oklab,var(--teal) 20%,transparent),transparent 70%),radial-gradient(26rem 14rem at 96% 10%,color-mix(in oklab,var(--coral) 20%,transparent),transparent 70%)}
+.in-hero h1{background:linear-gradient(100deg,var(--ink) 30%,var(--brassink) 62%,var(--coral));-webkit-background-clip:text;background-clip:text;color:transparent}
+.in-rule{border-color:color-mix(in oklab,var(--coral) 45%,var(--line));background:linear-gradient(150deg,var(--coralbg),var(--surface) 70%)}
+.in-rule h3{color:var(--coral)}
+.in-steps .gl-step{position:relative;overflow:hidden;border-color:color-mix(in oklab,var(--c) 40%,var(--line));background:linear-gradient(150deg,var(--cbg),var(--surface) 65%)}
+.in-steps .gl-step:nth-child(1){--c:var(--brassink);--cbg:var(--brassbg)}.in-steps .gl-step:nth-child(2){--c:var(--teal);--cbg:var(--tealbg)}.in-steps .gl-step:nth-child(3){--c:var(--coral);--cbg:var(--coralbg)}
+.in-steps .gl-step .nr-no{background:var(--c);color:var(--bg);font-weight:700;box-shadow:0 0 0 4px color-mix(in oklab,var(--c) 22%,transparent)}
+.in-steps .gl-step h3{color:var(--c)}
+.in-up{background:linear-gradient(165deg,var(--surface),color-mix(in oklab,var(--tealbg) 60%,var(--surface)))}
+.in-up .gl-drop{border-color:color-mix(in oklab,var(--teal) 50%,var(--line));background:radial-gradient(28rem 9rem at 50% 0%,color-mix(in oklab,var(--teal) 14%,transparent),transparent 75%)}
+.in-fields textarea:focus-visible{outline:2px solid var(--teal);outline-offset:1px;border-color:transparent}
+.in-card{position:relative;overflow:hidden}
+.in-card::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,var(--brass),var(--teal),var(--slate),var(--coral))}
+.in-sum{padding-left:18px;border-left:3px solid var(--brass)}
+.in-card section[class^=c-]{border-color:color-mix(in oklab,var(--c) 38%,var(--line));background:linear-gradient(155deg,var(--cbg),var(--bg) 70%);box-shadow:0 14px 30px -22px color-mix(in oklab,var(--c) 70%,transparent)}
+.in-card section[class^=c-] h3{color:var(--c);display:flex;align-items:center;gap:8px}
+.in-card section[class^=c-] h3::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in oklab,var(--c) 22%,transparent)}
+.in-card section[class^=c-] li::marker{color:var(--c)}
+.in-card section p{color:var(--ink);opacity:.86}
+.in-beats{position:relative}
+.in-beats::before{content:"";position:absolute;left:4.55rem;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--slate),transparent)}
+.in-beats li{grid-template-columns:3.9rem 12px minmax(0,1fr)!important;align-items:start}
+.in-beats li::before{content:"";grid-column:2;grid-row:1;width:10px;height:10px;margin-top:.42em;border-radius:50%;background:var(--bg);border:2px solid var(--slate);position:relative}
+.in-beats li span{grid-column:1;grid-row:1;color:var(--slate);font-weight:600}
+.in-ideas-title{display:flex;align-items:center;gap:12px}
+.in-ideas-title::after{content:"";flex:1;height:2px;background:linear-gradient(90deg,var(--brass),var(--teal),var(--coral),transparent)}
+.in-ideas>li{position:relative;overflow:hidden;border-color:color-mix(in oklab,var(--c) 42%,var(--line));background:radial-gradient(26rem 12rem at 100% 0%,color-mix(in oklab,var(--c) 16%,transparent),transparent 70%),linear-gradient(150deg,var(--cbg),var(--surface) 60%);box-shadow:0 22px 44px -28px color-mix(in oklab,var(--c) 75%,transparent);transition:transform .2s cubic-bezier(.23,1,.32,1),box-shadow .2s cubic-bezier(.23,1,.32,1);animation:in-rise .5s cubic-bezier(.23,1,.32,1) both}
+.in-ideas>li:nth-child(2){animation-delay:.07s}.in-ideas>li:nth-child(3){animation-delay:.14s}
+@media (hover:hover){.in-ideas>li:hover{transform:translateY(-3px);box-shadow:0 30px 54px -26px color-mix(in oklab,var(--c) 85%,transparent)}}
+.in-ideas>li .nr-no{width:40px;height:40px;font-size:1.1rem;font-weight:700;background:var(--c);color:var(--bg);box-shadow:0 0 0 5px color-mix(in oklab,var(--c) 20%,transparent)}
+.in-ideas>li{grid-template-columns:40px minmax(0,1fr)}
+.in-ideas h4{font-size:1.5rem}
+.in-hook{color:var(--c);font-size:1.08rem}
+.in-figs li{background:color-mix(in oklab,var(--c) 14%,var(--surface));border:1px solid color-mix(in oklab,var(--c) 34%,transparent)}
+.in-figs b{color:var(--c)}
+.in-ideas .btn.primary{background:var(--c);color:var(--bg);border-color:transparent}
+.in-ideas .btn.primary:active{transform:scale(.97)}
+@keyframes in-rise{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.in-ideas>li{animation:none;transition:none}}
+@media (max-width:560px){.in-ideas>li{grid-template-columns:minmax(0,1fr)}.in-beats::before{left:4.25rem}}

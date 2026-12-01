@@ -17,23 +17,23 @@ export function InspirationCard({ x, lang, t, remove }: { x: InspirationView; la
             {x.status !== 'ready' || !x.analysis ? <p className="in-fail">{x.status === 'analysing' ? t.running : t.failed}</p> : (<>
               <p className="in-sum">{x.analysis.summary}</p>
               <div className="in-grid">
-                <section><h3>{t.why}</h3><ul>{x.analysis.whyItWorks.map((w) => <li key={w}>{w}</li>)}</ul></section>
-                <section><h3>{t.take}</h3><ul>{x.analysis.takeaways.map((w) => <li key={w}>{w}</li>)}</ul></section>
+                <section className="c-teal"><h3>{t.why}</h3><ul>{x.analysis.whyItWorks.map((w) => <li key={w}>{w}</li>)}</ul></section>
+                <section className="c-brass"><h3>{t.take}</h3><ul>{x.analysis.takeaways.map((w) => <li key={w}>{w}</li>)}</ul></section>
               </div>
               <details className="in-more">
                 <summary>{t.more}</summary>
-                {x.analysis.structure.length > 0 && <section><h3>{t.structure}</h3><ol className="in-beats">{x.analysis.structure.map((b, i) => <li key={i}><span>{b.at}</span>{b.what}</li>)}</ol></section>}
+                {x.analysis.structure.length > 0 && <section className="c-slate"><h3>{t.structure}</h3><ol className="in-beats">{x.analysis.structure.map((b, i) => <li key={i}><span>{b.at}</span>{b.what}</li>)}</ol></section>}
                 <div className="in-grid">
-                  <section><h3>{t.figures}</h3><p>{x.analysis.figures}</p></section>
-                  <section><h3>{t.world}</h3><p>{x.analysis.world}</p></section>
-                  <section><h3>{t.captions}</h3><p>{x.analysis.captions}</p></section>
-                  <section><h3>{t.rhythm}</h3><p>{x.analysis.rhythm}</p></section>
+                  <section className="c-coral"><h3>{t.figures}</h3><p>{x.analysis.figures}</p></section>
+                  <section className="c-teal"><h3>{t.world}</h3><p>{x.analysis.world}</p></section>
+                  <section className="c-brass"><h3>{t.captions}</h3><p>{x.analysis.captions}</p></section>
+                  <section className="c-slate"><h3>{t.rhythm}</h3><p>{x.analysis.rhythm}</p></section>
                 </div>
               </details>
               <h3 className="in-ideas-title">{t.ideas}</h3>
               <ol className="in-ideas">
                 {x.analysis.ideas.map((idea, i) => (
-                  <li key={idea.title}>
+                  <li key={idea.title} className={['c-brass', 'c-teal', 'c-coral'][i % 3]}>
                     <span className="nr-no">{i + 1}</span>
                     <div>
                       <h4>{idea.title}</h4>
