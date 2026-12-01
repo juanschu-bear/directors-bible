@@ -2,10 +2,12 @@
 
 import { useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { SubmitButton } from '@/components/SubmitButton'
+import { develop } from '@/app/[lang]/inspiration/actions'
 import { clock, money, type InspirationAnalysis } from '@/lib/inspiration-shared'
 
 export type InspirationView = { id: string; title: string; status: 'analysing' | 'ready' | 'failed'; frames: number; createdAt: string; analysis: InspirationAnalysis | null; sheets: string[]; video: string | null; cost: number | null; voice: string; heard: 'yes' | 'no' | 'failed' | null; retry: { low: number; high: number } | null; category: string; brand: boolean; rewrite: { low: number; high: number } | null }
-export type CardLabels = Record<'frames' | 'sheets' | 'running' | 'failed' | 'hook' | 'why' | 'take' | 'structure' | 'camera' | 'figures' | 'world' | 'captions' | 'rhythm' | 'sound' | 'lines' | 'psychology' | 'weak' | 'formula' | 'ideas' | 'resolution' | 'use' | 'from' | 'seen' | 'became' | 'firstShots' | 'transcript' | 'jump' | 'noVideo' | 'markHint' | 'costWas' | 'retry' | 'retryBusy' | 'retryCost' | 'retryFail' | 'ideasMissing' | 'ideasWrite' | 'ideasRunning' | 'ideasSome' | 'heardFailed' | 'noBrand' | 'toBrand' | 'ideasAgain' | 'ideasAgainBusy' | 'ideasAgainFail', string>
+export type CardLabels = Record<'useNote' | 'frames' | 'sheets' | 'running' | 'failed' | 'hook' | 'why' | 'take' | 'structure' | 'camera' | 'figures' | 'world' | 'captions' | 'rhythm' | 'sound' | 'lines' | 'psychology' | 'weak' | 'formula' | 'ideas' | 'resolution' | 'use' | 'from' | 'seen' | 'became' | 'firstShots' | 'transcript' | 'jump' | 'noVideo' | 'markHint' | 'costWas' | 'retry' | 'retryBusy' | 'retryCost' | 'retryFail' | 'ideasMissing' | 'ideasWrite' | 'ideasRunning' | 'ideasSome' | 'heardFailed' | 'noBrand' | 'toBrand' | 'ideasAgain' | 'ideasAgainBusy' | 'ideasAgainFail', string>
 
 /** Starts again what did not finish. The button shows that it is working; the page itself shows the progress, because it re-reads while a run is alive. */
 function Retry({ id, label, cost, lang, t, ideas = false, quiet = false }: { id: string; label: string; cost: { low: number; high: number } | null; lang: string; t: CardLabels; /** Write the ideas anew although there are some. */ ideas?: boolean; quiet?: boolean }) {
@@ -113,7 +115,8 @@ export function InspirationCard({ x, lang, t, remove }: { x: InspirationView; la
                 {idea.world && <p><b>{t.world}:</b> {idea.world}</p>}
                 {idea.firstShots.length > 0 && <div className="in-shots"><b>{t.firstShots}</b><ol>{idea.firstShots.map((s, k) => <li key={k}>{s}</li>)}</ol></div>}
                 {idea.from.length > 0 && <div className="in-from"><b>{t.from}</b>{idea.from.map((f, k) => <div key={k} className="in-fromrow"><div><small>{t.seen} {mark(f.at)}</small><p>{f.seen}</p></div><i aria-hidden="true">→</i><div><small>{t.became}</small><p>{f.became}</p></div></div>)}</div>}
-                <a className="btn primary" href={`/${lang}/write?idea=${x.id}.${i + 1}#stage-1`}>{t.use}</a>
+                <form action={develop.bind(null, `${x.id}.${i + 1}`, lang)}><SubmitButton className="btn primary">{t.use}</SubmitButton></form>
+                <small className="in-usenote">{t.useNote}</small>
               </div>
             </li>
           ))}

@@ -1225,7 +1225,8 @@
     "category": "Kategorie",
     "categoryHint": "Kategorie",
     "sort": "Einordnen",
-    "suggest": "Vorschläge:"
+    "suggest": "Vorschläge:",
+    "useNote": "Legt dafür ein eigenes Projekt an."
   },
   "knowledge": {
     "title": "Wissensbasis",
@@ -1308,5 +1309,35 @@
       "fileBad": "Das ist keine Textdatei oder sie ist zu groß. Füge den Text bitte ein.",
       "save": "In die Wissensbasis"
     }
+  },
+  "chain": {
+    "title": "Komplett ausarbeiten",
+    "lead": "1 Druck schreibt alles von der Idee bis zum Shot-Plan und gibt jeden Schritt frei. Danach fragt die Plattform 1 Mal nach den Bildern für Orte, Figuren und Gegenstände.",
+    "start": "Alles ausarbeiten",
+    "resume": "Weiter ab Schritt {x}",
+    "stop": "Nach diesem Schritt anhalten",
+    "stopping": "Hält nach diesem Schritt an …",
+    "stopped": "Angehalten. Alles bis hierhin ist gespeichert.",
+    "writing": "schreibt",
+    "approving": "gibt frei",
+    "waiting": "wartet",
+    "done": "fertig",
+    "total": "Zeit bisher",
+    "needs": "Schritt {x} braucht dich: Seine Vorlage fragt nach etwas, das die Plattform nicht selbst weiß. Füll ihn unten aus, dann geht es von dort weiter.",
+    "needsIdea": "Schritt 1 braucht eine Idee. Geh in die Inspiration und drück an einer Idee „Diese Idee ausarbeiten“.",
+    "failed": "Ein Schritt ist nicht durchgelaufen. Alles davor ist gespeichert. Drück noch einmal, dann geht es dort weiter.",
+    "written": "Fertig geschrieben",
+    "images": "Bilder für die Welt",
+    "imagesLead": "Alle 8 Schritte sind geschrieben und freigegeben. Jetzt fehlen die Bilder.",
+    "quoting": "Rechnet …",
+    "imagesMax": "{n} Bilder, höchstens {c} Credits, je bis zu 3 Versuche mit Prüfung.",
+    "imagesUnknown": "{n} Bilder. Für dieses Modell ist kein Preis hinterlegt, die Kosten zeigt danach die Produktion.",
+    "imagesStart": "Bilder erzeugen",
+    "imagesStarted": "{n} Bilder werden erzeugt. Sie erscheinen in der Welt, sobald sie fertig sind.",
+    "imagesNone": "In der Welt fehlt kein Bild mehr.",
+    "imagesOff": "Für die Bilder fehlt die Verbindung: Verbinde Buzzy unter Produktion und lade dort die Modelle.",
+    "imagesFailed": "Die Bilder ließen sich nicht starten. Prüf die Verbindung unter Produktion.",
+    "toWorld": "Zur Welt",
+    "tab": "Lass diese Seite offen, solange geschrieben wird. Jeder fertige Schritt ist sofort gespeichert."
   }
 }

@@ -380,3 +380,11 @@ test('a place comes empty and a prop alone, so every shot can build on them',asy
  const place=worldPrompt('location','Archiv','Ein Archiv bei Nacht.'),prop=worldPrompt('prop','Zettel','Ein gelber Zettel.')
  assert.match(place,/"Archiv": Ein Archiv bei Nacht\./);assert.match(place,/No people/);assert.match(prop,/Only this one object/);assert.match(prop,/"Zettel": Ein gelber Zettel\./)
 })
+
+test('the run in one go fills later steps from earlier ones and stops where it would have to guess',async()=>{
+ const {chainValues}=await import('../lib/idea-chain')
+ assert.deepEqual(chainValues([],{}),{})
+ assert.deepEqual(chainValues(['NUMBER'],{recommendation:3}),{NUMBER:'3'})
+ assert.deepEqual(chainValues(['PASTE APPROVED SCRIPT HERE'],{script:'INT. ARCHIV'}),{'PASTE APPROVED SCRIPT HERE':'INT. ARCHIV'})
+ assert.equal(chainValues(['NUMBER'],{}),null,'no recommendation: stop');assert.equal(chainValues(['Brand colours'],{recommendation:1,script:'x'}),null,'an unknown field: stop')
+})

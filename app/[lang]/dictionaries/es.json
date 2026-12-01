@@ -1225,7 +1225,8 @@
     "category": "Categoría",
     "categoryHint": "Categoría",
     "sort": "Ordenar",
-    "suggest": "Propuestas:"
+    "suggest": "Propuestas:",
+    "useNote": "Crea un proyecto propio para ella."
   },
   "knowledge": {
     "title": "Base de conocimiento",
@@ -1308,5 +1309,35 @@
       "fileBad": "No es un archivo de texto o es demasiado grande. Pega el texto.",
       "save": "A la base de conocimiento"
     }
+  },
+  "chain": {
+    "title": "Desarrollar por completo",
+    "lead": "1 toque escribe todo, de la idea al plan de tomas, y aprueba cada paso. Después la plataforma pregunta 1 vez por las imágenes de lugares, personajes y objetos.",
+    "start": "Desarrollar todo",
+    "resume": "Seguir desde el paso {x}",
+    "stop": "Parar después de este paso",
+    "stopping": "Para después de este paso …",
+    "stopped": "En pausa. Todo hasta aquí está guardado.",
+    "writing": "escribe",
+    "approving": "aprueba",
+    "waiting": "espera",
+    "done": "listo",
+    "total": "Tiempo hasta ahora",
+    "needs": "El paso {x} te necesita: su plantilla pide algo que la plataforma no sabe sola. Llénalo abajo y sigue desde ahí.",
+    "needsIdea": "El paso 1 necesita una idea. Ve a Inspiración y pulsa «Desarrollar esta idea» en una idea.",
+    "failed": "Un paso no terminó. Todo lo anterior está guardado. Pulsa otra vez y sigue ahí.",
+    "written": "Escrito",
+    "images": "Imágenes para el mundo",
+    "imagesLead": "Los 8 pasos están escritos y aprobados. Ahora faltan las imágenes.",
+    "quoting": "Calculando …",
+    "imagesMax": "{n} imágenes, como máximo {c} créditos, hasta 3 intentos revisados cada una.",
+    "imagesUnknown": "{n} imágenes. Este modelo no tiene precio guardado; el costo aparece después en Producción.",
+    "imagesStart": "Crear imágenes",
+    "imagesStarted": "Se están creando {n} imágenes. Aparecen en el mundo en cuanto estén listas.",
+    "imagesNone": "Ya no falta ninguna imagen en el mundo.",
+    "imagesOff": "Falta la conexión para las imágenes: conecta Buzzy en Producción y carga allí los modelos.",
+    "imagesFailed": "No se pudieron iniciar las imágenes. Revisa la conexión en Producción.",
+    "toWorld": "Al mundo",
+    "tab": "Deja esta página abierta mientras escribe. Cada paso terminado queda guardado al instante."
   }
 }

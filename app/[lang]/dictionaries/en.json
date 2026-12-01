@@ -1225,7 +1225,8 @@
     "category": "Category",
     "categoryHint": "Category",
     "sort": "Sort in",
-    "suggest": "Proposals:"
+    "suggest": "Proposals:",
+    "useNote": "Creates a project of its own for it."
   },
   "knowledge": {
     "title": "Knowledge base",
@@ -1308,5 +1309,35 @@
       "fileBad": "That is not a text file, or it is too large. Please paste the text.",
       "save": "Into the knowledge base"
     }
+  },
+  "chain": {
+    "title": "Develop completely",
+    "lead": "1 press writes everything from the idea to the shot plan and approves each step. Then the platform asks once for the images of places, figures and props.",
+    "start": "Develop everything",
+    "resume": "Continue from step {x}",
+    "stop": "Stop after this step",
+    "stopping": "Stopping after this step …",
+    "stopped": "Stopped. Everything up to here is saved.",
+    "writing": "writing",
+    "approving": "approving",
+    "waiting": "waiting",
+    "done": "done",
+    "total": "Time so far",
+    "needs": "Step {x} needs you: its template asks for something the platform does not know by itself. Fill it in below, then it continues from there.",
+    "needsIdea": "Step 1 needs an idea. Go to Inspiration and press \"Develop this idea\" on an idea.",
+    "failed": "A step did not go through. Everything before it is saved. Press again and it continues there.",
+    "written": "Written",
+    "images": "Images for the world",
+    "imagesLead": "All 8 steps are written and approved. Now the images are missing.",
+    "quoting": "Calculating …",
+    "imagesMax": "{n} images, at most {c} credits, up to 3 checked tries each.",
+    "imagesUnknown": "{n} images. No price is stored for this model; Production shows the cost afterwards.",
+    "imagesStart": "Create images",
+    "imagesStarted": "{n} images are being created. They appear in the world as soon as they are done.",
+    "imagesNone": "No image is missing in the world.",
+    "imagesOff": "The connection for images is missing: connect Buzzy under Production and load the models there.",
+    "imagesFailed": "The images could not be started. Check the connection under Production.",
+    "toWorld": "To the world",
+    "tab": "Keep this page open while it writes. Every finished step is saved at once."
   }
 }

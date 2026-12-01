@@ -6,6 +6,9 @@ import { redirect } from 'next/navigation'
 import { approveStage, reopenStage, editStageRun } from '@/lib/stage-actions'
 import { StageRunner } from '@/components/StageRunner'
 import { inspirationIdea } from '@/lib/inspiration'
+import { IdeaChain, type ChainStep } from '@/components/IdeaChain'
+import { catalog, pick } from '@/lib/catalog'
+import { getProjectId } from '@/lib/projects'
 
 export const instant = false
 
@@ -27,12 +30,21 @@ export default async function WritePage({ searchParams }: PageProps<'/[lang]/wri
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.write
-  const [prompts, runs] = await Promise.all([listPrompts(), listStageRuns()])
+  const [prompts, runs, imageModels, projectId] = await Promise.all([listPrompts(), listStageRuns(), catalog('image').catch(() => []), getProjectId()])
   const chip: Record<string, [string, string]> = { approved: ['frei', t.sApproved], draft: ['pruefung', t.sDraft], outdated: ['korrigieren', t.sOutdated], failed: ['korrigieren', t.sFailed], running: ['prompt', t.sRunning] }
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const stages = [1, 2, 3, 4, 5, 6, 7, 8]
   const latest = (n: number) => runs.find((r) => r.stage === n && r.status !== 'failed') ?? runs.find((r) => r.stage === n)
   const approved = (n: number) => runs.some((r) => r.stage === n && r.status === 'approved')
+  // The run in one go: each step with the newest version of its first template, and what the steps already written decided.
+  const chainSteps: ChainStep[] = stages.map((n) => {
+    const done = runs.find((r) => r.stage === n && r.status === 'approved'), draft = runs.find((r) => r.stage === n && r.status === 'draft' && r.output)
+    const p = prompts.find((x) => x.stage === n)
+    return { stage: n, name: t.stages[n - 1], status: done ? 'approved' : draft ? 'draft' : 'open', runId: (done ?? draft)?.id ?? null, seconds: done?.approved_at ? Math.max(0, Math.round((new Date(done.approved_at).getTime() - new Date(done.created_at).getTime()) / 1000)) : null, prompt: p ? { id: p.id, placeholders: p.placeholders } : null }
+  })
+  const outOf = (n: number) => ((runs.find((r) => r.stage === n && r.status === 'approved') ?? runs.find((r) => r.stage === n && r.status === 'draft'))?.output ?? null) as Output | null
+  const imageModel = imageModels.find((m) => m.id.includes('seedream-5-5')) ?? imageModels[0]
+  const world = imageModel ? { projectId, model: imageModel.id, resolution: pick(imageModel.resolutions, ['2k', '1k']), ratios: { character: pick(imageModel.aspectRatios, ['2:3', '3:4', '9:16']), location: pick(imageModel.aspectRatios, ['16:9', '3:2', '4:3']), prop: pick(imageModel.aspectRatios, ['1:1', '4:3', '3:2']) } } : null
 
   return (
     <section className="screen" id="write">
@@ -42,6 +54,7 @@ export default async function WritePage({ searchParams }: PageProps<'/[lang]/wri
       </div>
       <div className="wrap">
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
+        {(taken || runs.length > 0) && <IdeaChain steps={chainSteps} idea={taken} known={{ recommendation: outOf(1)?.recommendation, script: outOf(3)?.text }} approve={approve} world={world} labels={dict.chain} locale={lang} lang={lang} />}
         <ol className="flow" aria-label={t.title}>
           {stages.map((n) => {
             const r = latest(n)
