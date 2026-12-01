@@ -1071,7 +1071,6 @@
     "folder": "Ordner für einzelne Dateien",
     "folderHint": "z. B. Buzzy Originale",
     "loose": "Noch ohne Ordner",
-    "folderCount": "Clips: {c} · Aufnahmen: {t}",
     "renameLabel": "Name des Ordners",
     "renameGo": "Ordner umbenennen",
     "sortGo": "In diesen Ordner legen",
@@ -1110,7 +1109,9 @@
         "elevenlabs_failed": "Das Einsprechen ist fehlgeschlagen. Es wurde nichts gespeichert.",
         "failed": "Das Einsprechen ist fehlgeschlagen. Es wurde nichts gespeichert."
       }
-    }
+    },
+    "folderClips": "Clips: {n}",
+    "folderTakes": "Aufnahmen: {n}"
   },
   "inspiration": {
     "title": "Inspiration",

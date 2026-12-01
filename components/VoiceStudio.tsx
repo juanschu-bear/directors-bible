@@ -46,7 +46,7 @@ export function VoiceStudio({ projectId, voices, models, folders, t }: { project
   }
 
   return (
-    <div className="vs panel">
+    <div className="vs panel tint k-voice">
       <div className="vs-pick">
         <label><span>{t.voice}</span>
           <select value={voiceId} onChange={(e) => setVoiceId(e.target.value)} disabled={pending}>{voices.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select>

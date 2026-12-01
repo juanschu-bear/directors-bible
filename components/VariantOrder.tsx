@@ -41,7 +41,7 @@ export function VariantOrder({ project, projectId, knownHooks, music, t }: { pro
   return (
     <div className="panel gl-order">
       <div className="vc-filters">
-        <div className="vc-row">
+        <div className="vc-row tint c-coral">
           <span className="vc-cap">{t.oHook}</span>
           {hooks.map((h) => chip(h, onHooks.includes(h), () => setOnHooks(toggle(onHooks, h)), h))}
           <span className="gl-add">
@@ -50,17 +50,17 @@ export function VariantOrder({ project, projectId, knownHooks, music, t }: { pro
             <button type="button" className="btn ghost" onClick={add} disabled={!draft.trim()}>{t.oAdd}</button>
           </span>
         </div>
-        <div className="vc-row"><span className="vc-cap">{t.oLength}</span>{LENGTHS.map((l) => chip(String(l), lengths.includes(l), () => setLengths(toggle(lengths, l)), `${l} s`))}</div>
-        <div className="vc-row"><span className="vc-cap">{t.oFormat}</span>{([['16:9', t.fWide], ['9:16', t.fTall], ['1:1', t.fSquare]] as const).map(([f, name]) => chip(f, formats.includes(f), () => setFormats(toggle(formats, f)), name))}</div>
-        <div className="vc-row"><span className="vc-cap">{t.oSubs}</span>{['none', 'words', 'sentences'].map((s) => chip(s, subs.includes(s), () => setSubs(toggle(subs, s)), subName[s]))}</div>
-        <div className="vc-row">
+        <div className="vc-row tint k-pic"><span className="vc-cap">{t.oLength}</span>{LENGTHS.map((l) => chip(String(l), lengths.includes(l), () => setLengths(toggle(lengths, l)), `${l} s`))}</div>
+        <div className="vc-row tint k-pic"><span className="vc-cap">{t.oFormat}</span>{([['16:9', t.fWide], ['9:16', t.fTall], ['1:1', t.fSquare]] as const).map(([f, name]) => chip(f, formats.includes(f), () => setFormats(toggle(formats, f)), name))}</div>
+        <div className="vc-row tint k-voice"><span className="vc-cap">{t.oSubs}</span>{['none', 'words', 'sentences'].map((s) => chip(s, subs.includes(s), () => setSubs(toggle(subs, s)), subName[s]))}</div>
+        <div className="vc-row tint k-music">
           <span className="vc-cap">{t.oMusic}</span>
           {chip('none', tracks.includes('none'), () => setTracks(toggle(tracks, 'none')), t.oNone)}
           {music.map((m) => chip(m.id, tracks.includes(m.id), () => setTracks(toggle(tracks, m.id)), m.name))}
           {music.length === 0 && <span className="note">{t.oNoMusic}</span>}
         </div>
       </div>
-      <div className="gl-sum">
+      <div className="gl-sum tint k-made">
         <strong>{t.oSum.replace('{n}', String(n))}</strong>
         <p role="status">{n === 0 ? t.oNeed : t.oSumNote}</p>
         {n > 0 && <CopyButton text={text} label={t.oCopy} done={t.oCopied} />}

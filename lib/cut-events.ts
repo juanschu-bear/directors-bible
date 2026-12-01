@@ -7,6 +7,8 @@ import { z } from 'zod'
  */
 export const CUT_STEPS = ['material', 'listen', 'select', 'pauses', 'timeline', 'music', 'check', 'deliver'] as const
 export type CutStep = (typeof CUT_STEPS)[number]
+/** The kind of material each step works on. Its colour is the same on every page: picture, voice, music, the finished film. */
+export const STEP_KIND: Record<CutStep, 'pic' | 'voice' | 'music' | 'made'> = { material: 'pic', listen: 'voice', select: 'voice', pauses: 'voice', timeline: 'pic', music: 'music', check: 'made', deliver: 'made' }
 export type Lang = 'de' | 'en' | 'es'
 /** Text written by the cut: 1 string for all languages, or 1 per language. */
 export type Txt = string | Partial<Record<Lang, string>>
@@ -28,7 +30,7 @@ export type CutState = {
   step: CutStep | null
   /** What takes long right now (a render); the next event clears it. */
   busy: Txt | null
-  log: { seq: number; text: Txt }[]
+  log: { seq: number; text: Txt; step: CutStep }[]
   clips: { key: string; frame: string | null }[]
   voice: { peaks: number[]; duration: number } | null
   sentences: { t: number; text: string; use: 0 | 1 | 2 | null }[]
@@ -67,7 +69,7 @@ export function applyCut(s: CutState, e: CutEvent): CutState {
   const next: CutState = { ...s, step: e.step, busy: null }
   switch (e.kind) {
     case 'busy': return { ...next, busy: txt(d.text) }
-    case 'log': return { ...next, log: [...s.log, { seq: e.seq, text: txt(d.text) }] }
+    case 'log': return { ...next, log: [...s.log, { seq: e.seq, text: txt(d.text), step: e.step }] }
     case 'clips': return { ...next, clips: [...s.clips, ...list(d.items).map(obj).map((c, i) => ({ key: str(c.key) ?? `c${s.clips.length + i}`, frame: str(c.frame) }))] }
     case 'voice': return { ...next, voice: { peaks: list(d.peaks).map((p) => Math.max(0, Math.min(1, num(p)))), duration: num(d.duration) } }
     case 'sentences': return { ...next, sentences: [...s.sentences, ...list(d.items).map(obj).map((x) => ({ t: num(x.t), text: str(x.text) ?? '', use: null }))] }

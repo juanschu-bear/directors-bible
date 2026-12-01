@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {applyCut,clock,cutEventInput,emptyCut,foldCut,framePaths,mapFrames,mixPath,say,waitBefore,type CutEvent} from '../lib/cut-events'
+import {applyCut,clock,cutEventInput,emptyCut,foldCut,framePaths,mapFrames,mixPath,say,waitBefore,type CutEvent,STEP_KIND,CUT_STEPS} from '../lib/cut-events'
 const ev=(seq:number,step:CutEvent['step'],kind:string,data:Record<string,unknown>={},t=seq):CutEvent=>({seq,step,kind,data,t})
 test('a cut event names a known step and stays small',()=>{
  assert.deepEqual(cutEventInput.parse({step:'music',kind:'move'}).data,{})
@@ -33,4 +33,9 @@ test('playback keeps the rhythm but never makes anyone wait',()=>{
 test('the music level becomes a closed curve, and text falls back to a language that exists',()=>{
  assert.equal(mixPath([],40),'');assert.equal(mixPath([[0,1],[20,0],[80,.5]],40),'M0,100 L0.0,14.0 L500.0,92.0 L1000.0,53.0 L1000,100 Z')
  assert.equal(say({en:'hi'},'de'),'hi');assert.equal(say('same','es'),'same');assert.equal(say(null,'de'),'');assert.equal(clock(98.9),'1:39')
+})
+test('every line of the log remembers its step, and every step has the colour of its material',()=>{
+ const s=[ev(1,'listen','log',{text:'a'}),ev(2,'music','log',{text:'b'}),ev(3,'deliver','log',{text:'c'})].reduce(applyCut,emptyCut())
+ assert.deepEqual(s.log.map(l=>[l.seq,l.step,STEP_KIND[l.step]]),[[1,'listen','voice'],[2,'music','music'],[3,'deliver','made']])
+ assert.deepEqual(CUT_STEPS.map(x=>STEP_KIND[x]),['pic','voice','voice','voice','pic','music','made','made'])
 })

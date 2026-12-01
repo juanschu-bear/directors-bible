@@ -1071,7 +1071,6 @@
     "folder": "Carpeta para archivos sueltos",
     "folderHint": "p. ej. Originales Buzzy",
     "loose": "Todavía sin carpeta",
-    "folderCount": "Clips: {c} · Grabaciones: {t}",
     "renameLabel": "Nombre de la carpeta",
     "renameGo": "Renombrar carpeta",
     "sortGo": "Poner en esta carpeta",
@@ -1110,7 +1109,9 @@
         "elevenlabs_failed": "La grabación falló. No se guardó nada.",
         "failed": "La grabación falló. No se guardó nada."
       }
-    }
+    },
+    "folderClips": "Clips: {n}",
+    "folderTakes": "Grabaciones: {n}"
   },
   "inspiration": {
     "title": "Inspiración",

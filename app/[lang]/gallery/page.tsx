@@ -33,9 +33,9 @@ export default async function GalleryPage() {
   return (
     <section className="screen" id="gallery">
       <div className="wrap">
-        <div className="head" style={{ marginTop: 40 }}>
+        <div className="head hero h-gallery" style={{ marginTop: 40 }}>
           <div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div>
-          <div className="panel next">
+          <div className="panel next tint k-made">
             <h3>{t.nextTitle}</h3>
             <p>{next}</p>
             <div className="row">
@@ -46,27 +46,27 @@ export default async function GalleryPage() {
 
         <ol className="gl-steps">
           {steps.map(([title, text], i) => (
-            <li key={title} className={`gl-step${step === i + 1 ? ' now' : ''}`} aria-current={step === i + 1 ? 'step' : undefined}>
+            <li key={title} className={`gl-step tint ${['c-slate', 'c-brass', 'c-coral'][i % 3]}${step === i + 1 ? ' now' : ''}`} aria-current={step === i + 1 ? 'step' : undefined}>
               <span className="nr-no">{i + 1}</span><h3>{title}</h3><p>{text}</p>
             </li>
           ))}
         </ol>
 
-        <div className="sectitle"><h2>{t.material}</h2><p>{t.project.replace('{x}', summary.project)}</p></div>
+        <div className="sectitle tint c-slate"><h2>{t.material}</h2><p>{t.project.replace('{x}', summary.project)}</p></div>
         <div className="gl-pool">
-          <div className={`gl-tile${summary.clips === 0 ? ' miss' : ''}`}>
+          <div className={`gl-tile tint k-pic${summary.clips === 0 ? ' miss' : ''}`}>
             <strong>{summary.clips}</strong><span>{t.mClips}</span>
           </div>
-          <div className="gl-tile"><strong>{summary.voices}</strong><span>{t.mVoices}</span></div>
-          <div className="gl-tile"><strong>{summary.narration}</strong><span>{t.mNarration}</span></div>
-          <div className={`gl-tile${music.length === 0 ? ' miss' : ''}`}><strong>{music.length}</strong><span>{t.mMusic}</span></div>
+          <div className="gl-tile tint k-voice"><strong>{summary.voices}</strong><span>{t.mVoices}</span></div>
+          <div className="gl-tile tint k-voice"><strong>{summary.narration}</strong><span>{t.mNarration}</span></div>
+          <div className={`gl-tile tint k-music${music.length === 0 ? ' miss' : ''}`}><strong>{music.length}</strong><span>{t.mMusic}</span></div>
         </div>
         <div className="mt-hint"><p>{t.materialNote}</p><Link className={`btn ${summary.clips === 0 ? 'primary' : 'ghost'}`} href={`/${lang}/material`}>{t.toMaterial}</Link></div>
 
-        <div className="sectitle" id="order"><h2>{t.order}</h2><p>{t.orderNote}</p></div>
+        <div className="sectitle tint c-brass" id="order"><h2>{t.order}</h2><p>{t.orderNote}</p></div>
         <VariantOrder project={summary.project} projectId={summary.projectId} knownHooks={knownHooks} music={music.map((m) => ({ id: m.id, name: m.name }))} t={t} />
 
-        <div className="sectitle">
+        <div className="sectitle tint k-made">
           <h2>{t.gallery}</h2>
           <GalleryUpload kind="video" projectId={summary.projectId} labels={{ ...up, choose: t.upVideo }} />
         </div>

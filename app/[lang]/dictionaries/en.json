@@ -1071,7 +1071,6 @@
     "folder": "Folder for single files",
     "folderHint": "e.g. Buzzy originals",
     "loose": "Not in a folder yet",
-    "folderCount": "Clips: {c} · Takes: {t}",
     "renameLabel": "Folder name",
     "renameGo": "Rename folder",
     "sortGo": "Put into this folder",
@@ -1110,7 +1109,9 @@
         "elevenlabs_failed": "Speaking failed. Nothing was saved.",
         "failed": "Speaking failed. Nothing was saved."
       }
-    }
+    },
+    "folderClips": "Clips: {n}",
+    "folderTakes": "Takes: {n}"
   },
   "inspiration": {
     "title": "Inspiration",

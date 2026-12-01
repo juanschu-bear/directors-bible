@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
-import { CUT_STEPS, clock, foldCut, mixPath, say, waitBefore, type CutEvent, type Lang } from '@/lib/cut-events'
+import { CUT_STEPS, STEP_KIND, clock, foldCut, mixPath, say, waitBefore, type CutEvent, type Lang } from '@/lib/cut-events'
 import type { CutSession } from '@/lib/cut'
 
 export type CutLabels = {
@@ -120,7 +120,7 @@ export function CutStage({ session, initial, film = null, lang, t, galleryHref }
 
       <ol className="dc-steps">
         {t.steps.map((label, i) => (
-          <li key={label} className={`dc-st${finished || i < stepIndex ? ' done' : i === stepIndex ? ' on' : ''}`} aria-current={!finished && i === stepIndex ? 'step' : undefined}><span>{i + 1}</span>{label}</li>
+          <li key={label} className={`dc-st lk-${STEP_KIND[CUT_STEPS[i]] ?? 'pic'}${finished || i < stepIndex ? ' done' : i === stepIndex ? ' on' : ''}`} aria-current={!finished && i === stepIndex ? 'step' : undefined}><span>{i + 1}</span>{label}</li>
         ))}
       </ol>
 
@@ -147,12 +147,12 @@ export function CutStage({ session, initial, film = null, lang, t, galleryHref }
               <div className="dc-film"><ul style={{ '--n': cols, '--nm': Math.ceil(cols / 2) } as CSSProperties}>
                 {s.clips.map((c) => <li key={c.key} className="dc-fr" style={bg(c.frame)} />)}
               </ul></div>
-              <p className="dc-cap">{fill(t.capMaterial, { n: s.clips.length })}</p>
+              <p className="dc-cap lk lk-pic">{fill(t.capMaterial, { n: s.clips.length })}</p>
             </>)}
           </div>
 
           <div className="dc-glass">
-            <p className="dc-cap">{t.capTranscript}</p>
+            <p className="dc-cap lk lk-voice">{t.capTranscript}</p>
             <div className="dc-wv">
               {s.voice && <div className="dc-bars">{s.voice.peaks.map((h, i) => <i key={i} style={{ height: `${Math.round(h * 100)}%` }} />)}</div>}
               {s.gaps.map(([a, b], i) => <b key={i} className={`dc-gap${s.tightened !== null ? ' cut' : ''}`} style={{ left: pct(a, voiceLen), width: `max(2px, ${pct(b - a, voiceLen)})` }} />)}
@@ -168,7 +168,7 @@ export function CutStage({ session, initial, film = null, lang, t, galleryHref }
           <div className="dc-glass">
             <p className="dc-cap">{t.capLog}</p>
             <ol className="dc-log" aria-live={live ? 'polite' : undefined}>
-              {s.log.slice(-40).map((l) => <li key={l.seq}>{say(l.text, lang)}</li>)}
+              {s.log.slice(-40).map((l) => <li key={l.seq} className={`lk-${STEP_KIND[l.step]}`}>{say(l.text, lang)}</li>)}
             </ol>
             <div className="dc-meterrow">
               <span>{t.loud}</span>
@@ -183,18 +183,18 @@ export function CutStage({ session, initial, film = null, lang, t, galleryHref }
             <p className="dc-cap">{fill(t.capTimeline, { x: clock(total) })}</p>
             <div className="dc-tl">
               {beat > 0 && <div className={`dc-beats${s.snapped ? ' snapped' : ''}`} style={{ backgroundImage: `repeating-linear-gradient(90deg,rgba(210,168,90,.9) 0 1px,transparent 1px ${beat.toFixed(4)}%)` }}></div>}
-              <div className="dc-row"><span>{t.lanes[0]}</span><div className={`dc-lane${s.snapped ? ' snap' : ''}`}>
+              <div className="dc-row lk-pic"><span>{t.lanes[0]}</span><div className={`dc-lane${s.snapped ? ' snap' : ''}`}>
                 {s.pic.map((b, i) => (
                   <i key={i} className={`dc-bk${b.frame ? '' : ' card'}${b.mark ? ` ${b.mark}` : ''}`} style={{ left: pct(b.at, total), width: pct(b.dur, total), ...bg(b.frame) }}>{!b.frame && b.card && <s>{b.card.trim().slice(0, 1)}</s>}</i>
                 ))}
               </div></div>
-              <div className="dc-row"><span>{t.lanes[1]}</span><div className="dc-lane s">
+              <div className="dc-row lk-sound"><span>{t.lanes[1]}</span><div className="dc-lane s">
                 {s.sound.map((b, i) => <i key={i} className="dc-bk spk" style={{ left: pct(b.at, total), width: pct(b.dur, total) }} />)}
               </div></div>
-              <div className="dc-row"><span>{t.lanes[2]}</span><div className="dc-lane s">
+              <div className="dc-row lk-voice"><span>{t.lanes[2]}</span><div className="dc-lane s">
                 {s.narr.map((b, i) => <i key={i} className="dc-bk voi" style={{ left: pct(b.at, total), width: pct(b.dur, total) }} />)}
               </div></div>
-              <div className="dc-row"><span>{t.lanes[3]}</span><div className="dc-musicwrap">
+              <div className="dc-row lk-music"><span>{t.lanes[3]}</span><div className="dc-musicwrap">
                 <div className="dc-lane m">
                   {s.mix.length > 0 && <svg className="dc-env" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d={mixPath(s.mix, total)} /></svg>}
                   {s.music && <span className="dc-muslabel">{[s.music.example ? t.example : '', say(s.music.name, lang), s.music.bpm ? fill(t.bpm, { n: Math.round(s.music.bpm) }) : ''].filter(Boolean).join(' · ')}</span>}
@@ -207,7 +207,7 @@ export function CutStage({ session, initial, film = null, lang, t, galleryHref }
         </div>
 
         <div className="dc-glass dc-mix">
-          <div className="dc-mixhead"><h2>{t.mixTitle}</h2><p>{t.mixLead}</p></div>
+          <div className="dc-mixhead lk-music"><h2>{t.mixTitle}</h2><p>{t.mixLead}</p></div>
           {s.moves.length === 0 ? <p className="dc-cap">{t.mixNone}</p> : (
             <ol>
               {s.moves.map((m, i) => (

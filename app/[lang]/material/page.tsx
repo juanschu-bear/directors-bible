@@ -29,9 +29,9 @@ export default async function MaterialPage() {
   return (
     <section className="screen" id="material">
       <div className="wrap">
-        <div className="head" style={{ marginTop: 40 }}>
+        <div className="head hero h-material" style={{ marginTop: 40 }}>
           <div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div>
-          <div className="panel next mt-project">
+          <div className="panel next mt-project tint c-brass">
             <h3>{t.projectTitle}</h3>
             <form action={pickProject} className="mt-row">
               <label className="sr-only" htmlFor="mt-project">{t.projectTitle}</label>
@@ -48,25 +48,25 @@ export default async function MaterialPage() {
         </div>
 
         <div className="gl-pool">
-          <div className="gl-tile"><strong>{clips.length}</strong><span>{t.nClips}</span></div>
-          <div className="gl-tile"><strong>{takes.length}</strong><span>{t.nTakes}</span></div>
-          <div className="gl-tile"><strong>{music.length}</strong><span>{t.nMusic}</span></div>
-          <div className="gl-tile"><strong>{summary.clips - clips.length + summary.voices + summary.narration}</strong><span>{t.nMade}</span></div>
+          <div className="gl-tile tint k-pic"><strong>{clips.length}</strong><span>{t.nClips}</span></div>
+          <div className="gl-tile tint k-voice"><strong>{takes.length}</strong><span>{t.nTakes}</span></div>
+          <div className="gl-tile tint k-music"><strong>{music.length}</strong><span>{t.nMusic}</span></div>
+          <div className="gl-tile tint k-made"><strong>{summary.clips - clips.length + summary.voices + summary.narration}</strong><span>{t.nMade}</span></div>
         </div>
 
-        <div className="sectitle"><h2>{t.clips}</h2><p>{t.clipsNote.replace('{x}', summary.project)}</p></div>
+        <div className="sectitle tint k-pic"><h2>{t.clips}</h2><p>{t.clipsNote.replace('{x}', summary.project)}</p></div>
         <GalleryUpload kind="clip" projectId={summary.projectId} primary={clips.length === 0} folders={folders} labels={{ ...up, choose: g.upClips, drop: t.drop, dropNow: g.dropNow, folder: t.folder, folderHint: t.folderHint }} />
 
         {groups.map((f) => (
           <details className="gl-clips mt-folder" key={f.name || '-'} open>
-            <summary><b>{f.name || t.loose}</b><span>{t.folderCount.replace('{c}', String(f.clips.length)).replace('{t}', String(f.takes.length))}</span></summary>
+            <summary><b>{f.name || t.loose}</b><span className="mt-n"><i className="k-pic">{t.folderClips.replace('{n}', String(f.clips.length))}</i><i className="k-voice">{t.folderTakes.replace('{n}', String(f.takes.length))}</i></span></summary>
             <form action={rename.bind(null, summary.projectId, f.name)} className="mt-row mt-rename">
               <label className="sr-only" htmlFor={`rn-${f.name}`}>{t.renameLabel}</label>
               <input id={`rn-${f.name}`} name="name" defaultValue={f.name} maxLength={80} placeholder={t.folderHint} />
               <SubmitButton>{f.name ? t.renameGo : t.sortGo}</SubmitButton>
             </form>
             {f.clips.length > 0 && (
-              <ul>
+              <ul className="mt-clips k-pic">
                 {f.clips.map((c) => (
                   <li key={c.id}>
                     <span className="gl-clip" style={{ aspectRatio: `${c.width} / ${c.height}` }}>
@@ -80,7 +80,7 @@ export default async function MaterialPage() {
               </ul>
             )}
             {f.takes.length > 0 && (
-              <ul className="mt-takes">
+              <ul className="mt-takes k-voice">
                 {f.takes.map((x) => (
                   <li key={x.id}>
                     <div><b>{x.voice}</b><p>{x.text}</p></div>
@@ -93,14 +93,14 @@ export default async function MaterialPage() {
           </details>
         ))}
 
-        <div className="sectitle" id="studio"><h2>{t.studio}</h2><p>{t.studioNote}</p></div>
+        <div className="sectitle tint k-voice" id="studio"><h2>{t.studio}</h2><p>{t.studioNote}</p></div>
         {'error' in studio ? (
-          <div className="panel next" style={{ maxWidth: 'none' }}><p>{studio.error === 'elevenlabs_not_connected' ? t.studioConnect : t.studioError}</p><div className="row"><Link className="btn primary" href={`/${lang}/video`}>{t.studioToVoices}</Link></div></div>
+          <div className="panel next tint k-voice" style={{ maxWidth: 'none' }}><p>{studio.error === 'elevenlabs_not_connected' ? t.studioConnect : t.studioError}</p><div className="row"><Link className="btn primary" href={`/${lang}/video`}>{t.studioToVoices}</Link></div></div>
         ) : <VoiceStudio projectId={summary.projectId} voices={studio.voices} models={studio.models} folders={folders} t={t.vs} />}
 
-        <div className="sectitle"><h2>{t.music}</h2><GalleryUpload kind="music" projectId={summary.projectId} primary={music.length === 0} labels={{ ...up, choose: g.upMusic }} /></div>
+        <div className="sectitle tint k-music"><h2>{t.music}</h2><GalleryUpload kind="music" projectId={summary.projectId} primary={music.length === 0} labels={{ ...up, choose: g.upMusic }} /></div>
         {music.length === 0 ? <p className="note">{t.musicNone}</p> : (
-          <ul className="gl-tracks">
+          <ul className="gl-tracks tint k-music">
             {music.map((m) => (
               <li key={m.id}>
                 <span className="gl-track"><b>{m.name}</b>{m.duration !== null && <span>{clock(m.duration)}</span>}</span>

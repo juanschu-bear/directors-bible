@@ -28,6 +28,8 @@ async function droppedFiles(data: DataTransfer): Promise<Dropped[]> {
   return out.sort((a, b) => a.file.name.localeCompare(b.file.name, undefined, { numeric: true }))
 }
 const SEND = { music: uploadMusic, video: uploadVariant, clip: uploadClip }
+// Every kind of material has its colour: picture, music, and the finished film.
+const TONE = { clip: 'k-pic', music: 'k-music', video: 'k-made' }
 
 /** 1 button that takes files, shows that it is working, and says when every file has arrived. */
 export function GalleryUpload({ kind, projectId, labels, primary = false, folders = [] }: { kind: 'music' | 'video' | 'clip'; projectId: string; labels: Labels; primary?: boolean; folders?: string[] }) {
@@ -67,7 +69,7 @@ export function GalleryUpload({ kind, projectId, labels, primary = false, folder
     },
   } : {}
   return (
-    <div className={`gl-up${zone ? ' gl-drop' : ''}${over ? ' over' : ''}`} {...drop}>
+    <div className={`gl-up tint ${TONE[kind]}${zone ? ' gl-drop' : ''}${over ? ' over' : ''}`} {...drop}>
       {zone && <p className="gl-drophint">{over ? labels.dropNow : labels.drop}</p>}
       <input ref={input} type="file" hidden multiple accept={kind === 'music' ? 'audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,.mp3,.wav,.m4a' : 'video/mp4,video/quicktime'} onChange={(e) => void send(Array.from(e.target.files ?? []).map((file) => ({ file, folder: '' })))} />
       <button type="button" className={`btn ${primary ? 'primary' : 'ghost'} sb${state === 'busy' ? ' is-pending' : ''}${state === 'done' ? ' is-done' : ''}`} disabled={state === 'busy'} aria-busy={state === 'busy'} onClick={() => input.current?.click()}>

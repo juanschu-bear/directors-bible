@@ -18,7 +18,7 @@ function Card({ v, t }: { v: GalleryVariant; t: T }) {
   const label = { new: t.stNew, approved: t.stApproved, posted: t.stPosted, fix: t.stFix }[v.status]
   const where = v.posted.map((p) => [PLATFORM_NAME[p.platform] === '…' ? t.other : PLATFORM_NAME[p.platform], p.account].filter(Boolean).join(' ')).join(', ')
   return (
-    <article className="gl-card" id={`v-${v.id}`}>
+    <article className={`gl-card st-${v.status}`} id={`v-${v.id}`}>
       <div className={`gl-poster f-${v.format.replace(':', 'x')}`}>
         {playing && v.url ? (
           <video src={v.url} poster={v.thumbUrl ?? undefined} controls autoPlay playsInline />
@@ -32,7 +32,10 @@ function Card({ v, t }: { v: GalleryVariant; t: T }) {
       </div>
       <div className="gl-body">
         <h3>{v.title}</h3>
-        <p className="gl-meta">{[v.musicLabel || t.noMusic, v.subtitles === 'words' ? t.subWords : v.subtitles === 'sentences' ? t.subSentences : null].filter(Boolean).join(' · ')}</p>
+        <p className="gl-tags">
+          <span className={v.musicLabel ? 'k-music' : undefined}>{v.musicLabel || t.noMusic}</span>
+          {(v.subtitles === 'words' || v.subtitles === 'sentences') && <span className="k-voice">{v.subtitles === 'words' ? t.subWords : t.subSentences}</span>}
+        </p>
         <span className={`chip ${STATUS[v.status]}`}>{label}</span>
         {v.status === 'new' && v.fixedNote && <p className="gl-where">{t.fixedWas.replace('{x}', v.fixedNote)}</p>}
         {v.status === 'posted' && where && <p className="gl-where">{t.postedOn} <b>{where}</b></p>}
@@ -82,7 +85,7 @@ export function GalleryBoard({ variants, t }: { variants: GalleryVariant[]; t: T
     { format: '1:1', title: t.fSquare, note: t.squareNote, cls: 'square' },
   ] as const
   const chip = <V extends string>(value: V, current: V, set: (v: V) => void, text: string) => (
-    <button key={value} type="button" className="vc-chip" aria-pressed={current === value} onClick={() => set(value)}>{text}</button>
+    <button key={value} type="button" className="vc-chip" data-v={value} aria-pressed={current === value} onClick={() => set(value)}>{text}</button>
   )
   return (
     <>
@@ -109,7 +112,7 @@ export function GalleryBoard({ variants, t }: { variants: GalleryVariant[]; t: T
         if (items.length === 0) return null
         return (
           <section key={g.format}>
-            <div className="gl-fmt"><h3>{g.title}</h3><span>{g.note}</span></div>
+            <div className="gl-fmt"><i className={`gl-ar ${g.cls}`} aria-hidden="true"></i><h3>{g.title}</h3><span>{g.note}</span></div>
             <div className={`gl-grid ${g.cls}`}>{items.map((v) => <Card key={v.id} v={v} t={t} />)}</div>
           </section>
         )

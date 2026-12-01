@@ -35,7 +35,7 @@ export async function CutRoom({ id }: { id?: string }) {
           <ul className="dc-list">
             {sessions.map((s) => (
               <li key={s.id}>
-                <Link href={`/${lang}/cut/${s.id}`} aria-current={s.id === cut?.session.id ? 'page' : undefined}>
+                <Link href={`/${lang}/cut/${s.id}`} className={`st-${s.state}`} aria-current={s.id === cut?.session.id ? 'page' : undefined}>
                   <b>{s.title}</b>
                   <span>{date.format(new Date(s.startedAt))} · {t.sSteps.replace('{n}', String(s.events))} · {t.sTook.replace('{x}', clock(s.seconds))}</span>
                   <span className={`chip ${chip[s.state]}`}>{state[s.state]}</span>
