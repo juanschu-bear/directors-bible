@@ -18,7 +18,8 @@
     "prompts": "Prompts",
     "projects": "Proyectos",
     "gallery": "Montaje y galería",
-    "cut": "Director's Cut"
+    "cut": "Director's Cut",
+    "material": "Material"
   },
   "board": {
     "shots": "shots",
@@ -969,7 +970,9 @@
     "upProgress": "Subiendo {i} de {n}",
     "ownClips": "{n} clips subidos",
     "dropClips": "Arrastra aquí tus clips o una carpeta entera. Van al proyecto «{x}».",
-    "dropNow": "Suelta y todo se sube"
+    "dropNow": "Suelta y todo se sube",
+    "toMaterial": "Abrir material",
+    "materialNote": "Los clips, grabaciones y música se suben en la página «Material»."
   },
   "cut": {
     "title": "Director's Cut",
@@ -1046,5 +1049,65 @@
     "f11": "Cuadrado 1:1",
     "silence": "hasta el silencio",
     "watch": "Ver la película terminada"
+  },
+  "material": {
+    "title": "Material",
+    "lead": "Todo con lo que se edita está aquí: clips, grabaciones de voz y música. Cada pieza pertenece a exactamente 1 proyecto y allí a 1 carpeta.",
+    "setup": "Esta área está construida, pero a la base de datos le falta 1 paso. Cuando la migración «20261201000004_material» haya corrido en el proyecto de Supabase directors-bible, el material aparece aquí.",
+    "projectTitle": "Este material pertenece a",
+    "projectSwitch": "Cambiar de proyecto",
+    "projectNew": "Nombre para un proyecto nuevo",
+    "projectCreate": "Crear proyecto",
+    "projectNote": "Todo lo que sueltes o grabes abajo va a este proyecto.",
+    "nClips": "clips subidos",
+    "nTakes": "grabaciones de voz",
+    "nMusic": "pistas de música",
+    "nMade": "clips y voces creados en la plataforma",
+    "clips": "Clips",
+    "clipsNote": "Proyecto: {x}",
+    "drop": "Arrastra aquí tus clips o una carpeta entera. La carpeta conserva su nombre.",
+    "folder": "Carpeta para archivos sueltos",
+    "folderHint": "p. ej. Originales Buzzy",
+    "loose": "Todavía sin carpeta",
+    "folderCount": "Clips: {c} · Grabaciones: {t}",
+    "renameLabel": "Nombre de la carpeta",
+    "renameGo": "Renombrar carpeta",
+    "sortGo": "Poner en esta carpeta",
+    "studio": "Estudio de voces",
+    "studioNote": "Elige una voz, escribe el texto y haz que lo diga. La grabación queda aquí en el material.",
+    "studioConnect": "Conecta primero tu cuenta de voces. Se hace en la página «Video», en «Voces».",
+    "studioError": "No se pudieron cargar las voces. Inténtalo de nuevo en un momento.",
+    "studioToVoices": "Ir a las voces",
+    "music": "Música",
+    "musicNone": "Todavía no hay pista. Sube 1 y la música se puede ajustar al corte.",
+    "toOrder": "Pedir versiones",
+    "vs": {
+      "voice": "Voz",
+      "model": "Modelo",
+      "text": "Texto",
+      "textHint": "Escribe lo que se debe decir.",
+      "tags": "Añadir entonación",
+      "tagNames": {
+        "whispering": "susurrar",
+        "excited": "entusiasmado",
+        "laughing": "reír"
+      },
+      "folder": "Carpeta",
+      "folderHint": "p. ej. Narrador tráiler",
+      "cost": "Esto usa {n} caracteres de tu cuota de voces.",
+      "tooLong": "Demasiado largo para este modelo: {n} caracteres como máximo.",
+      "go": "Grabar",
+      "busy": "Grabando",
+      "done": "La grabación está en el material",
+      "preview": "Muestra: {x}",
+      "errors": {
+        "elevenlabs_not_connected": "Tu cuenta de voces no está conectada.",
+        "elevenlabs_key_invalid": "La clave de tu cuenta de voces ya no es aceptada.",
+        "elevenlabs_quota": "Tu cuota de voces no alcanza para esto.",
+        "elevenlabs_voice_unavailable": "Esta voz o este modelo no está disponible para tu cuenta.",
+        "elevenlabs_failed": "La grabación falló. No se guardó nada.",
+        "failed": "La grabación falló. No se guardó nada."
+      }
+    }
   }
 }

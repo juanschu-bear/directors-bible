@@ -18,7 +18,8 @@
     "prompts": "Prompts",
     "projects": "Projects",
     "gallery": "Cut and gallery",
-    "cut": "Director's Cut"
+    "cut": "Director's Cut",
+    "material": "Material"
   },
   "board": {
     "shots": "shots",
@@ -969,7 +970,9 @@
     "upProgress": "Uploading {i} of {n}",
     "ownClips": "{n} uploaded clips",
     "dropClips": "Drag your clips or a whole folder here. They go into the project \"{x}\".",
-    "dropNow": "Let go and everything uploads"
+    "dropNow": "Let go and everything uploads",
+    "toMaterial": "Open material",
+    "materialNote": "You upload clips, takes and music on the \"Material\" page."
   },
   "cut": {
     "title": "Director's Cut",
@@ -1046,5 +1049,65 @@
     "f11": "Square 1:1",
     "silence": "down to silence",
     "watch": "Watch the finished film"
+  },
+  "material": {
+    "title": "Material",
+    "lead": "Everything a cut is made from lives here: clips, spoken takes and music. Every piece belongs to exactly 1 project and to 1 folder inside it.",
+    "setup": "This area is built in, but the database is 1 step short. Once the migration \"20261201000004_material\" has run in the Supabase project directors-bible, the material shows up here.",
+    "projectTitle": "This material belongs to",
+    "projectSwitch": "Switch project",
+    "projectNew": "Name for a new project",
+    "projectCreate": "Create project",
+    "projectNote": "Everything you drop or record below goes into this project.",
+    "nClips": "uploaded clips",
+    "nTakes": "spoken takes",
+    "nMusic": "music tracks",
+    "nMade": "clips and voices made in the platform",
+    "clips": "Clips",
+    "clipsNote": "Project: {x}",
+    "drop": "Drag your clips or a whole folder here. A folder keeps its name.",
+    "folder": "Folder for single files",
+    "folderHint": "e.g. Buzzy originals",
+    "loose": "Not in a folder yet",
+    "folderCount": "Clips: {c} · Takes: {t}",
+    "renameLabel": "Folder name",
+    "renameGo": "Rename folder",
+    "sortGo": "Put into this folder",
+    "studio": "Voice studio",
+    "studioNote": "Pick a voice, write the text, have it spoken. The take then sits here in the material.",
+    "studioConnect": "Connect your voice account first. You do that on the \"Video\" page under \"Voices\".",
+    "studioError": "The voices could not be loaded just now. Try again in a moment.",
+    "studioToVoices": "Go to voices",
+    "music": "Music",
+    "musicNone": "No track yet. Upload 1 and the music can be balanced to the cut.",
+    "toOrder": "Order versions",
+    "vs": {
+      "voice": "Voice",
+      "model": "Model",
+      "text": "Text",
+      "textHint": "Write what should be spoken.",
+      "tags": "Add delivery",
+      "tagNames": {
+        "whispering": "whisper",
+        "excited": "excited",
+        "laughing": "laugh"
+      },
+      "folder": "Folder",
+      "folderHint": "e.g. Narrator trailer",
+      "cost": "This costs {n} characters of your voice quota.",
+      "tooLong": "Too long for this model: {n} characters at most.",
+      "go": "Speak it",
+      "busy": "Speaking",
+      "done": "Take is in the material",
+      "preview": "Sample: {x}",
+      "errors": {
+        "elevenlabs_not_connected": "Your voice account is not connected.",
+        "elevenlabs_key_invalid": "The key of your voice account is no longer accepted.",
+        "elevenlabs_quota": "Your voice quota is not enough for this.",
+        "elevenlabs_voice_unavailable": "This voice or this model is not available to your account.",
+        "elevenlabs_failed": "Speaking failed. Nothing was saved.",
+        "failed": "Speaking failed. Nothing was saved."
+      }
+    }
   }
 }

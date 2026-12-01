@@ -48,3 +48,7 @@ Kinds and their data (see `lib/cut-events.ts`, which folds them into the picture
 `log {text}` · `clips {items:[{key,frame}]}` · `voice {peaks,duration}` · `sentences {items:[{t,text}]}` · `gaps {items:[[from,to]]}` · `use {items:[{i,use}]}` (0 dropped, 1 kept, 2 opening) · `tighten {removed}` · `timeline {duration}` · `place {lane:'pic'|'sound'|'voice',at,dur,frame?,card?}` · `music {name,example?,bpm?}` · `mix {points:[[t,level]]}` · `move {from,to,db,why}` · `snap {}` · `peak {t,label}` · `loudness {lufs,target}` · `sheet {frames}` · `flag {i,ok,frame?}` · `replace {index,frame?,ok?}` · `frame {frame?,card?}` · `play {frames}` · `deliver {variantId,title,duration,format,frame}`.
 
 Text (`text`, `why`, `label`, `name`) is 1 string or `{de,en,es}`. A picture must lie in the session's own folder, anything else is refused.
+
+## Material folders and spoken takes
+
+`GET ?project=<id>` now also returns `folder` on every entry of `uploads` (empty when a clip is not sorted yet) and a list `takes`: recordings made in the voice studio, each with `id`, `folder`, `voice`, `model`, `text`, `created_at` and a signed `url`.

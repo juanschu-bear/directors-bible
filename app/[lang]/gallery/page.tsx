@@ -1,18 +1,18 @@
-import { getDictionary } from '../dictionaries'
-import { listClips, listMusic, listVariants, materialSummary } from '@/lib/variants'
+import Link from 'next/link'
+import { getDictionary, getLocale } from '../dictionaries'
+import { listMusic, listVariants, materialSummary } from '@/lib/variants'
 import { GalleryBoard } from '@/components/GalleryBoard'
 import { VariantOrder } from '@/components/VariantOrder'
 import { GalleryUpload } from '@/components/GalleryUpload'
-import { SubmitButton } from '@/components/SubmitButton'
-import { removeClip, removeMusic } from './actions'
 
 export const instant = false
 
 export default async function GalleryPage() {
   const dict = await getDictionary()
+  const lang = await getLocale()
   const t = dict.gallery
   // Until the 2 tables exist, the page says so instead of failing.
-  const data = await Promise.all([listVariants(), listMusic(), materialSummary(), listClips()]).catch(() => null)
+  const data = await Promise.all([listVariants(), listMusic(), materialSummary()]).catch(() => null)
   if (!data) {
     return (
       <section className="screen" id="gallery"><div className="wrap">
@@ -20,7 +20,7 @@ export default async function GalleryPage() {
       </div></section>
     )
   }
-  const [variants, music, summary, clips] = data
+  const [variants, music, summary] = data
   const fresh = variants.filter((v) => v.status === 'new')
   const fixes = variants.filter((v) => v.status === 'fix').length
   const next = fresh.length > 0 ? t.nextNew.replace('{n}', String(fresh.length)) : fixes > 0 ? t.nextFix.replace('{n}', String(fixes)) : variants.length === 0 ? t.nextNone : t.nextAll
@@ -59,40 +59,9 @@ export default async function GalleryPage() {
           </div>
           <div className="gl-tile"><strong>{summary.voices}</strong><span>{t.mVoices}</span></div>
           <div className="gl-tile"><strong>{summary.narration}</strong><span>{t.mNarration}</span></div>
-          <div className={`gl-tile${music.length === 0 ? ' miss' : ''}`}>
-            <strong>{music.length}</strong><span>{t.mMusic}</span>
-            <GalleryUpload kind="music" projectId={summary.projectId} primary={music.length === 0} labels={{ ...up, choose: t.upMusic }} />
-          </div>
+          <div className={`gl-tile${music.length === 0 ? ' miss' : ''}`}><strong>{music.length}</strong><span>{t.mMusic}</span></div>
         </div>
-        <GalleryUpload kind="clip" projectId={summary.projectId} primary={summary.clips === 0} labels={{ ...up, choose: t.upClips, drop: t.dropClips.replace('{x}', summary.project), dropNow: t.dropNow }} />
-        {clips.length > 0 && (
-          <details className="gl-clips" open>
-            <summary>{t.ownClips.replace('{n}', String(clips.length))}</summary>
-            <ul>
-              {clips.map((c) => (
-                <li key={c.id}>
-                  <span className="gl-clip" style={{ aspectRatio: `${c.width} / ${c.height}` }}>
-                    {c.thumbUrl && <img src={c.thumbUrl} alt="" loading="lazy" />}
-                    <span className="gl-dur">{clock(c.duration)}</span>
-                  </span>
-                  <b title={c.name}>{c.name}</b>
-                  <form action={removeClip.bind(null, c.id)}><SubmitButton className="gl-link">{t.remove}</SubmitButton></form>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-        {music.length > 0 && (
-          <ul className="gl-tracks">
-            {music.map((m) => (
-              <li key={m.id}>
-                <span className="gl-track"><b>{m.name}</b>{m.duration !== null && <span>{clock(m.duration)}</span>}</span>
-                {m.url && <audio src={m.url} controls preload="none" />}
-                <form action={removeMusic.bind(null, m.id)}><SubmitButton className="gl-link">{t.remove}</SubmitButton></form>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="mt-hint"><p>{t.materialNote}</p><Link className={`btn ${summary.clips === 0 ? 'primary' : 'ghost'}`} href={`/${lang}/material`}>{t.toMaterial}</Link></div>
 
         <div className="sectitle" id="order"><h2>{t.order}</h2><p>{t.orderNote}</p></div>
         <VariantOrder project={summary.project} projectId={summary.projectId} knownHooks={knownHooks} music={music.map((m) => ({ id: m.id, name: m.name }))} t={t} />

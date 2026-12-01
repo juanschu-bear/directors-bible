@@ -45,6 +45,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
               <Link href={`/${lang}/world`}>{dict.nav.world}</Link>
               <Link href={`/${lang}/video`}>{dict.nav.video}</Link>
               <Link href={`/${lang}/production`}>{dict.nav.production}</Link>
+              <Link href={`/${lang}/material`}>{dict.nav.material}</Link>
               <Link href={`/${lang}/gallery`}>{dict.nav.gallery}</Link>
               <Link href={`/${lang}/cut`}>{dict.nav.cut}</Link>
               <Link href={`/${lang}/export`}>{dict.nav.export}</Link>

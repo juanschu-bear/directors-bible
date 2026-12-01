@@ -18,7 +18,8 @@
     "prompts": "Prompts",
     "projects": "Projekte",
     "gallery": "Schnitt und Galerie",
-    "cut": "Director's Cut"
+    "cut": "Director's Cut",
+    "material": "Material"
   },
   "board": {
     "shots": "Shots",
@@ -969,7 +970,9 @@
     "upProgress": "Lädt {i} von {n}",
     "ownClips": "{n} hochgeladene Clips",
     "dropClips": "Zieh deine Clips oder einen ganzen Ordner hierher. Sie landen im Projekt „{x}“.",
-    "dropNow": "Loslassen, dann lädt alles hoch"
+    "dropNow": "Loslassen, dann lädt alles hoch",
+    "toMaterial": "Material öffnen",
+    "materialNote": "Clips, Aufnahmen und Musik lädst du auf der Seite „Material“ hoch."
   },
   "cut": {
     "title": "Director's Cut",
@@ -1046,5 +1049,65 @@
     "f11": "Quadrat 1:1",
     "silence": "bis zur Stille",
     "watch": "Fertigen Film ansehen"
+  },
+  "material": {
+    "title": "Material",
+    "lead": "Alles, woraus geschnitten wird, liegt hier: Clips, gesprochene Aufnahmen und Musik. Jedes Stück gehört zu genau 1 Projekt und dort in 1 Ordner.",
+    "setup": "Dieser Bereich ist eingebaut, aber der Datenbank fehlt noch 1 Schritt. Sobald die Migration „20261201000004_material“ im Supabase-Projekt directors-bible gelaufen ist, erscheint hier das Material.",
+    "projectTitle": "Dieses Material gehört zu",
+    "projectSwitch": "Projekt wechseln",
+    "projectNew": "Name für ein neues Projekt",
+    "projectCreate": "Projekt anlegen",
+    "projectNote": "Alles, was du unten ablegst oder einsprichst, landet in diesem Projekt.",
+    "nClips": "hochgeladene Clips",
+    "nTakes": "gesprochene Aufnahmen",
+    "nMusic": "Musik-Tracks",
+    "nMade": "in der Plattform erzeugte Clips und Stimmen",
+    "clips": "Clips",
+    "clipsNote": "Projekt: {x}",
+    "drop": "Zieh deine Clips oder einen ganzen Ordner hierher. Ein Ordner behält seinen Namen.",
+    "folder": "Ordner für einzelne Dateien",
+    "folderHint": "z. B. Buzzy Originale",
+    "loose": "Noch ohne Ordner",
+    "folderCount": "Clips: {c} · Aufnahmen: {t}",
+    "renameLabel": "Name des Ordners",
+    "renameGo": "Ordner umbenennen",
+    "sortGo": "In diesen Ordner legen",
+    "studio": "Stimmen-Studio",
+    "studioNote": "Stimme wählen, Text schreiben, einsprechen lassen. Die Aufnahme liegt danach hier im Material.",
+    "studioConnect": "Verbinde zuerst dein Stimmen-Konto. Das geht auf der Seite „Video“ unter „Stimmen“.",
+    "studioError": "Die Stimmen konnten gerade nicht geladen werden. Versuch es gleich noch einmal.",
+    "studioToVoices": "Zu den Stimmen",
+    "music": "Musik",
+    "musicNone": "Noch kein Track. Lade 1 hoch, dann kann die Musik auf den Schnitt abgestimmt werden.",
+    "toOrder": "Fassungen bestellen",
+    "vs": {
+      "voice": "Stimme",
+      "model": "Modell",
+      "text": "Text",
+      "textHint": "Schreib hier, was gesprochen werden soll.",
+      "tags": "Betonung einfügen",
+      "tagNames": {
+        "whispering": "flüstern",
+        "excited": "begeistert",
+        "laughing": "lachen"
+      },
+      "folder": "Ordner",
+      "folderHint": "z. B. Erzähler Trailer",
+      "cost": "Das kostet {n} Zeichen aus deinem Stimmen-Kontingent.",
+      "tooLong": "Zu lang für dieses Modell: höchstens {n} Zeichen.",
+      "go": "Einsprechen",
+      "busy": "Spricht ein",
+      "done": "Aufnahme liegt im Material",
+      "preview": "Hörprobe: {x}",
+      "errors": {
+        "elevenlabs_not_connected": "Dein Stimmen-Konto ist nicht verbunden.",
+        "elevenlabs_key_invalid": "Der Schlüssel deines Stimmen-Kontos wird nicht mehr angenommen.",
+        "elevenlabs_quota": "Dein Stimmen-Kontingent reicht dafür nicht.",
+        "elevenlabs_voice_unavailable": "Diese Stimme oder dieses Modell steht deinem Konto nicht zur Verfügung.",
+        "elevenlabs_failed": "Das Einsprechen ist fehlgeschlagen. Es wurde nichts gespeichert.",
+        "failed": "Das Einsprechen ist fehlgeschlagen. Es wurde nichts gespeichert."
+      }
+    }
   }
 }

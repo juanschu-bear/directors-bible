@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {formatOf,musicType,validMusicHeader,orderCount,orderText,variantRequest,musicRequest,postedEntry,fixNote} from '../lib/variants-validation'
+import {takeRequest,clipRequest,formatOf,musicType,validMusicHeader,orderCount,orderText,variantRequest,musicRequest,postedEntry,fixNote} from '../lib/variants-validation'
 const id='6a4f3c0e-2f1b-4e0a-9a54-0f6f4f1f2a11'
 const base={projectId:id,title:'What if something listened',duration:38.8,width:1920,height:1080,contentType:'video/mp4',size:26_000_000}
 test('a version is sorted into the format its picture has',()=>{
@@ -30,4 +30,11 @@ test('an order multiplies every choice and names the project',()=>{
 test('a correction and a posting are short and of a known kind',()=>{
  assert.equal(fixNote.parse('  bei 0:12 Musik lauter '),'bei 0:12 Musik lauter');assert.throws(()=>fixNote.parse(''));assert.throws(()=>fixNote.parse('x'.repeat(501)))
  assert.deepEqual(postedEntry.parse({platform:'tiktok'}),{platform:'tiktok',account:''});assert.throws(()=>postedEntry.parse({platform:'myspace'}))
+})
+test('a clip may name its folder, a take needs a voice, a model and a text that fits',()=>{
+ const clip={projectId:id,name:'S01',duration:4,width:1920,height:1080,contentType:'video/mp4',size:1000}
+ assert.equal(clipRequest.parse(clip).folder,'');assert.equal(clipRequest.parse({...clip,folder:'  Buzzy Originale '}).folder,'Buzzy Originale');assert.throws(()=>clipRequest.parse({...clip,folder:'x'.repeat(81)}))
+ const take={projectId:id,voiceId:'v1',voiceName:'George',model:'eleven_v4',text:' Until now. '}
+ assert.equal(takeRequest.parse(take).text,'Until now.');assert.throws(()=>takeRequest.parse({...take,text:' '}));assert.throws(()=>takeRequest.parse({...take,text:'x'.repeat(5001)}))
+ assert.throws(()=>takeRequest.parse({...take,model:'eleven v4; drop'}));assert.throws(()=>takeRequest.parse({...take,userId:id}))
 })

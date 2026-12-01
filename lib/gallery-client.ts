@@ -53,14 +53,14 @@ export async function uploadVariant(file: File, projectId: string) {
 }
 
 /** A clip brought in from outside: it keeps its file name, so numbered files stay in order. */
-export async function uploadClip(file: File, projectId: string) {
+export async function uploadClip(file: File, projectId: string, folder = '') {
   if (file.size > CLIP_LIMIT) throw new Error('file_too_large')
   const contentType = file.type === 'video/quicktime' ? 'video/quicktime' : 'video/mp4'
   const { duration, width, height, thumb } = await inspect(file)
   if (!duration || !width || !height) throw new Error('unreadable_video')
   const name = file.name.replace(/\.[^.]+$/, '').trim().slice(0, 120) || 'Clip'
   const intent = await post<{ id: string; bucket: string; video: Link; thumb: Link | null }>('/api/clips/sign', {
-    projectId, name, duration: Math.round(duration * 100) / 100, width, height, contentType, size: file.size, ...(thumb ? { thumbType: 'image/jpeg' } : {}),
+    projectId, name, folder: folder.trim().slice(0, 80), duration: Math.round(duration * 100) / 100, width, height, contentType, size: file.size, ...(thumb ? { thumbType: 'image/jpeg' } : {}),
   })
   await send(intent.bucket, intent.video, file, contentType)
   if (thumb && intent.thumb) await send(intent.bucket, intent.thumb, thumb, 'image/jpeg').catch(() => undefined)

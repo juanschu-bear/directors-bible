@@ -6,8 +6,10 @@ import { getProjectId } from './projects'
 import { MEDIA_BUCKET, signedMediaUrl } from './media'
 import { validClipHeader } from './direct-upload-validation'
 import type { Json } from './supabase/database.types'
+import { accountClient } from './elevenlabs/account'
+import { ElevenError } from './elevenlabs/client'
 import {
-  clipRequest, fixNote, formatOf, musicRequest, musicTypes, postedEntry, thumbTypes, validMusicHeader, variantRequest, videoTypes,
+  clipRequest, fixNote, folderName, takeRequest, formatOf, musicRequest, musicTypes, postedEntry, thumbTypes, validMusicHeader, variantRequest, videoTypes,
   type PostedEntry,
 } from './variants-validation'
 
@@ -191,7 +193,7 @@ export async function beginClip(userId: string, input: unknown) {
   const id = crypto.randomUUID()
   const filePath = `${userId}/source-${id}.${videoTypes[c.contentType]}`
   const thumbPath = c.thumbType ? `${userId}/source-${id}-thumb.${thumbTypes[c.thumbType]}` : null
-  const { error } = await db.from('source_clips').insert({ id, user_id: userId, project_id: c.projectId, name: c.name, file_path: filePath, thumbnail_path: thumbPath, content_type: c.contentType, byte_size: c.size, duration: c.duration, width: c.width, height: c.height })
+  const { error } = await db.from('source_clips').insert({ id, user_id: userId, project_id: c.projectId, name: c.name, ...(c.folder ? { folder: c.folder } : {}), file_path: filePath, thumbnail_path: thumbPath, content_type: c.contentType, byte_size: c.size, duration: c.duration, width: c.width, height: c.height })
   if (error) throw error
   return { id, bucket: MEDIA_BUCKET, video: await uploadLink(db, filePath), thumb: thumbPath ? await uploadLink(db, thumbPath) : null }
 }
@@ -214,14 +216,68 @@ export async function completeClip(userId: string, id: string) {
 export async function listClips(projectId?: string) {
   const { supabase } = await requireUser()
   const id = await getProjectId(projectId)
-  const { data, error } = await supabase.from('source_clips').select('*').eq('project_id', id).eq('status', 'ready').is('archived_at', null).order('name')
+  const { data, error } = await supabase.from('source_clips').select('*').eq('project_id', id).eq('status', 'ready').is('archived_at', null).order('folder').order('name')
   if (error) throw error
-  return Promise.all(data.map(async (c) => ({ id: c.id, name: c.name, duration: Number(c.duration), width: c.width, height: c.height, url: await signedMediaUrl(c.file_path, 3600), thumbUrl: await signedMediaUrl(c.thumbnail_path, 3600) })))
+  return Promise.all(data.map(async (c) => ({ id: c.id, name: c.name, folder: c.folder, duration: Number(c.duration), width: c.width, height: c.height, url: await signedMediaUrl(c.file_path, 3600), thumbUrl: await signedMediaUrl(c.thumbnail_path, 3600) })))
 }
 export async function archiveClip(id: string) {
   const { userId } = await requireUser()
   const { error } = await adminClient().from('source_clips').update({ archived_at: new Date().toISOString() }).eq('id', z.uuid().parse(id)).eq('user_id', userId)
   if (error) throw error
+}
+
+/** Gives a folder of a project a new name; an empty new name takes its clips and takes back out of the folder. */
+export async function renameFolder(projectId: string, from: string, to: string) {
+  const { userId } = await requireUser()
+  const db = adminClient()
+  const project = await ownProject(db, userId, z.uuid().parse(projectId))
+  const next = folderName.parse(to)
+  for (const table of ['source_clips', 'voice_takes'] as const) {
+    const { error } = await db.from(table).update({ folder: next }).eq('project_id', project.id).eq('user_id', userId).eq('folder', folderName.parse(from))
+    if (error) throw error
+  }
+}
+
+/* ---------- spoken takes from the voice studio ---------- */
+
+/** Speaks a text with a voice of the user's own account and keeps the recording as material of the project. */
+export async function speakTake(input: unknown) {
+  const v = takeRequest.parse(input)
+  const { userId } = await requireUser()
+  const db = adminClient()
+  await ownProject(db, userId, v.projectId)
+  const audio = await (await accountClient(userId)).speak(v.voiceId, v.text, v.model)
+  const id = crypto.randomUUID()
+  const filePath = `${userId}/take-${id}.mp3`
+  const saved = await db.storage.from(MEDIA_BUCKET).upload(filePath, audio, { contentType: 'audio/mpeg', upsert: false })
+  if (saved.error) throw saved.error
+  const { error } = await db.from('voice_takes').insert({ id, user_id: userId, project_id: v.projectId, folder: v.folder, voice_id: v.voiceId, voice_name: v.voiceName, model: v.model, text: v.text, file_path: filePath, byte_size: audio.length })
+  if (error) { await db.storage.from(MEDIA_BUCKET).remove([filePath]); throw error }
+  return { id }
+}
+export async function listTakes(projectId?: string) {
+  const { supabase } = await requireUser()
+  const id = await getProjectId(projectId)
+  const { data, error } = await supabase.from('voice_takes').select('*').eq('project_id', id).is('archived_at', null).order('created_at', { ascending: false })
+  if (error) throw error
+  return Promise.all(data.map(async (t) => ({ id: t.id, folder: t.folder, voice: t.voice_name, model: t.model, text: t.text, createdAt: t.created_at, url: await signedMediaUrl(t.file_path, 3600) })))
+}
+export async function archiveTake(id: string) {
+  const { userId } = await requireUser()
+  const { error } = await adminClient().from('voice_takes').update({ archived_at: new Date().toISOString() }).eq('id', z.uuid().parse(id)).eq('user_id', userId)
+  if (error) throw error
+}
+/** Voices and models of the user's own voice account, or null while no account is connected. */
+export async function studioOptions() {
+  const { userId } = await requireUser()
+  try {
+    const client = await accountClient(userId)
+    const [voices, models] = await Promise.all([client.voices(), client.models()])
+    return { voices: voices.map((v) => ({ id: v.voiceId, name: v.name, previewUrl: v.previewUrl })), models }
+  } catch (e) {
+    if (e instanceof ElevenError) return { error: e.code }
+    throw e
+  }
 }
 
 /* ---------- material ---------- */

@@ -1170,6 +1170,7 @@ export type Database = {
           created_at: string
           duration: number
           file_path: string
+          folder: string
           height: number
           id: string
           name: string
@@ -1186,6 +1187,7 @@ export type Database = {
           created_at?: string
           duration: number
           file_path: string
+          folder?: string
           height: number
           id?: string
           name: string
@@ -1202,6 +1204,7 @@ export type Database = {
           created_at?: string
           duration?: number
           file_path?: string
+          folder?: string
           height?: number
           id?: string
           name?: string
@@ -1613,6 +1616,59 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "video_blocks_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      voice_takes: {
+        Row: {
+          archived_at: string | null
+          byte_size: number
+          created_at: string
+          file_path: string
+          folder: string
+          id: string
+          model: string
+          project_id: string
+          text: string
+          user_id: string
+          voice_id: string
+          voice_name: string
+        }
+        Insert: {
+          archived_at?: string | null
+          byte_size: number
+          created_at?: string
+          file_path: string
+          folder?: string
+          id?: string
+          model: string
+          project_id: string
+          text: string
+          user_id: string
+          voice_id: string
+          voice_name: string
+        }
+        Update: {
+          archived_at?: string | null
+          byte_size?: number
+          created_at?: string
+          file_path?: string
+          folder?: string
+          id?: string
+          model?: string
+          project_id?: string
+          text?: string
+          user_id?: string
+          voice_id?: string
+          voice_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_takes_project_id_user_id_fkey"
             columns: ["project_id", "user_id"]
             isOneToOne: false
             referencedRelation: "projects"

@@ -40,9 +40,21 @@ export const musicRequest = z.object({
   duration: z.number().positive().max(3600).optional(),
 }).strict()
 
+/** A folder inside a project. Empty means: not sorted yet. */
+export const folderName = z.string().trim().max(80)
+export const TAKE_LIMIT = 5000
+export const takeRequest = z.object({
+  projectId: z.uuid(),
+  voiceId: z.string().trim().min(1).max(120),
+  voiceName: z.string().trim().min(1).max(120),
+  model: z.string().regex(/^[a-z0-9_.-]{1,80}$/),
+  text: z.string().trim().min(1).max(TAKE_LIMIT),
+  folder: folderName.default(''),
+}).strict()
 export const clipRequest = z.object({
   projectId: z.uuid(),
   name: z.string().trim().min(1).max(120),
+  folder: folderName.default(''),
   duration: z.number().positive().max(3600),
   width: z.number().int().positive().max(8192),
   height: z.number().int().positive().max(8192),
