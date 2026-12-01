@@ -1064,6 +1064,104 @@ export type Database = {
           },
         ]
       }
+      cut_events: {
+        Row: {
+          created_at: string
+          data: Json
+          kind: string
+          seq: number
+          session_id: string
+          step: string
+          t: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          kind: string
+          seq: number
+          session_id: string
+          step: string
+          t: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          kind?: string
+          seq?: number
+          session_id?: string
+          step?: string
+          t?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cut_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "cut_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cut_sessions: {
+        Row: {
+          archived_at: string | null
+          event_count: number
+          finished_at: string | null
+          id: string
+          last_at: string
+          project_id: string
+          started_at: string
+          status: string
+          title: string
+          user_id: string
+          variant_id: string | null
+        }
+        Insert: {
+          archived_at?: string | null
+          event_count?: number
+          finished_at?: string | null
+          id?: string
+          last_at?: string
+          project_id: string
+          started_at?: string
+          status?: string
+          title: string
+          user_id: string
+          variant_id?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          event_count?: number
+          finished_at?: string | null
+          id?: string
+          last_at?: string
+          project_id?: string
+          started_at?: string
+          status?: string
+          title?: string
+          user_id?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cut_sessions_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "cut_sessions_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       source_clips: {
         Row: {
           archived_at: string | null

@@ -30,3 +30,21 @@ Requests from data centres are stopped by a bot check in front of the web app, s
 - Secrets: `EDITOR_API_KEY`, `EDITOR_USER_ID`.
 - `GET  https://<ref>.supabase.co/functions/v1/editor` and `?project=<id>`
 - `POST https://<ref>.supabase.co/functions/v1/editor` with `{"action":"begin", …}` or `{"action":"complete","id":"…"}`
+
+## Director's Cut: reporting a cut while it happens
+
+The same function takes 4 more actions. The page `/[lang]/cut` shows a running session live and every finished one as a playback.
+
+| Action | Body | Answer |
+| --- | --- | --- |
+| `cut_begin` | `projectId`, `title` | `id`, `startedAt`. An older session of the project that still says "live" is closed as interrupted. |
+| `cut_frame` | `sessionId`, `contentType` (`image/jpeg` or `image/webp`), `size` (up to 600 KB) | `path`, `signedUrl` for 1 `PUT`. Events point at `path`. |
+| `cut_events` | `sessionId`, `events` (1 to 60), each `{step, kind, data, t?}` | `seq` of the last stored event |
+| `cut_end` | `sessionId`, `status` (`done` or `stopped`), `variantId?` | `id`, `status` |
+
+Steps: `material`, `listen`, `select`, `pauses`, `timeline`, `music`, `check`, `deliver`.
+
+Kinds and their data (see `lib/cut-events.ts`, which folds them into the picture; an unknown kind only moves the step):
+`log {text}` · `clips {items:[{key,frame}]}` · `voice {peaks,duration}` · `sentences {items:[{t,text}]}` · `gaps {items:[[from,to]]}` · `use {items:[{i,use}]}` (0 dropped, 1 kept, 2 opening) · `tighten {removed}` · `timeline {duration}` · `place {lane:'pic'|'sound'|'voice',at,dur,frame?,card?}` · `music {name,example?,bpm?}` · `mix {points:[[t,level]]}` · `move {from,to,db,why}` · `snap {}` · `peak {t,label}` · `loudness {lufs,target}` · `sheet {frames}` · `flag {i,ok,frame?}` · `replace {index,frame?,ok?}` · `frame {frame?,card?}` · `play {frames}` · `deliver {variantId,title,duration,format,frame}`.
+
+Text (`text`, `why`, `label`, `name`) is 1 string or `{de,en,es}`. A picture must lie in the session's own folder, anything else is refused.

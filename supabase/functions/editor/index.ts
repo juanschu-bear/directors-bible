@@ -6,6 +6,12 @@
 //   GET  /functions/v1/editor?project=<id>         approved material of 1 project, uploaded clips, plus open corrections
 //   POST /functions/v1/editor  {action:"begin",…}  write down a version, get upload links for film and preview image
 //   POST /functions/v1/editor  {action:"complete", id}  check the uploaded film and show it in the gallery
+//
+// Director's Cut, the cut reported while it happens:
+//   POST {action:"cut_begin", projectId, title}                      open a session, shown as live
+//   POST {action:"cut_frame", sessionId, contentType, size}          upload link for 1 small picture; events point at its path
+//   POST {action:"cut_events", sessionId, events:[{step,kind,data}]} what just happened, in order
+//   POST {action:"cut_end", sessionId, status, variantId}            close the session and tie it to the delivered version
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@4'
 
@@ -32,6 +38,20 @@ const begin = z.object({
   replaces: z.uuid().optional(),
 }).strict()
 const complete = z.object({ action: z.literal('complete'), id: z.uuid() }).strict()
+
+const STEPS = ['material', 'listen', 'select', 'pauses', 'timeline', 'music', 'check', 'deliver'] as const
+const FRAME_LIMIT = 600 * 1024
+const cutBegin = z.object({ action: z.literal('cut_begin'), projectId: z.uuid(), title: z.string().trim().min(1).max(120) }).strict()
+const cutFrame = z.object({ action: z.literal('cut_frame'), sessionId: z.uuid(), contentType: z.enum(['image/webp', 'image/jpeg']), size: z.number().int().positive().max(FRAME_LIMIT) }).strict()
+const cutEvents = z.object({
+  action: z.literal('cut_events'), sessionId: z.uuid(),
+  events: z.array(z.object({
+    step: z.enum(STEPS), kind: z.string().regex(/^[a-z_]{1,24}$/),
+    data: z.record(z.string(), z.unknown()).refine((v) => JSON.stringify(v).length <= 20_000, 'event_too_large').default({}),
+    t: z.number().min(0).max(86_400).optional(),
+  }).strict()).min(1).max(60),
+}).strict()
+const cutEnd = z.object({ action: z.literal('cut_end'), sessionId: z.uuid(), status: z.enum(['done', 'stopped']).default('done'), variantId: z.uuid().optional() }).strict()
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } })
 class Fail extends Error {
@@ -157,6 +177,52 @@ Deno.serve(async (request) => {
       }
       must(await db.from('variants').update({ status: 'new', thumbnail_path: thumb, fixed_note: fixed, updated_at: new Date().toISOString() }).eq('id', row.id))
       return json({ id: row.id, status: 'new' })
+    }
+
+    if (body?.action === 'cut_begin') {
+      const v = cutBegin.parse(body)
+      await ownProject(v.projectId)
+      // A cut that broke off without saying so must not stay "live" beside the new one.
+      must(await db.from('cut_sessions').update({ status: 'stopped', finished_at: new Date().toISOString() }).eq('user_id', userId).eq('project_id', v.projectId).eq('status', 'live').select('id'))
+      const row = must(await db.from('cut_sessions').insert({ user_id: userId, project_id: v.projectId, title: v.title }).select('id,started_at').single())!
+      return json({ id: row.id, startedAt: row.started_at })
+    }
+
+    if (typeof body?.action === 'string' && body.action.startsWith('cut_')) {
+      const sessionId = z.uuid().parse(body.sessionId)
+      const session = must(await db.from('cut_sessions').select('id,project_id,status,event_count,started_at').eq('id', sessionId).eq('user_id', userId).is('archived_at', null).maybeSingle())
+      if (!session) throw new Fail(404, 'not_found')
+
+      if (body.action === 'cut_frame') {
+        const v = cutFrame.parse(body)
+        return json(await upload(`${userId}/cut-${session.id}/${crypto.randomUUID()}.${thumbTypes[v.contentType]}`))
+      }
+      if (body.action === 'cut_events') {
+        const v = cutEvents.parse(body)
+        if (session.status !== 'live') throw new Fail(409, 'session_closed')
+        const now = Date.now()
+        const clock = Math.max(0, (now - Date.parse(session.started_at)) / 1000)
+        const own = `${userId}/cut-${session.id}/`
+        const rows = v.events.map((e, i) => {
+          // A picture may only come from this session's own folder.
+          const paths = [e.data.frame, ...(Array.isArray(e.data.frames) ? e.data.frames : []), ...(Array.isArray(e.data.items) ? e.data.items.map((x) => (x as { frame?: unknown } | null)?.frame) : [])]
+          if (paths.some((p) => typeof p === 'string' && !p.startsWith(own))) throw new Fail(400, 'foreign_frame')
+          return { session_id: session.id, seq: session.event_count + i + 1, user_id: userId, step: e.step, kind: e.kind, data: e.data, t: e.t ?? clock }
+        })
+        // The primary key (session, seq) turns a doubled send into a refusal instead of a doubled event.
+        const saved = await db.from('cut_events').insert(rows)
+        if (saved.error) throw saved.error.code === '23505' ? new Fail(409, 'out_of_order') : saved.error
+        const seq = session.event_count + rows.length
+        must(await db.from('cut_sessions').update({ event_count: seq, last_at: new Date(now).toISOString() }).eq('id', session.id).select('id'))
+        return json({ seq })
+      }
+      if (body.action === 'cut_end') {
+        const v = cutEnd.parse(body)
+        if (v.variantId && !must(await db.from('variants').select('id').eq('id', v.variantId).eq('user_id', userId).eq('project_id', session.project_id).maybeSingle())) throw new Fail(404, 'not_found')
+        const now = new Date().toISOString()
+        must(await db.from('cut_sessions').update({ status: v.status, variant_id: v.variantId ?? null, finished_at: now, last_at: now }).eq('id', session.id).select('id'))
+        return json({ id: session.id, status: v.status })
+      }
     }
 
     throw new Fail(400, 'unknown_action')
