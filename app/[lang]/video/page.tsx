@@ -72,12 +72,9 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
                 <p className="note" style={{ margin: 0 }}>{fill(t.pickText, { n: shots.length, dur: sec(filmDuration) })}</p>
                 {laid === 'done' && <p role="status" style={{ margin: 0, color: 'var(--teal)', fontWeight: 650 }}>{fill(t.pickDone, { n: blocks.length, shots: inBlocks.length, dur: sec(totalDuration) })}</p>}
                 {laid === 'no_shots' && <p role="alert" style={{ margin: 0, color: 'var(--coral)', fontWeight: 650 }}>{t.pickNone}</p>}
-                {(laid === 'has_clips' || hasClips) ? <p className="note" style={{ margin: 0, color: laid === 'has_clips' ? 'var(--coral)' : undefined }}>{t.pickLocked}</p> : (
-                  <>
-                    <div className="field"><label htmlFor="pick-shots">{t.pickLabel}</label><input className="input" id="pick-shots" name="shots" placeholder={t.pickHint} inputMode="text" autoComplete="off" /></div>
-                    <SubmitButton className="btn primary" style={{ justifySelf: 'start' }}>{t.pickDo}</SubmitButton>
-                  </>
-                )}
+                {hasClips && <p className="note" style={{ margin: 0 }}>{t.pickKeeps}</p>}
+                <div className="field"><label htmlFor="pick-shots">{t.pickLabel}</label><input className="input" id="pick-shots" name="shots" placeholder={t.pickHint} inputMode="text" autoComplete="off" /></div>
+                <SubmitButton className="btn primary" style={{ justifySelf: 'start' }}>{t.pickDo}</SubmitButton>
               </form>
             )}
             <div className="pickbox" style={{ padding: '1.25rem 1.5rem', display: 'grid', gap: 10 }}>

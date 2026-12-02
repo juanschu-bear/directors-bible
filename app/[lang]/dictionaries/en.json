@@ -563,9 +563,9 @@
     "pickDo": "Lay out blocks",
     "pickDone": "Laid out: {n} blocks with {shots} shots, {dur} in total. Every block below now has its start button.",
     "pickNone": "None of these numbers is in the shot plan. Nothing was changed.",
-    "pickLocked": "This film already has clips or running jobs, so the blocks stay as they are. You can still split and merge at each block below.",
     "reshape": "Split or merge this block",
-    "reshapeText": "Splitting turns this block into 2: the shots after the chosen number move into a new block right below. Nothing is lost. \"Merge with next block\" undoes it."
+    "reshapeText": "Splitting turns this block into 2: the shots after the chosen number move into a new block right below. Nothing is lost. \"Merge with next block\" undoes it.",
+    "pickKeeps": "Blocks that already have a clip, or one on its way, stay exactly as they are. Their shots count as done. Only blocks nothing was created for are replaced."
   },
   "login": {
     "title": "Sign in",

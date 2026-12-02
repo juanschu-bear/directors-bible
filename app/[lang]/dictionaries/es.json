@@ -563,9 +563,9 @@
     "pickDo": "Crear bloques",
     "pickDone": "Creados: {n} bloques con {shots} tomas, {dur} en total. Cada bloque de abajo ya tiene su botón de inicio.",
     "pickNone": "Ninguno de esos números está en el plan de tomas. No se cambió nada.",
-    "pickLocked": "Esta película ya tiene clips o trabajos en curso, por eso los bloques se quedan como están. Puedes dividir y unir abajo, en cada bloque.",
     "reshape": "Dividir o unir este bloque",
-    "reshapeText": "Dividir convierte este bloque en 2: las tomas después del número elegido pasan a un bloque nuevo justo debajo. No se pierde nada. «Unir con el bloque siguiente» lo deshace."
+    "reshapeText": "Dividir convierte este bloque en 2: las tomas después del número elegido pasan a un bloque nuevo justo debajo. No se pierde nada. «Unir con el bloque siguiente» lo deshace.",
+    "pickKeeps": "Los bloques que ya tienen un clip, o uno en camino, se quedan tal cual. Sus tomas cuentan como hechas. Solo se reemplazan los bloques para los que aún no se creó nada."
   },
   "login": {
     "title": "Iniciar sesión",

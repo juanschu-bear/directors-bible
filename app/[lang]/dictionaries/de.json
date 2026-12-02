@@ -563,9 +563,9 @@
     "pickDo": "Blöcke anlegen",
     "pickDone": "Angelegt: {n} Blöcke mit {shots} Shots, zusammen {dur}. Jeder Block unten hat jetzt seinen Start-Knopf.",
     "pickNone": "Keine dieser Nummern gibt es im Shot-Plan. Es wurde nichts geändert.",
-    "pickLocked": "Für diesen Film gibt es schon Clips oder laufende Aufträge. Deshalb bleiben die Blöcke, wie sie sind. Teilen und zusammenlegen kannst du weiter unten an jedem Block.",
     "reshape": "Block teilen oder zusammenlegen",
-    "reshapeText": "Teilen macht aus diesem Block 2: Die Shots nach der gewählten Nummer wandern in einen neuen Block direkt darunter. Es geht nichts verloren. „Mit nächstem Block zusammenlegen“ macht das wieder rückgängig."
+    "reshapeText": "Teilen macht aus diesem Block 2: Die Shots nach der gewählten Nummer wandern in einen neuen Block direkt darunter. Es geht nichts verloren. „Mit nächstem Block zusammenlegen“ macht das wieder rückgängig.",
+    "pickKeeps": "Blöcke, für die schon ein Clip da ist oder gerade entsteht, bleiben genau so stehen. Ihre Shots gelten als erledigt. Ersetzt werden nur die Blöcke, für die noch nichts erzeugt wurde."
   },
   "login": {
     "title": "Anmelden",
