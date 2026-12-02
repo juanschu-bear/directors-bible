@@ -790,7 +790,8 @@
     "editHint": "Das Ergebnis in seiner Datenform. Ändere nur die Texte zwischen den Anführungszeichen.",
     "editError": "Die Korrektur passt nicht zur Form dieser Stufe und wurde nicht gespeichert.",
     "fromIdea": "Deine Idee aus der Inspiration ist in alle Felder übernommen. Drück „Schreiben lassen“, oder ändere vorher, was du willst.",
-    "why": "Grund:"
+    "why": "Grund:",
+    "reopenNote": "Achtung: Wieder öffnen macht alle Schritte danach ungültig. Sie werden dann neu geschrieben."
   },
   "gen": {
     "quote": "Kosten berechnen",

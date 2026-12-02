@@ -101,6 +101,7 @@ export default async function WritePage({ searchParams }: PageProps<'/[lang]/wri
                     <div className="row">
                       {run.status === 'draft' && out && <form action={approve.bind(null, run.id)}><SubmitButton className="btn primary">{t.approve}</SubmitButton></form>}
                       {run.status === 'approved' && <form action={reopen.bind(null, run.id)}><SubmitButton className="btn ghost">{t.reopen}</SubmitButton></form>}
+                      {run.status === 'approved' && n < 8 && <span className="note" style={{ alignSelf: 'center' }}>{t.reopenNote}</span>}
                     </div>
                   </div>
                 )}

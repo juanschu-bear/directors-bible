@@ -790,7 +790,8 @@
     "editHint": "El resultado en su forma de datos. Cambia solo los textos entre comillas.",
     "editError": "La corrección no coincide con la forma de esta etapa y no se guardó.",
     "fromIdea": "Tu idea de la inspiración ya llenó todos los campos. Pulsa «Escribir», o cambia antes lo que quieras.",
-    "why": "Motivo:"
+    "why": "Motivo:",
+    "reopenNote": "Ojo: reabrir invalida todos los pasos siguientes. Después se escriben de nuevo."
   },
   "gen": {
     "quote": "Calcular coste",
