@@ -565,7 +565,9 @@
     "pickNone": "None of these numbers is in the shot plan. Nothing was changed.",
     "reshape": "Split or merge this block",
     "reshapeText": "Splitting turns this block into 2: the shots after the chosen number move into a new block right below. Nothing is lost. \"Merge with next block\" undoes it.",
-    "pickKeeps": "Blocks that already have a clip, or one on its way, stay exactly as they are. Their shots count as done. Only blocks nothing was created for are replaced."
+    "pickKeeps": "Blocks that already have a clip, or one on its way, stay exactly as they are. Their shots count as done. Only blocks nothing was created for are replaced.",
+    "clipReady": "The clip is ready. Watch it and approve or reject it.",
+    "clipOwn": "Upload a finished clip of your own"
   },
   "login": {
     "title": "Sign in",

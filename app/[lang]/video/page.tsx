@@ -216,6 +216,24 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
                     <div className="actions">{/* eslint-disable-next-line @next/next/no-html-link-for-pages */}<a className="btn primary" href={`/api/exports?format=handover&block=${b.id}`} download>{t.handBlock}</a>{agentText && <CopyButton text={agentText} label={t.agentCopy} done={t.copied} />}</div>
                   </div>
                   <div className="sub"><span><b>{fill(t.shots, { a: b.shot_from, b: b.shot_to })}</b></span><span>{sec(b.plan.duration)}</span>{b.generation_duration && <span>{fill(t.genDuration, { x: sec(b.generation_duration) })}</span>}</div>
+                  <div style={{ display: 'grid', gap: 12 }}>
+                    {clips.some((x) => x.decision === 'pending') && <p className="lock" role="status" style={{ borderColor: 'var(--teal)', background: 'var(--tealbg)', fontWeight: 650 }}>{t.clipReady}</p>}
+                    {clips.length > 0 && <div className="note">{t.clips}</div>}
+                    {clips.map((x, i) => (
+                      <div className="att" key={x.id}>
+                        {x.signedUrl ? <video src={x.signedUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 10 }}></video> : <div className="ph"></div>}
+                        <div>
+                          <h3>{fill(dict.shot.clipTry, { n: clips.length - i })} {x.decision === 'approved' && <span className="chip s-frei">{t.approved}</span>}{x.decision === 'rejected' && <span className="chip s-korrigieren">{t.rejected}</span>}</h3>
+                          <p className="note">{df.format(new Date(x.created_at))}</p>
+                          <div className="row" style={{ marginTop: 10 }}>
+                            {x.decision !== 'approved' && <form action={decide.bind(null, x.id, 'approved')}><SubmitButton className="btn primary">{t.approveClip}</SubmitButton></form>}
+                            {x.decision !== 'rejected' && <form action={decide.bind(null, x.id, 'rejected')}><SubmitButton className="btn ghost">{t.rejectClip}</SubmitButton></form>}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    <details className="help"><summary>{t.clipOwn}</summary><div style={{ marginTop: 10 }}><UploadDrop kind="clip" target={{ blockId: b.id }} labels={upLabels} /></div></details>
+                  </div>
                   <div>
                     <div className="note" style={{ marginBottom: 8 }}>{t.cuts}</div>
                     <div className="trim" role="img" aria-label={t.cuts} style={{ height: 'auto', minHeight: 40 }}>
@@ -290,23 +308,6 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
                     </div>
                   ) : models.length > 0 && <p className="lock" style={{ borderColor: 'var(--brass)' }}>{t.notSetup}</p>}
 
-                  <div style={{ display: 'grid', gap: 12 }}>
-                    <div className="note">{t.clips}</div>
-                    <UploadDrop kind="clip" target={{ blockId: b.id }} labels={upLabels} />
-                    {clips.map((x, i) => (
-                      <div className="att" key={x.id}>
-                        {x.signedUrl ? <video src={x.signedUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 10 }}></video> : <div className="ph"></div>}
-                        <div>
-                          <h3>{fill(dict.shot.clipTry, { n: clips.length - i })} {x.decision === 'approved' && <span className="chip s-frei">{t.approved}</span>}{x.decision === 'rejected' && <span className="chip s-korrigieren">{t.rejected}</span>}</h3>
-                          <p className="note">{df.format(new Date(x.created_at))}</p>
-                          <div className="row" style={{ marginTop: 10 }}>
-                            {x.decision !== 'approved' && <form action={decide.bind(null, x.id, 'approved')}><SubmitButton className="btn primary">{t.approveClip}</SubmitButton></form>}
-                            {x.decision !== 'rejected' && <form action={decide.bind(null, x.id, 'rejected')}><SubmitButton className="btn ghost">{t.rejectClip}</SubmitButton></form>}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
                 </article>
               )
             })}

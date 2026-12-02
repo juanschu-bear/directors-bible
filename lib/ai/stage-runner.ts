@@ -11,6 +11,16 @@ export function projectFrame(targetLength:number|null,aspectRatio:string|null){
  const lines=[
   targetLength?`The finished film is ${targetLength} seconds long. Plan the story, the script and the shots for exactly that length: the durations of all shots together must not exceed ${Math.round(targetLength*1.1)} seconds. Cut scenes rather than run long.`:'',
   aspectRatio?`The film is framed ${aspectRatio}. Compose every image and shot for that format.`:'',
+  // A short film for a feed is written by other rules than a cinematic film: the first real run spent 18 seconds on an empty office and 27 on a man at a window.
+  ...(targetLength&&targetLength<=60?[
+   'This is a short video for a social feed, watched on a phone with a thumb on the screen. Every second has to earn its place.',
+   'The first 2 seconds are the hook: the most surprising image or line of the whole film comes first. No establishing shots, no mood shots, no slow opening.',
+   'Every shot must change what the viewer knows or feels. A shot that only shows atmosphere, a person waiting, walking, looking, thinking, or scrolling is cut. If a shot could be removed without anyone noticing, it must not exist.',
+   'No shot is longer than 3 seconds, except the single shot that carries the final line, which may take 4. Something visibly happens in every shot: an action, a reveal, a change.',
+   'The viewer must understand what is going on without any explanation and without having seen an earlier shot twice. If an image needs a sentence to make sense, that sentence is on screen or spoken in that shot.',
+   'Punchline after punchline, provocative and specific, never generic. The point of the film is clear within the first 5 seconds, not at the end.',
+   `Plan at most ${Math.max(6,Math.round(targetLength/2.5))} shots in total.`,
+  ]:[]),
   'Use 1 language for everything the audience hears or reads (spoken lines, voiceover, text on screen): the language the idea itself is written in. Never mix languages. Technical fields and image prompts stay in English.',
  ].filter(Boolean)
  return `\n\nPROJECT FRAME (binding, overrides the template where they disagree):\n${lines.map(l=>`- ${l}`).join('\n')}`

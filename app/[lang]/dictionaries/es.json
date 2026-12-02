@@ -565,7 +565,9 @@
     "pickNone": "Ninguno de esos números está en el plan de tomas. No se cambió nada.",
     "reshape": "Dividir o unir este bloque",
     "reshapeText": "Dividir convierte este bloque en 2: las tomas después del número elegido pasan a un bloque nuevo justo debajo. No se pierde nada. «Unir con el bloque siguiente» lo deshace.",
-    "pickKeeps": "Los bloques que ya tienen un clip, o uno en camino, se quedan tal cual. Sus tomas cuentan como hechas. Solo se reemplazan los bloques para los que aún no se creó nada."
+    "pickKeeps": "Los bloques que ya tienen un clip, o uno en camino, se quedan tal cual. Sus tomas cuentan como hechas. Solo se reemplazan los bloques para los que aún no se creó nada.",
+    "clipReady": "El clip está listo. Míralo y apruébalo o recházalo.",
+    "clipOwn": "Subir un clip propio ya terminado"
   },
   "login": {
     "title": "Iniciar sesión",

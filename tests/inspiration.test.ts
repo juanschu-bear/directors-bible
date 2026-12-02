@@ -426,3 +426,9 @@ test('a short version gets blocks for the picked shots only',async()=>{
  assert.deepEqual(pickedBlocks('9 8 7;40',have)?.map(b=>[b.position,b.shot_from,b.shot_to]),[[1,7,9]],'order, separators and a number the film lacks do not matter')
  assert.equal(pickedBlocks('abc, 99',have),null)
 })
+
+test('a short film for a feed is written by reel rules, a long film is not',async()=>{
+ const {projectFrame}=await import('../lib/ai/stage-runner')
+ const reel=projectFrame(30,'9:16');assert.match(reel,/first 2 seconds are the hook/);assert.match(reel,/No shot is longer than 3 seconds/);assert.match(reel,/at most 12 shots/);assert.match(reel,/No establishing shots/)
+ assert.doesNotMatch(projectFrame(90,'16:9'),/hook|No shot is longer/)
+})

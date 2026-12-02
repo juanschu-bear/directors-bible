@@ -565,7 +565,9 @@
     "pickNone": "Keine dieser Nummern gibt es im Shot-Plan. Es wurde nichts geändert.",
     "reshape": "Block teilen oder zusammenlegen",
     "reshapeText": "Teilen macht aus diesem Block 2: Die Shots nach der gewählten Nummer wandern in einen neuen Block direkt darunter. Es geht nichts verloren. „Mit nächstem Block zusammenlegen“ macht das wieder rückgängig.",
-    "pickKeeps": "Blöcke, für die schon ein Clip da ist oder gerade entsteht, bleiben genau so stehen. Ihre Shots gelten als erledigt. Ersetzt werden nur die Blöcke, für die noch nichts erzeugt wurde."
+    "pickKeeps": "Blöcke, für die schon ein Clip da ist oder gerade entsteht, bleiben genau so stehen. Ihre Shots gelten als erledigt. Ersetzt werden nur die Blöcke, für die noch nichts erzeugt wurde.",
+    "clipReady": "Der Clip ist fertig. Sieh ihn dir an und gib ihn frei oder lehne ihn ab.",
+    "clipOwn": "Eigenen fertigen Clip hochladen"
   },
   "login": {
     "title": "Anmelden",
