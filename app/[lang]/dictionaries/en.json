@@ -344,7 +344,7 @@
   },
   "video": {
     "title": "Video",
-    "lead": "The film in blocks. Each block is 1 video with cuts. You copy the finished prompt, upload the images and start the block in the Buzzy Video Agent.",
+    "lead": "The film in blocks. Each block is 1 clip with cuts. You create it here on the platform or hand it to the Buzzy agent.",
     "model": "Video model",
     "draft": "Draft: lowest resolution of the model, cheap",
     "final": "Final film",
@@ -377,7 +377,7 @@
     "form": "Prompt form",
     "fContinuous": "Continuous description",
     "fTimestamped": "With timestamps",
-    "notSetup": "Not set up yet. Choose model and quality.",
+    "notSetup": "1 more step before the start: choose video model and resolution above and press \"Save\". Then the button \"Create clip\" appears here, with the cost shown first.",
     "genDuration": "{x} will be generated",
     "clips": "Clips of this block",
     "approveClip": "Approve clip",

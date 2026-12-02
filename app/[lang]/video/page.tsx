@@ -274,7 +274,7 @@ export default async function VideoPage() {
                         input={{ projectId, blockId: b.id, model: model.id, prompt: b.prompt || b.plan.prompt, resolution: b.resolution ?? resOf(model, b.quality), aspectRatio: pick(model.aspectRatios, ['16:9']), duration: b.generation_duration, references: refs }}
                         labels={{ quote: g.clip, quoting: g.quoting, max: g.maxClip, confirm: g.confirm, cancel: g.cancel, started: t.runStarted, error: g.error, unknown: dict.production.priceUnknown }} /></>}
                     </div>
-                  ) : models.length > 0 && <p className="note">{t.notSetup}</p>}
+                  ) : models.length > 0 && <p className="lock" style={{ borderColor: 'var(--brass)' }}>{t.notSetup}</p>}
 
                   <div style={{ display: 'grid', gap: 12 }}>
                     <div className="note">{t.clips}</div>

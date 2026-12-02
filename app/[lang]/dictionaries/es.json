@@ -344,7 +344,7 @@
   },
   "video": {
     "title": "Vídeo",
-    "lead": "La película en bloques. Cada bloque es 1 vídeo con cortes. Copias el prompt terminado, subes las imágenes e inicias el bloque en el Buzzy Video Agent.",
+    "lead": "La película en bloques. Cada bloque es 1 clip con cortes. Lo creas aquí en la plataforma o se lo pasas al agente de Buzzy.",
     "model": "Modelo de vídeo",
     "draft": "Borrador: la resolución más baja del modelo, económico",
     "final": "Película final",
@@ -377,7 +377,7 @@
     "form": "Forma del prompt",
     "fContinuous": "Descripción continua",
     "fTimestamped": "Con marcas de tiempo",
-    "notSetup": "Sin configurar. Elige modelo y calidad.",
+    "notSetup": "Falta 1 paso para empezar: elige arriba el modelo de video y la resolución y pulsa «Guardar». Después aparece aquí el botón «Crear clip», con el costo antes.",
     "genDuration": "Se generarán {x}",
     "clips": "Clips de este bloque",
     "approveClip": "Aprobar clip",

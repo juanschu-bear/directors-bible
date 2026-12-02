@@ -344,7 +344,7 @@
   },
   "video": {
     "title": "Video",
-    "lead": "Der Film in Blöcken. Jeder Block ist 1 Video mit Schnitten. Du kopierst den fertigen Prompt, lädst die Bilder hoch und startest den Block im Buzzy Video Agent.",
+    "lead": "Der Film in Blöcken. Jeder Block ist 1 Clip mit Schnitten. Du erzeugst ihn hier auf der Plattform oder gibst ihn an den Buzzy-Agenten weiter.",
     "model": "Videomodell",
     "draft": "Entwurf: kleinste Auflösung des Modells, günstig",
     "final": "Fertiger Film",
@@ -377,7 +377,7 @@
     "form": "Prompt-Form",
     "fContinuous": "Durchgehende Beschreibung",
     "fTimestamped": "Mit Zeitstempeln",
-    "notSetup": "Noch nicht eingerichtet. Wähle Modell und Qualität.",
+    "notSetup": "Noch 1 Schritt bis zum Start: Wähle oben Videomodell und Auflösung und drück „Speichern“. Danach erscheint hier der Knopf „Clip erzeugen“ mit den Kosten vorab.",
     "genDuration": "Erzeugt werden {x}",
     "clips": "Clips dieses Blocks",
     "approveClip": "Clip freigeben",
