@@ -409,3 +409,12 @@ test('a film gets 1 video block per scene of its shot plan',async()=>{
  assert.deepEqual(sceneBlocks(shots),[{position:1,shot_from:1,shot_to:3},{position:2,shot_from:4,shot_to:5},{position:3,shot_from:6,shot_to:9}])
  assert.deepEqual(sceneBlocks([]),[]);assert.deepEqual(sceneBlocks([{no:2,act:1},{no:1,act:1},{no:4,act:1}]),[{position:1,shot_from:1,shot_to:2},{position:2,shot_from:4,shot_to:4}],'a gap in the numbering starts a new block')
 })
+
+test('a voice speaks only the words of a line, never who speaks it or the notes for the cut',async()=>{
+ const {voiceText}=await import('../lib/buzzy/voice-contracts')
+ assert.equal(voiceText('EXTENDED EXPERT (V.O.): «No defiendas el retraso. Llámalo hoy y dile primero qué vas a hacer.»'),'No defiendas el retraso. Llámalo hoy y dile primero qué vas a hacer.')
+ assert.equal(voiceText('TEAM MEMBER: «Un cliente está furioso. El envío va tarde y amenaza con cancelar.»'),'Un cliente está furioso. El envío va tarde y amenaza con cancelar.')
+ assert.equal(voiceText('«Lo que él sabe no tiene por qué depender de su cuerpo.» (voiceover, also shown as on-screen text in post)'),'Lo que él sabe no tiene por qué depender de su cuerpo.')
+ assert.equal(voiceText('ELENA: I kept the table set. (softly)'),'I kept the table set.');assert.equal(voiceText('Optional closing voiceover: "Some tables stay set."'),'Some tables stay set.')
+ assert.equal(voiceText('Sie sagt nichts: sie geht.'),'Sie sagt nichts: sie geht.','a sentence with a colon is not mistaken for a speaker label')
+})
