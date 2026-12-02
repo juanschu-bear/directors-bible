@@ -555,7 +555,17 @@
     "voTitle": "Una voz que solo se oye",
     "voText": "Para una voz narradora o una voz en off. Después aparece en la lista y no necesita imágenes.",
     "voName": "Nombre de la voz",
-    "voAdd": "Crear voz"
+    "voAdd": "Crear voz",
+    "pickTitle": "¿Qué se va a filmar?",
+    "pickText": "El plan tiene {n} tomas, {dur} en total. No hace falta filmarlo todo: escribe las tomas de una versión corta y solo para ellas se crean bloques. Si lo dejas vacío, se crea 1 bloque por escena para toda la película. Cada bloque queda configurado y con su botón de inicio. No cuesta nada.",
+    "pickLabel": "Solo estas tomas (vacío = película completa)",
+    "pickHint": "por ejemplo 3, 5, 7-9, 18",
+    "pickDo": "Crear bloques",
+    "pickDone": "Creados: {n} bloques con {shots} tomas, {dur} en total. Cada bloque de abajo ya tiene su botón de inicio.",
+    "pickNone": "Ninguno de esos números está en el plan de tomas. No se cambió nada.",
+    "pickLocked": "Esta película ya tiene clips o trabajos en curso, por eso los bloques se quedan como están. Puedes dividir y unir abajo, en cada bloque.",
+    "reshape": "Dividir o unir este bloque",
+    "reshapeText": "Dividir convierte este bloque en 2: las tomas después del número elegido pasan a un bloque nuevo justo debajo. No se pierde nada. «Unir con el bloque siguiente» lo deshace."
   },
   "login": {
     "title": "Iniciar sesión",

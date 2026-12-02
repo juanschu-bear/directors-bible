@@ -42,12 +42,21 @@ export async function setNarrator(shotId: string, form: FormData) {
   done()
 }
 
-/** Lays out the blocks of the open project from the scenes of its shot plan. */
-export async function layOut() {
-  const { requireUser } = await import('@/lib/auth'), { layOutBlocks } = await import('@/lib/scene-block-actions')
+/**
+ * Lays the blocks of the open project out and sets each one up with the first video model at its small resolution,
+ * so every block shows its start button at once. With shot numbers in the form: only those shots (a short version). Without: the whole film by scene.
+ */
+export async function layOut(form?: FormData) {
+  const { requireUser } = await import('@/lib/auth'), { relayBlocks } = await import('@/lib/scene-block-actions'), { catalog, pick } = await import('@/lib/catalog'), { redirect } = await import('next/navigation')
   const { userId } = await requireUser()
-  await layOutBlocks(await getProjectId(), userId)
+  const lang = String(form?.get('lang') ?? 'de').slice(0, 2)
+  const result = await relayBlocks(await getProjectId(), userId, String(form?.get('shots') ?? ''))
+  if ('refused' in result) { redirect(`/${lang}/video?blocks=${result.refused}`); return }
+  const model = (await catalog('clip'))[0]
+  // A block the model cannot take as it is (too long, too many images) simply stays without setup and says so on the page.
+  if (model) for (const id of result.ids) await configureBlock(id, { model: model.id, quality: 'draft', resolution: pick(model.resolutions, ['480p', '720p']), strategy: 'combined', promptForm: 'continuous' }).catch(() => null)
   done()
+  redirect(`/${lang}/video?blocks=done`)
 }
 
 /** Changes what is spoken in 1 shot. Only the spoken text changes; the image and everything else about the shot stay. */

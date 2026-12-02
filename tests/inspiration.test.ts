@@ -418,3 +418,11 @@ test('a voice speaks only the words of a line, never who speaks it or the notes 
  assert.equal(voiceText('ELENA: I kept the table set. (softly)'),'I kept the table set.');assert.equal(voiceText('Optional closing voiceover: "Some tables stay set."'),'Some tables stay set.')
  assert.equal(voiceText('Sie sagt nichts: sie geht.'),'Sie sagt nichts: sie geht.','a sentence with a colon is not mistaken for a speaker label')
 })
+
+test('a short version gets blocks for the picked shots only',async()=>{
+ const {pickedBlocks}=await import('../lib/scene-blocks')
+ const have=Array.from({length:38},(_,i)=>i+1)
+ assert.deepEqual(pickedBlocks('3, 5, 7-9, 18, 21, 23, 25, 27, 30, 38',have)?.map(b=>[b.shot_from,b.shot_to]),[[3,3],[5,5],[7,9],[18,18],[21,21],[23,23],[25,25],[27,27],[30,30],[38,38]])
+ assert.deepEqual(pickedBlocks('9 8 7;40',have)?.map(b=>[b.position,b.shot_from,b.shot_to]),[[1,7,9]],'order, separators and a number the film lacks do not matter')
+ assert.equal(pickedBlocks('abc, 99',have),null)
+})

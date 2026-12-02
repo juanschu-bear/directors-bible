@@ -28,7 +28,8 @@ export const instant = false
 const fill = (s: string, v: Record<string, string | number>) =>
   Object.entries(v).reduce((acc, [k, x]) => acc.replace(`{${k}}`, String(x)), s)
 
-export default async function VideoPage() {
+export default async function VideoPage({ searchParams }: PageProps<'/[lang]/video'>) {
+  const laid = (await searchParams).blocks
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.video
@@ -42,7 +43,11 @@ export default async function VideoPage() {
   // Clip jobs that are still on their way, by block. The block shows the state itself and the page keeps refreshing.
   const live = new Map(jobs.filter((j) => j.block_id && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status)).map((j) => [j.block_id as string, j]))
   const failed = new Map(jobs.filter((j) => j.block_id && ['failed', 'needs_juan'].includes(j.status)).reverse().map((j) => [j.block_id as string, j]))
-  const totalDuration = shots.reduce((sum, s) => sum + s.dur, 0)
+  const filmDuration = shots.reduce((sum, s) => sum + s.dur, 0)
+  // What the blocks cover: the whole film, or the shots picked for a short version.
+  const inBlocks = shots.filter((s) => blocks.some((b) => s.no >= b.shot_from && s.no <= b.shot_to))
+  const totalDuration = blocks.length ? inBlocks.reduce((sum, s) => sum + s.dur, 0) : filmDuration
+  const hasClips = blocks.some((b) => b.tries.length > 0) || jobs.some((j) => j.block_id)
   const sec = (n: number) => formatSeconds(n, lang)
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const running = exportsList.some((e) => e.status === 'pending' || e.status === 'running')
@@ -60,11 +65,19 @@ export default async function VideoPage() {
         <div className="shotgrid">
           <div className="stack">
             <p className="note">{fill(t.sum, { n: blocks.length, dur: sec(totalDuration) })}</p>
-            {blocks.length === 0 && shots.length > 0 && (
-              <form action={layOut} className="pickbox" style={{ padding: '1.25rem 1.5rem', display: 'grid', gap: 10, borderColor: 'var(--brass)' }}>
-                <strong style={{ fontSize: '1.15rem' }}>{t.layTitle}</strong>
-                <p className="note" style={{ margin: 0 }}>{t.layText}</p>
-                <SubmitButton className="btn primary" style={{ justifySelf: 'start' }}>{t.layDo}</SubmitButton>
+            {shots.length > 0 && (
+              <form action={layOut} className="pickbox" style={{ padding: '1.25rem 1.5rem', display: 'grid', gap: 10, borderColor: blocks.length === 0 ? 'var(--brass)' : undefined }}>
+                <input type="hidden" name="lang" value={lang} />
+                <strong style={{ fontSize: '1.15rem' }}>{blocks.length === 0 ? t.layTitle : t.pickTitle}</strong>
+                <p className="note" style={{ margin: 0 }}>{fill(t.pickText, { n: shots.length, dur: sec(filmDuration) })}</p>
+                {laid === 'done' && <p role="status" style={{ margin: 0, color: 'var(--teal)', fontWeight: 650 }}>{fill(t.pickDone, { n: blocks.length, shots: inBlocks.length, dur: sec(totalDuration) })}</p>}
+                {laid === 'no_shots' && <p role="alert" style={{ margin: 0, color: 'var(--coral)', fontWeight: 650 }}>{t.pickNone}</p>}
+                {(laid === 'has_clips' || hasClips) ? <p className="note" style={{ margin: 0, color: laid === 'has_clips' ? 'var(--coral)' : undefined }}>{t.pickLocked}</p> : (
+                  <>
+                    <div className="field"><label htmlFor="pick-shots">{t.pickLabel}</label><input className="input" id="pick-shots" name="shots" placeholder={t.pickHint} inputMode="text" autoComplete="off" /></div>
+                    <SubmitButton className="btn primary" style={{ justifySelf: 'start' }}>{t.pickDo}</SubmitButton>
+                  </>
+                )}
               </form>
             )}
             <div className="pickbox" style={{ padding: '1.25rem 1.5rem', display: 'grid', gap: 10 }}>
@@ -252,7 +265,10 @@ export default async function VideoPage() {
                         <SubmitButton className="btn ghost" style={{ justifySelf: 'start' }}>{t.saveSetup}</SubmitButton>
                       </form>
                     )}
-                    <div className="row" style={{ marginTop: 14, alignItems: 'end' }}>
+                    <details className="help" style={{ marginTop: 14 }}>
+                    <summary>{t.reshape}</summary>
+                    <p className="note">{t.reshapeText}</p>
+                    <div className="row" style={{ marginTop: 10, alignItems: 'end' }}>
                       {b.shot_to > b.shot_from && (
                         <form action={split.bind(null, b.id)} style={{ display: 'flex', gap: 8, alignItems: 'end' }}>
                           <div className="field"><label htmlFor={`sp-${b.id}`}>{t.split}</label><select className="input" id={`sp-${b.id}`} name="afterShot">{list.slice(0, -1).map((s) => <option key={s.no} value={s.no}>{s.no}</option>)}</select></div>
@@ -261,6 +277,7 @@ export default async function VideoPage() {
                       )}
                       {next && <form action={merge.bind(null, b.id, next.id)}><SubmitButton className="btn ghost">{t.mergeNext}</SubmitButton></form>}
                     </div>
+                    </details>
                   </details>
 
                   {ready ? (

@@ -555,7 +555,17 @@
     "voTitle": "A speaker who is only heard",
     "voText": "For a narrator or a voice from the off. It then appears in the list and needs no images.",
     "voName": "Name of the speaker",
-    "voAdd": "Add speaker"
+    "voAdd": "Add speaker",
+    "pickTitle": "What should be filmed?",
+    "pickText": "The shot plan has {n} shots, {dur} in total. You do not have to film all of it: enter the shots of a short version and blocks are made for those only. Left empty, 1 block per scene is made for the whole film. Every block is then set up and has its start button. It costs nothing.",
+    "pickLabel": "Only these shots (empty = whole film)",
+    "pickHint": "for example 3, 5, 7-9, 18",
+    "pickDo": "Lay out blocks",
+    "pickDone": "Laid out: {n} blocks with {shots} shots, {dur} in total. Every block below now has its start button.",
+    "pickNone": "None of these numbers is in the shot plan. Nothing was changed.",
+    "pickLocked": "This film already has clips or running jobs, so the blocks stay as they are. You can still split and merge at each block below.",
+    "reshape": "Split or merge this block",
+    "reshapeText": "Splitting turns this block into 2: the shots after the chosen number move into a new block right below. Nothing is lost. \"Merge with next block\" undoes it."
   },
   "login": {
     "title": "Sign in",

@@ -555,7 +555,17 @@
     "voTitle": "Sprecher, den man nur hört",
     "voText": "Für eine Erzählstimme oder eine Stimme aus dem Off. Er erscheint danach in der Auswahl und braucht keine Bilder.",
     "voName": "Name des Sprechers",
-    "voAdd": "Sprecher anlegen"
+    "voAdd": "Sprecher anlegen",
+    "pickTitle": "Was soll verfilmt werden?",
+    "pickText": "Der Shot-Plan hat {n} Shots, zusammen {dur}. Du musst nicht alles verfilmen: Trag die Shots für eine Kurzfassung ein, dann entstehen nur dafür Blöcke. Leer gelassen entsteht 1 Block pro Szene für den ganzen Film. Jeder Block ist danach fertig eingerichtet und hat seinen Start-Knopf. Das kostet nichts.",
+    "pickLabel": "Nur diese Shots (leer = ganzer Film)",
+    "pickHint": "zum Beispiel 3, 5, 7-9, 18",
+    "pickDo": "Blöcke anlegen",
+    "pickDone": "Angelegt: {n} Blöcke mit {shots} Shots, zusammen {dur}. Jeder Block unten hat jetzt seinen Start-Knopf.",
+    "pickNone": "Keine dieser Nummern gibt es im Shot-Plan. Es wurde nichts geändert.",
+    "pickLocked": "Für diesen Film gibt es schon Clips oder laufende Aufträge. Deshalb bleiben die Blöcke, wie sie sind. Teilen und zusammenlegen kannst du weiter unten an jedem Block.",
+    "reshape": "Block teilen oder zusammenlegen",
+    "reshapeText": "Teilen macht aus diesem Block 2: Die Shots nach der gewählten Nummer wandern in einen neuen Block direkt darunter. Es geht nichts verloren. „Mit nächstem Block zusammenlegen“ macht das wieder rückgängig."
   },
   "login": {
     "title": "Anmelden",
