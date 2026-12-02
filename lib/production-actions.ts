@@ -14,8 +14,10 @@ export async function syncModelCatalog(){return sync()}
 export async function setMonthlyCreditLimit(projectId:string,limit:number){const {supabase}=await requireUser();const {data,error}=await supabase.from('projects').update({monthly_credit_limit:z.number().nonnegative().max(1000000).parse(limit)}).eq('id',z.uuid().parse(projectId)).select().single();if(error)throw error;return data}
 export async function quoteGeneration(input:z.input<typeof generationInput>){
  const p=generationInput.parse(input),{supabase,userId}=await requireUser(),projectId=await getProjectId(p.projectId)
- const {data:m,error}=await supabase.from('model_catalog').select('*').eq('id',p.model).single();if(error)throw error
- if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw new Error('model_catalog_stale')
+ const read=async()=>{const {data,error}=await supabase.from('model_catalog').select('*').eq('id',p.model).single();if(error)throw error;return data}
+ let m=await read()
+ // A model list older than a day is loaded again here (it costs nothing), instead of sending the film maker to another page to press a button first.
+ if(Date.now()-new Date(m.synced_at).getTime()>86400000){try{await sync()}catch{throw new Error('model_catalog_stale')}m=await read();if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw new Error('model_catalog_stale')}
  const model=modelSpec.parse({...m.spec as object,prices:(await listPrices()).filter(v=>v.model===p.model)});if(model.kind==='voice')throw Error('use_quote_voice_line');
  if(p.blockId&&model.kind==='clip'){const {data:b,error:be}=await supabase.from('video_blocks').select('shot_from,shot_to,resolution').eq('id',p.blockId).eq('project_id',projectId).single();if(be)throw be;if(b.resolution)p.resolution=b.resolution;const {data:ss,error:se}=await supabase.from('shots').select('id,no,vo,tries(kind,decision,file_path)').eq('project_id',projectId).is('archived_at',null).gte('no',b.shot_from).lte('no',b.shot_to).order('no');if(se)throw se;const speaking=ss.filter(s=>s.vo&&s.no!==31);if(speaking.length&&!model.maxAudios)throw Error('model_takes_no_audio');p.audio=speaking.map(s=>{const t=s.tries.find(t=>t.kind==='voice'&&t.decision==='approved');if(!t)throw Error('approved_voice_missing');return t.file_path})}
  if(input.maxAttempts===undefined)p.maxAttempts=model.kind==='image'?3:1;const credits=estimate(model,p)
