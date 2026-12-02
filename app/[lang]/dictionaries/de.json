@@ -377,7 +377,7 @@
     "form": "Prompt-Form",
     "fContinuous": "Durchgehende Beschreibung",
     "fTimestamped": "Mit Zeitstempeln",
-    "notSetup": "Noch 1 Schritt bis zum Start: Wähle oben Videomodell und Auflösung und drück „Speichern“. Danach erscheint hier der Knopf „Clip erzeugen“ mit den Kosten vorab.",
+    "notSetup": "Noch 1 Schritt bis zum Start: Wähle oben Videomodell und Auflösung und drück „Speichern“. Danach erscheint hier der Knopf „Clip über Buzzy erzeugen“ mit den Kosten vorab.",
     "genDuration": "Erzeugt werden {x}",
     "clips": "Clips dieses Blocks",
     "approveClip": "Clip freigeben",

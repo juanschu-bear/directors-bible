@@ -377,7 +377,7 @@
     "form": "Prompt form",
     "fContinuous": "Continuous description",
     "fTimestamped": "With timestamps",
-    "notSetup": "1 more step before the start: choose video model and resolution above and press \"Save\". Then the button \"Create clip\" appears here, with the cost shown first.",
+    "notSetup": "1 more step before the start: choose video model and resolution above and press \"Save\". Then the button \"Generate clip through Buzzy\" appears here, with the cost shown first.",
     "genDuration": "{x} will be generated",
     "clips": "Clips of this block",
     "approveClip": "Approve clip",

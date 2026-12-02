@@ -377,7 +377,7 @@
     "form": "Forma del prompt",
     "fContinuous": "Descripción continua",
     "fTimestamped": "Con marcas de tiempo",
-    "notSetup": "Falta 1 paso para empezar: elige arriba el modelo de video y la resolución y pulsa «Guardar». Después aparece aquí el botón «Crear clip», con el costo antes.",
+    "notSetup": "Falta 1 paso para empezar: elige arriba el modelo de video y la resolución y pulsa «Guardar». Después aparece aquí el botón «Generar clip con Buzzy», con el costo antes.",
     "genDuration": "Se generarán {x}",
     "clips": "Clips de este bloque",
     "approveClip": "Aprobar clip",
