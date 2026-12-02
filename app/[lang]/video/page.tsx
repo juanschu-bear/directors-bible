@@ -13,7 +13,7 @@ import { CharacterViewsButton } from '@/components/CharacterViewsButton'
 import { UploadDrop } from '@/components/UploadDrop'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { VoiceScript } from '@/components/VoiceScript'
-import { setupBlock, split, merge, decide, finalCut, setNarrator, layOut, setLine } from './actions'
+import { setupBlock, split, merge, decide, finalCut, setNarrator, layOut, setLine, addVoiceOnly } from './actions'
 import { VoiceCast } from '@/components/VoiceCast'
 import { NarrationPanel } from '@/components/NarrationPanel'
 import { listNarration } from '@/lib/narration'
@@ -104,6 +104,11 @@ export default async function VideoPage() {
                   <div className="stepno">1</div>
                   <h3 style={{ margin: '6px 0' }}>{t.vStep1}</h3>
                   <p className="note">{t.vStep1Text}</p>
+                  <form action={addVoiceOnly} className="lock" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', margin: '8px 0' }}>
+                    <span style={{ flex: '1 1 16rem' }}><b>{t.voTitle}</b><br /><span className="note">{t.voText}</span></span>
+                    <input className="input" name="name" required maxLength={200} defaultValue={figures.some((a) => a.name === 'Extended Expert') ? '' : 'Extended Expert'} placeholder={t.voName} aria-label={t.voName} style={{ minWidth: '14rem' }} />
+                    <SubmitButton className="btn ghost">{t.voAdd}</SubmitButton>
+                  </form>
                   <details className="help" style={{ margin: '8px 0 4px' }}>
                     <summary>{t.lineEdit}</summary>
                     <p className="note">{t.lineEditText}</p>

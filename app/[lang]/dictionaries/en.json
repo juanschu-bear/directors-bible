@@ -551,7 +551,11 @@
     "layDo": "Lay out blocks",
     "lineEdit": "Change spoken lines",
     "lineEditText": "Here you change what is spoken in a shot. The image stays as it is.",
-    "lineSave": "Save text"
+    "lineSave": "Save text",
+    "voTitle": "A speaker who is only heard",
+    "voText": "For a narrator or a voice from the off. It then appears in the list and needs no images.",
+    "voName": "Name of the speaker",
+    "voAdd": "Add speaker"
   },
   "login": {
     "title": "Sign in",

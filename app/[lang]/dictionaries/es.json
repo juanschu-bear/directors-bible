@@ -551,7 +551,11 @@
     "layDo": "Crear bloques",
     "lineEdit": "Cambiar los textos hablados",
     "lineEditText": "Aquí cambias lo que se dice en una toma. La imagen se queda como está.",
-    "lineSave": "Guardar texto"
+    "lineSave": "Guardar texto",
+    "voTitle": "Una voz que solo se oye",
+    "voText": "Para una voz narradora o una voz en off. Después aparece en la lista y no necesita imágenes.",
+    "voName": "Nombre de la voz",
+    "voAdd": "Crear voz"
   },
   "login": {
     "title": "Iniciar sesión",

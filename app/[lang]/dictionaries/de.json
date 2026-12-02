@@ -551,7 +551,11 @@
     "layDo": "Blöcke anlegen",
     "lineEdit": "Sprechtexte ändern",
     "lineEditText": "Hier änderst du, was in einem Shot gesprochen wird. Das Bild bleibt, wie es ist.",
-    "lineSave": "Text speichern"
+    "lineSave": "Text speichern",
+    "voTitle": "Sprecher, den man nur hört",
+    "voText": "Für eine Erzählstimme oder eine Stimme aus dem Off. Er erscheint danach in der Auswahl und braucht keine Bilder.",
+    "voName": "Name des Sprechers",
+    "voAdd": "Sprecher anlegen"
   },
   "login": {
     "title": "Anmelden",

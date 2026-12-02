@@ -61,3 +61,18 @@ export async function setLine(shotId: string, form: FormData) {
   if (error) throw error
   done()
 }
+
+/**
+ * A speaker that is only heard, never seen: a narrator, or a voice from the off. It is a figure without image slots,
+ * so it can be given a voice and a line, and nothing ever tries to generate pictures of it.
+ */
+export async function addVoiceOnly(form: FormData) {
+  const { requireUser } = await import('@/lib/auth'), { createAsset } = await import('@/lib/actions')
+  const name = String(form.get('name') ?? '').trim().slice(0, 200)
+  if (!name) throw new Error('name_required')
+  const asset = await createAsset({ kind: 'character', name, description: 'Voice only. This speaker is heard and never seen.' })
+  const { supabase } = await requireUser()
+  const { error } = await supabase.from('asset_views').update({ image: null, deleted_at: new Date().toISOString() }).eq('asset_id', asset.id)
+  if (error) throw error
+  done()
+}
