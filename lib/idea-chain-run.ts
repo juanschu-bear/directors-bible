@@ -57,5 +57,10 @@ export async function runChainStep(id: string, stage: number, provider: AIProvid
     return 'halt'
   }
 }
-export async function finishChain(id: string) { await mark(id, { status: 'written', at_stage: null }) }
+export async function finishChain(id: string) {
+  // The shot plan is written: lay out the video blocks from its scenes, so the video page is ready without another press.
+  const chain = await readChain(id)
+  try { await (await import('./scene-block-actions')).layOutBlocks(chain.project_id, chain.user_id) } catch (e) { console.error('chain_blocks_failed', e instanceof Error ? e.message : e) }
+  await mark(id, { status: 'written', at_stage: null })
+}
 export async function failChain(id: string) { const c = await readChain(id); if (c.status === 'running') await mark(id, { status: 'failed', error: 'run_ended' }) }

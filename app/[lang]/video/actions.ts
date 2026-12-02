@@ -41,3 +41,23 @@ export async function setNarrator(shotId: string, form: FormData) {
   await setShotSpeaker(shotId, assetId)
   done()
 }
+
+/** Lays out the blocks of the open project from the scenes of its shot plan. */
+export async function layOut() {
+  const { requireUser } = await import('@/lib/auth'), { layOutBlocks } = await import('@/lib/scene-block-actions')
+  const { userId } = await requireUser()
+  await layOutBlocks(await getProjectId(), userId)
+  done()
+}
+
+/** Changes what is spoken in 1 shot. Only the spoken text changes; the image and everything else about the shot stay. */
+export async function setLine(shotId: string, form: FormData) {
+  const { requireUser } = await import('@/lib/auth'), { z } = await import('zod'), { adminClient } = await import('@/lib/supabase/admin')
+  const { userId } = await requireUser()
+  const line = z.string().trim().min(1).max(4000).parse(String(form.get('line') ?? ''))
+  // Written by the server for the owner of the shot only; the surface's own rights on shots do not cover this field for certain.
+  const { data, error } = await adminClient().from('shots').update({ vo: line }).eq('id', z.uuid().parse(shotId)).eq('user_id', userId).select('id')
+  if (!error && data.length === 0) throw new Error('shot_not_found')
+  if (error) throw error
+  done()
+}

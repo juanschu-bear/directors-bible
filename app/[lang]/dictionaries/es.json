@@ -545,7 +545,13 @@
     "handAll": "Descargar los {n} bloques como carpetas",
     "handPlan": "Descargar todo para Buzzy en 1 carpeta",
     "handPlanNote": "1 ZIP con el plan completo en texto, todos los fotogramas en orden, todas las hojas de personaje, los prompts por bloque y las grabaciones de voz aprobadas.",
-    "handBlock": "Descargar carpeta para Buzzy"
+    "handBlock": "Descargar carpeta para Buzzy",
+    "layTitle": "Crear bloques a partir de las escenas",
+    "layText": "Esta película aún no tiene bloques. 1 toque crea 1 bloque por escena del plan de tomas. Después puedes dividirlos y unirlos como siempre. No cuesta nada.",
+    "layDo": "Crear bloques",
+    "lineEdit": "Cambiar los textos hablados",
+    "lineEditText": "Aquí cambias lo que se dice en una toma. La imagen se queda como está.",
+    "lineSave": "Guardar texto"
   },
   "login": {
     "title": "Iniciar sesión",

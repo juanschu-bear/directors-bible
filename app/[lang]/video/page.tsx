@@ -13,7 +13,7 @@ import { CharacterViewsButton } from '@/components/CharacterViewsButton'
 import { UploadDrop } from '@/components/UploadDrop'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { VoiceScript } from '@/components/VoiceScript'
-import { setupBlock, split, merge, decide, finalCut, setNarrator } from './actions'
+import { setupBlock, split, merge, decide, finalCut, setNarrator, layOut, setLine } from './actions'
 import { VoiceCast } from '@/components/VoiceCast'
 import { NarrationPanel } from '@/components/NarrationPanel'
 import { listNarration } from '@/lib/narration'
@@ -60,6 +60,13 @@ export default async function VideoPage() {
         <div className="shotgrid">
           <div className="stack">
             <p className="note">{fill(t.sum, { n: blocks.length, dur: sec(totalDuration) })}</p>
+            {blocks.length === 0 && shots.length > 0 && (
+              <form action={layOut} className="pickbox" style={{ padding: '1.25rem 1.5rem', display: 'grid', gap: 10, borderColor: 'var(--brass)' }}>
+                <strong style={{ fontSize: '1.15rem' }}>{t.layTitle}</strong>
+                <p className="note" style={{ margin: 0 }}>{t.layText}</p>
+                <SubmitButton className="btn primary" style={{ justifySelf: 'start' }}>{t.layDo}</SubmitButton>
+              </form>
+            )}
             <div className="pickbox" style={{ padding: '1.25rem 1.5rem', display: 'grid', gap: 10 }}>
               <strong style={{ fontSize: '1.15rem' }}>{t.handTitle}</strong>
               <p className="note" style={{ margin: 0 }}>{t.handText}</p>
@@ -97,6 +104,17 @@ export default async function VideoPage() {
                   <div className="stepno">1</div>
                   <h3 style={{ margin: '6px 0' }}>{t.vStep1}</h3>
                   <p className="note">{t.vStep1Text}</p>
+                  <details className="help" style={{ margin: '8px 0 4px' }}>
+                    <summary>{t.lineEdit}</summary>
+                    <p className="note">{t.lineEditText}</p>
+                    {voiceLines.map((l) => (
+                      <form key={l.shotId} action={setLine.bind(null, l.shotId)} style={{ display: 'grid', gap: 8, padding: '10px 0' }}>
+                        <label htmlFor={`line-${l.shotId}`}><b>Shot {l.no}</b></label>
+                        <textarea className="input" id={`line-${l.shotId}`} name="line" defaultValue={l.line} required style={{ minHeight: 70 }}></textarea>
+                        <SubmitButton className="btn ghost" style={{ justifySelf: 'start' }}>{t.lineSave}</SubmitButton>
+                      </form>
+                    ))}
+                  </details>
                   {voiceLines.filter((l) => !l.speakerId).map((l) => (
                     <form key={l.shotId} action={setNarrator.bind(null, l.shotId)} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '10px 0' }}>
                       <span style={{ flex: '1 1 16rem' }}><b>Shot {l.no}:</b> {l.line}</span>

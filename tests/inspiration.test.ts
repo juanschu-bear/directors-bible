@@ -402,3 +402,10 @@ test('every writing step is held to the length, format and 1 language of its pro
  const f=projectFrame(30,'9:16');assert.match(f,/30 seconds long/);assert.match(f,/must not exceed 33 seconds/);assert.match(f,/framed 9:16/);assert.match(f,/Never mix languages/)
  assert.doesNotMatch(projectFrame(null,null),/seconds long|framed/)
 })
+
+test('a film gets 1 video block per scene of its shot plan',async()=>{
+ const {sceneBlocks}=await import('../lib/scene-blocks')
+ const shots=[1,1,1,2,2,3,3,3,3].map((act,i)=>({no:i+1,act}))
+ assert.deepEqual(sceneBlocks(shots),[{position:1,shot_from:1,shot_to:3},{position:2,shot_from:4,shot_to:5},{position:3,shot_from:6,shot_to:9}])
+ assert.deepEqual(sceneBlocks([]),[]);assert.deepEqual(sceneBlocks([{no:2,act:1},{no:1,act:1},{no:4,act:1}]),[{position:1,shot_from:1,shot_to:2},{position:2,shot_from:4,shot_to:4}],'a gap in the numbering starts a new block')
+})

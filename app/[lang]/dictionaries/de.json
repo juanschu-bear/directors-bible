@@ -545,7 +545,13 @@
     "handAll": "Alle {n} Blöcke als Ordner herunterladen",
     "handPlan": "Alles für Buzzy in 1 Ordner herunterladen",
     "handPlanNote": "1 ZIP mit dem Gesamtplan als Text, allen Shot-Bildern von Shot 1 bis zum letzten, allen Figurenblättern, den Prompts pro Block und den freigegebenen Sprachaufnahmen.",
-    "handBlock": "Ordner für Buzzy herunterladen"
+    "handBlock": "Ordner für Buzzy herunterladen",
+    "layTitle": "Blöcke aus den Szenen anlegen",
+    "layText": "Dieser Film hat noch keine Blöcke. 1 Druck legt pro Szene des Shot-Plans 1 Block an. Teilen und zusammenlegen kannst du danach wie gewohnt. Das kostet nichts.",
+    "layDo": "Blöcke anlegen",
+    "lineEdit": "Sprechtexte ändern",
+    "lineEditText": "Hier änderst du, was in einem Shot gesprochen wird. Das Bild bleibt, wie es ist.",
+    "lineSave": "Text speichern"
   },
   "login": {
     "title": "Anmelden",

@@ -545,7 +545,13 @@
     "handAll": "Download all {n} blocks as folders",
     "handPlan": "Download everything for Buzzy in 1 folder",
     "handPlanNote": "1 ZIP with the whole-film plan as text, every shot frame in film order, every character sheet, the prompts per block and the approved voice recordings.",
-    "handBlock": "Download folder for Buzzy"
+    "handBlock": "Download folder for Buzzy",
+    "layTitle": "Lay out blocks from the scenes",
+    "layText": "This film has no blocks yet. 1 press makes 1 block per scene of the shot plan. You can split and merge them afterwards as usual. It costs nothing.",
+    "layDo": "Lay out blocks",
+    "lineEdit": "Change spoken lines",
+    "lineEditText": "Here you change what is spoken in a shot. The image stays as it is.",
+    "lineSave": "Save text"
   },
   "login": {
     "title": "Sign in",
