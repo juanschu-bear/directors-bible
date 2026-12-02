@@ -13,16 +13,16 @@ export async function sort(id: string, form: FormData) { await setInspirationCat
 
 /**
  * An idea that is developed becomes a project of its own, so its writing steps never land in the film that happens to be open.
- * A project of that name nothing was written in yet is taken again instead of making a second one.
+ * A project of that name in which nothing was written yet (or only failed tries) is taken again instead of making a second one.
  */
 export async function develop(ref: string, lang: string) {
   const idea = await inspirationIdea(ref)
   if (!idea) throw new Error('idea_not_found')
   const title = (idea.title.trim() || 'Idee').slice(0, 200)
   const { supabase } = await requireUser()
-  const { data: same, error } = await supabase.from('projects').select('id,stage_runs(id)').eq('title', title).is('archived_at', null).limit(5)
+  const { data: same, error } = await supabase.from('projects').select('id,stage_runs(status)').eq('title', title).is('archived_at', null).limit(5)
   if (error) throw error
-  const empty = same.find((p) => p.stage_runs.length === 0)
+  const empty = same.find((p) => p.stage_runs.every((r) => r.status === 'failed'))
   if (empty) await selectProject(empty.id)
   else await createProject({ title, target_length: 30, aspect_ratio: '9:16' })
   redirect(`/${lang}/write?idea=${ref}`)
