@@ -396,3 +396,9 @@ test('a writing step reads the answer even when the model adds a fence or a sent
  assert.equal(parseStageOutput(2,'```json\n{"text":"Treatment"}\n```\nHope this helps.').text,'Treatment')
  assert.throws(()=>parseStageOutput(2,'{"text":"cut off'),'an answer that ends inside the object still fails')
 })
+
+test('every writing step is held to the length, format and 1 language of its project',async()=>{
+ const {projectFrame}=await import('../lib/ai/stage-runner')
+ const f=projectFrame(30,'9:16');assert.match(f,/30 seconds long/);assert.match(f,/must not exceed 33 seconds/);assert.match(f,/framed 9:16/);assert.match(f,/Never mix languages/)
+ assert.doesNotMatch(projectFrame(null,null),/seconds long|framed/)
+})
