@@ -67,7 +67,7 @@ export function CutTable({ s, crew, last, total, beat, lang, lanes, t, musicLabe
           {s.peak && <b className="dcx-peak" style={{ left: pct(s.peak.t, total) }}></b>}
         </div></div>
         <div className="dcx-strip lk-caps" style={strip('caps')}><span>{lanes[4]}</span><div className="dcx-in">
-          {s.caps.map((c, i) => <b key={i} className={`dcx-tag${c.at / total > .8 ? ' end' : ''}${c.behind ? ' behind' : ''}`} style={{ left: pct(c.at, total) }}>{c.text}</b>)}
+          {s.caps.map((c, i) => <b key={i} className={`dcx-tag${c.at / total > .8 ? ' end' : ''}${c.behind ? ' behind' : ''}`} style={{ left: pct(c.at, total) }}>{say(c.text, lang)}</b>)}
         </div></div>
         <div className="dcx-strip lk-fx" style={strip('fx')}><span>{lanes[5]}</span><div className="dcx-in">
           {s.fx.map((f, i) => <i key={i} className="dcx-hit" style={{ left: pct(f.at, total) }} title={say(f.label, lang)} />)}

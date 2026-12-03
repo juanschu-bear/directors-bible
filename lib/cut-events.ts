@@ -26,7 +26,7 @@ export type CutEvent = { seq: number; step: CutStep; kind: string; data: Record<
 export type PicBlock = { at: number; dur: number; frame: string | null; card: string | null; mark: 'bad' | 'fixed' | null }
 export type Span = { at: number; dur: number }
 /** A caption set into the film, and a sound effect laid under it. */
-export type Caption = { at: number; text: string; behind: boolean }
+export type Caption = { at: number; text: Txt; behind: boolean }
 export type Fx = { at: number; label: Txt }
 export type MixMove = { from: number; to: number; db: number; why: Txt }
 export type CutState = {
@@ -99,7 +99,7 @@ export function applyCut(s: CutState, e: CutEvent): CutState {
     case 'music': return { ...next, music: { name: txt(d.name), example: d.example === true, bpm: typeof d.bpm === 'number' ? d.bpm : null } }
     case 'mix': return { ...next, mix: pairs(d.points) }
     case 'move': return { ...next, moves: [...s.moves, { from: num(d.from), to: num(d.to), db: num(d.db), why: txt(d.why) }] }
-    case 'caption': return { ...next, caps: [...s.caps, { at: num(d.at), text: (str(d.text) ?? '').slice(0, 60), behind: d.behind === true }] }
+    case 'caption': return { ...next, caps: [...s.caps, { at: num(d.at), text: txt(d.text), behind: d.behind === true }] }
     case 'fx': return { ...next, fx: [...s.fx, { at: num(d.at), label: txt(d.label) }] }
     case 'snap': return { ...next, snapped: true }
     case 'peak': return { ...next, peak: { t: num(d.t), label: txt(d.label) } }
