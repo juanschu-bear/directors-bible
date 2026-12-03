@@ -1027,7 +1027,7 @@
     "done": "Schnitt fertig",
     "stopped": "Schnitt unterbrochen",
     "waiting": "Wartet auf den ersten Schritt",
-    "how": "Oben die 8 Schritte. Links das Bild, in der Mitte die Stimme, rechts das Protokoll. Darunter die Zeitleiste und die Musikabstimmung.",
+    "how": "Oben die 8 Schritte. Darunter das Filmlager, die Leinwand und die 7 Directors. Auf dem Schneidetisch siehst du, wer gerade wo arbeitet. Ganz unten Stimme, Protokoll und Musikabstimmung.",
     "steps": [
       "Material",
       "Zuhören",
@@ -1052,7 +1052,9 @@
       "Bild",
       "Ton im Bild",
       "Erzähler",
-      "Musik"
+      "Musik",
+      "Captions",
+      "Geräusche"
     ],
     "capTranscript": "Stimme und Abschrift",
     "capLog": "Was gerade passiert",
@@ -1083,7 +1085,44 @@
     "f916": "Hoch 9:16",
     "f11": "Quadrat 1:1",
     "silence": "bis zur Stille",
-    "watch": "Fertigen Film ansehen"
+    "watch": "Fertigen Film ansehen",
+    "crew": {
+      "title": "Die Directors am Tisch",
+      "working": "{n} von 7 arbeiten",
+      "idle": "wartet auf Arbeit",
+      "shelf": "Filmlager",
+      "names": {
+        "runner": "Material",
+        "cut": "Schnitt",
+        "voice": "Stimme",
+        "music": "Musik",
+        "caps": "Captions",
+        "fx": "Geräusche",
+        "check": "Prüfung"
+      },
+      "acts": {
+        "clips": "{n} Clips im Filmlager",
+        "placePic": "Bild {n} auf den Tisch gelegt",
+        "placeCard": "Texttafel gesetzt",
+        "placeSound": "Ton im Bild gelegt",
+        "placeVoice": "Erzähler gelegt",
+        "heard": "Stimme angehört",
+        "sentences": "{n} Sätze gehört",
+        "use": "{n} Sätze ausgewählt",
+        "gaps": "{n} Pausen gefunden",
+        "tighten": "Luft herausgeschnitten",
+        "timeline": "Länge des Films steht",
+        "snap": "Schnitte auf den Takt gelegt",
+        "replace": "Bild ersetzt",
+        "mix": "Lautstärke der Musik gelegt",
+        "loudness": "Lautstärke gemessen",
+        "sheet": "{n} Bilder auf dem Prüfbogen",
+        "flagOk": "Bild {n} passt",
+        "flagBad": "Bild {n} fällt auf",
+        "play": "Film läuft einmal durch",
+        "deliver": "Fassung liegt in der Galerie"
+      }
+    }
   },
   "material": {
     "title": "Material",

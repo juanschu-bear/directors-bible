@@ -1,5 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {CREW,actOf,emptyCrew,foldRoom} from '../lib/cut-crew'
 import {applyCut,clock,cutEventInput,emptyCut,foldCut,framePaths,mapFrames,mixPath,say,waitBefore,type CutEvent,STEP_KIND,CUT_STEPS} from '../lib/cut-events'
 const ev=(seq:number,step:CutEvent['step'],kind:string,data:Record<string,unknown>={},t=seq):CutEvent=>({seq,step,kind,data,t})
 test('a cut event names a known step and stays small',()=>{
@@ -38,4 +39,17 @@ test('every line of the log remembers its step, and every step has the colour of
  const s=[ev(1,'listen','log',{text:'a'}),ev(2,'music','log',{text:'b'}),ev(3,'deliver','log',{text:'c'})].reduce(applyCut,emptyCut())
  assert.deepEqual(s.log.map(l=>[l.seq,l.step,STEP_KIND[l.step]]),[[1,'listen','voice'],[2,'music','music'],[3,'deliver','made']])
  assert.deepEqual(CUT_STEPS.map(x=>STEP_KIND[x]),['pic','voice','voice','voice','pic','music','made','made'])
+})
+
+test('every event is the work of 1 director, who walks to its place on the table; without work he stands at home',()=>{
+ const events=[ev(1,'material','clips',{items:[{key:'S01',frame:'a.jpg'}]}),ev(2,'timeline','timeline',{duration:40}),ev(3,'timeline','place',{lane:'pic',at:10,dur:20,frame:'a.jpg'}),ev(4,'timeline','place',{lane:'pic',at:30,dur:10,card:'NOW'}),
+  ev(5,'timeline','caption',{at:10,text:'70 YEARS',behind:true}),ev(6,'music','fx',{at:30,label:{de:'Schlag',en:'Hit'}}),ev(7,'music','move',{from:0,to:8,db:-12,why:'quieter'}),ev(8,'check','frame',{frame:'a.jpg'}),ev(9,'check','log',{text:'fine'})]
+ const room=foldRoom(events),by=Object.fromEntries(room.crew.map(p=>[p.role,p]))
+ assert.deepEqual(room.crew.map(p=>p.role),[...CREW]);assert.equal(room.last,'check')
+ assert.deepEqual(by.runner.at,{lane:'pic',x:.5});assert.deepEqual(by.runner.from,{lane:'shelf',x:.04});assert.equal(by.runner.carry,'a.jpg');assert.equal(by.runner.done,2)
+ assert.deepEqual(by.cut.at,{lane:'pic',x:.875});assert.deepEqual(by.caps.at,{lane:'caps',x:.25});assert.deepEqual(by.caps.text,{txt:'70 YEARS'});assert.deepEqual(by.fx.at,{lane:'fx',x:.75})
+ assert.deepEqual(by.music.at,{lane:'music',x:.1});assert.deepEqual(by.music.text,{txt:'quieter'});assert.equal(by.check.seq,9);assert.equal(by.check.at.lane,'pic')
+ assert.deepEqual(room.state.caps,[{at:10,text:'70 YEARS',behind:true}]);assert.equal(room.state.fx.length,1)
+ assert.equal(by.voice.seq,0);assert.deepEqual(by.voice.at,{lane:'voice',x:.13});assert.equal(actOf(ev(8,'check','frame',{}),room.state,emptyCrew()),null)
+ const half=foldRoom(events,2);assert.equal(half.crew.find(p=>p.role==='runner')?.carry,null);assert.equal(half.last,'cut')
 })

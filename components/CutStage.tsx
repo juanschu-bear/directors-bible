@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
-import { CUT_STEPS, STEP_KIND, clock, foldCut, mixPath, say, waitBefore, type CutEvent, type Lang } from '@/lib/cut-events'
+import { CUT_STEPS, STEP_KIND, clock, say, waitBefore, type CutEvent, type Lang } from '@/lib/cut-events'
+import { filmLength, foldRoom } from '@/lib/cut-crew'
+import { CrewPanel, CutTable, type CrewLabels } from '@/components/CutCrew'
 import type { CutSession } from '@/lib/cut'
 
 export type CutLabels = {
@@ -12,6 +14,7 @@ export type CutLabels = {
   hook: string; saved: string; loud: string; norm: string; onNorm: string
   example: string; bpm: string; mixTitle: string; mixLead: string; mixNone: string; full: string; silence: string
   play: string; pause: string; resume: string; again: string; speed: string; position: string; scrub: string
+  crew: CrewLabels
   watch: string; inGallery: string; toGallery: string; fresh: string; f169: string; f916: string; f11: string
 }
 type Props = { session: CutSession; initial: CutEvent[]; film?: { url: string; poster: string | null } | null; lang: Lang; t: CutLabels; galleryHref: string }
@@ -89,17 +92,17 @@ export function CutStage({ session, initial, film = null, lang, t, galleryHref }
   }, [playing, pos, speed, events])
 
   const shown = pos ?? Math.min(arrived, events.length)
-  const s = useMemo(() => foldCut(events, shown), [events, shown])
+  const room = useMemo(() => foldRoom(events, shown), [events, shown])
+  const s = room.state
   const stepIndex = s.step ? CUT_STEPS.indexOf(s.step) : -1
   const finished = !live && pos === null && state === 'done'
-  const total = s.duration > 0 ? s.duration : Math.max(1, ...s.pic.map((b) => b.at + b.dur))
+  const total = filmLength(s)
   const voiceLen = s.voice?.duration ?? 0
   const n = (v: number, digits = 1) => v.toLocaleString(lang, { maximumFractionDigits: digits, minimumFractionDigits: 0 })
   const db = (v: number) => (v === 0 ? '0 dB' : `${v > 0 ? '+' : '−'}${n(Math.abs(v))} dB`)
   const monitorFrame = s.monitor.frames.length > 0 ? s.monitor.frames[0] : s.monitor.frame
   const format = s.delivered ? ({ '16:9': t.f169, '9:16': t.f916, '1:1': t.f11 }[s.delivered.format] ?? s.delivered.format) : ''
   const pill = live ? t.live : state === 'done' ? t.done : t.stopped
-  const cols = Math.min(Math.max(s.clips.length, 12), 24)
   const beat = s.music?.bpm ? (60 / s.music.bpm / total) * 100 : 0
   const started = hydrated ? new Date(session.startedAt).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' }) : ''
 
@@ -125,7 +128,11 @@ export function CutStage({ session, initial, film = null, lang, t, galleryHref }
       </ol>
 
       <div className="dc-stage">
-        <div className="dc-top">
+        <div className="dcx-top">
+          <div className="dc-glass dcx-shelf">
+            <div className="dcx-head lk lk-pic"><b>{t.crew.shelf}</b><span>{fill(t.capMaterial, { n: s.clips.length })}</span></div>
+            <ul>{s.clips.map((c) => <li key={c.key} className={s.pic.some((b) => b.frame === c.frame) ? 'used' : undefined} style={bg(c.frame)} />)}</ul>
+          </div>
           <div className="dc-moncol">
             <div className="dc-glow" style={bg(monitorFrame)} aria-hidden="true"></div>
             <div className="dc-monitor">
@@ -143,14 +150,16 @@ export function CutStage({ session, initial, film = null, lang, t, galleryHref }
               {s.busy && <div className="dc-busy">{say(s.busy, lang)}<i></i></div>}
               {stepIndex >= 0 && <span className="dc-ml" key={stepIndex}>{t.mon[stepIndex]}</span>}
             </div>
-            {s.clips.length > 0 && (<>
-              <div className="dc-film"><ul style={{ '--n': cols, '--nm': Math.ceil(cols / 2) } as CSSProperties}>
-                {s.clips.map((c) => <li key={c.key} className="dc-fr" style={bg(c.frame)} />)}
-              </ul></div>
-              <p className="dc-cap lk lk-pic">{fill(t.capMaterial, { n: s.clips.length })}</p>
-            </>)}
           </div>
+          <CrewPanel crew={room.crew} last={room.last} lang={lang} t={t.crew} />
+        </div>
 
+        <p className="dc-cap dcx-tlcap">{fill(t.capTimeline, { x: clock(total) })}</p>
+        <CutTable s={s} crew={room.crew} last={room.last} total={total} beat={beat} lang={lang} lanes={t.lanes} t={t.crew}
+          musicLabel={s.music ? [s.music.example ? t.example : '', say(s.music.name, lang), s.music.bpm ? fill(t.bpm, { n: Math.round(s.music.bpm) }) : ''].filter(Boolean).join(' · ') : ''}
+          sweep={s.step === 'deliver' && s.monitor.frames.length > 0 ? shown : null} />
+
+        <div className="dcx-under">
           <div className="dc-glass">
             <p className="dc-cap lk lk-voice">{t.capTranscript}</p>
             <div className="dc-wv">
@@ -175,34 +184,6 @@ export function CutStage({ session, initial, film = null, lang, t, galleryHref }
               <div className="dc-meter"><i style={{ width: s.loudness ? `${Math.max(6, Math.min(100, 80 + (s.loudness.lufs - s.loudness.target) * 4))}%` : '0%' }}></i><b></b><u>{t.norm}</u></div>
             </div>
             {s.loudness && <p className="dc-cap dc-lufs">{Math.abs(s.loudness.lufs - s.loudness.target) <= 1 ? t.onNorm : ''} {`${n(s.loudness.lufs)} LUFS`}</p>}
-          </div>
-        </div>
-
-        <div className="dc-deckwrap">
-          <div className="dc-deck">
-            <p className="dc-cap">{fill(t.capTimeline, { x: clock(total) })}</p>
-            <div className="dc-tl">
-              {beat > 0 && <div className={`dc-beats${s.snapped ? ' snapped' : ''}`} style={{ backgroundImage: `repeating-linear-gradient(90deg,rgba(210,168,90,.9) 0 1px,transparent 1px ${beat.toFixed(4)}%)` }}></div>}
-              <div className="dc-row lk-pic"><span>{t.lanes[0]}</span><div className={`dc-lane${s.snapped ? ' snap' : ''}`}>
-                {s.pic.map((b, i) => (
-                  <i key={i} className={`dc-bk${b.frame ? '' : ' card'}${b.mark ? ` ${b.mark}` : ''}`} style={{ left: pct(b.at, total), width: pct(b.dur, total), ...bg(b.frame) }}>{!b.frame && b.card && <s>{b.card.trim().slice(0, 1)}</s>}</i>
-                ))}
-              </div></div>
-              <div className="dc-row lk-sound"><span>{t.lanes[1]}</span><div className="dc-lane s">
-                {s.sound.map((b, i) => <i key={i} className="dc-bk spk" style={{ left: pct(b.at, total), width: pct(b.dur, total) }} />)}
-              </div></div>
-              <div className="dc-row lk-voice"><span>{t.lanes[2]}</span><div className="dc-lane s">
-                {s.narr.map((b, i) => <i key={i} className="dc-bk voi" style={{ left: pct(b.at, total), width: pct(b.dur, total) }} />)}
-              </div></div>
-              <div className="dc-row lk-music"><span>{t.lanes[3]}</span><div className="dc-musicwrap">
-                <div className="dc-lane m">
-                  {s.mix.length > 0 && <svg className="dc-env" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path d={mixPath(s.mix, total)} /></svg>}
-                  {s.music && <span className="dc-muslabel">{[s.music.example ? t.example : '', say(s.music.name, lang), s.music.bpm ? fill(t.bpm, { n: Math.round(s.music.bpm) }) : ''].filter(Boolean).join(' · ')}</span>}
-                </div>
-                {s.peak && <b className={`dc-peak${s.peak.t / total > 0.62 ? ' end' : ''}`} style={s.peak.t / total > 0.62 ? { right: pct(total - s.peak.t, total) } : { left: pct(s.peak.t, total) }}>{say(s.peak.label, lang)}</b>}
-              </div></div>
-              {s.step === 'deliver' && s.monitor.frames.length > 0 && <div className="dc-phwrap"><b className="dc-ph" key={shown}></b></div>}
-            </div>
           </div>
         </div>
 

@@ -1027,7 +1027,7 @@
     "done": "Corte terminado",
     "stopped": "Corte interrumpido",
     "waiting": "Esperando el primer paso",
-    "how": "Arriba los 8 pasos. A la izquierda la imagen, en el centro la voz, a la derecha el registro. Debajo la línea de tiempo y el ajuste de la música.",
+    "how": "Arriba los 8 pasos. Debajo el almacén de película, la pantalla y los 7 directores. En la mesa de corte ves quién trabaja dónde en este momento. Abajo la voz, el registro y la mezcla de música.",
     "steps": [
       "Material",
       "Escuchar",
@@ -1052,7 +1052,9 @@
       "Imagen",
       "Sonido en imagen",
       "Narrador",
-      "Música"
+      "Música",
+      "Subtítulos",
+      "Efectos"
     ],
     "capTranscript": "Voz y transcripción",
     "capLog": "Lo que está pasando",
@@ -1083,7 +1085,44 @@
     "f916": "Vertical 9:16",
     "f11": "Cuadrado 1:1",
     "silence": "hasta el silencio",
-    "watch": "Ver la película terminada"
+    "watch": "Ver la película terminada",
+    "crew": {
+      "title": "Los directores en la mesa",
+      "working": "{n} de 7 trabajando",
+      "idle": "espera trabajo",
+      "shelf": "Almacén de película",
+      "names": {
+        "runner": "Material",
+        "cut": "Corte",
+        "voice": "Voz",
+        "music": "Música",
+        "caps": "Subtítulos",
+        "fx": "Efectos",
+        "check": "Revisión"
+      },
+      "acts": {
+        "clips": "{n} clips en el almacén",
+        "placePic": "Imagen {n} puesta en la mesa",
+        "placeCard": "Cartel de texto puesto",
+        "placeSound": "Sonido de imagen puesto",
+        "placeVoice": "Narrador puesto",
+        "heard": "Voz escuchada",
+        "sentences": "{n} frases escuchadas",
+        "use": "{n} frases elegidas",
+        "gaps": "{n} pausas encontradas",
+        "tighten": "Aire recortado",
+        "timeline": "Duración de la película fijada",
+        "snap": "Cortes puestos al compás",
+        "replace": "Imagen reemplazada",
+        "mix": "Volumen de la música puesto",
+        "loudness": "Volumen medido",
+        "sheet": "{n} imágenes en la hoja de revisión",
+        "flagOk": "La imagen {n} encaja",
+        "flagBad": "La imagen {n} llama la atención",
+        "play": "La película pasa una vez",
+        "deliver": "La versión está en la galería"
+      }
+    }
   },
   "material": {
     "title": "Material",

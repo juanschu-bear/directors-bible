@@ -1027,7 +1027,7 @@
     "done": "Cut finished",
     "stopped": "Cut interrupted",
     "waiting": "Waiting for the first step",
-    "how": "The 8 steps on top. Picture on the left, voice in the middle, the log on the right. Below them the timeline and the music mix.",
+    "how": "At the top the 8 steps. Below them the film store, the screen and the 7 directors. On the cutting table you see who is working where right now. At the bottom voice, log and music mix.",
     "steps": [
       "Material",
       "Listening",
@@ -1052,7 +1052,9 @@
       "Picture",
       "On-camera sound",
       "Narrator",
-      "Music"
+      "Music",
+      "Captions",
+      "Sound effects"
     ],
     "capTranscript": "Voice and transcript",
     "capLog": "What is happening",
@@ -1083,7 +1085,44 @@
     "f916": "Upright 9:16",
     "f11": "Square 1:1",
     "silence": "down to silence",
-    "watch": "Watch the finished film"
+    "watch": "Watch the finished film",
+    "crew": {
+      "title": "The directors at the table",
+      "working": "{n} of 7 at work",
+      "idle": "waiting for work",
+      "shelf": "Film store",
+      "names": {
+        "runner": "Material",
+        "cut": "Cut",
+        "voice": "Voice",
+        "music": "Music",
+        "caps": "Captions",
+        "fx": "Sound effects",
+        "check": "Check"
+      },
+      "acts": {
+        "clips": "{n} clips in the film store",
+        "placePic": "Picture {n} laid on the table",
+        "placeCard": "Text card set",
+        "placeSound": "Sound in the picture laid",
+        "placeVoice": "Narrator laid",
+        "heard": "Listened to the voice",
+        "sentences": "{n} sentences heard",
+        "use": "{n} sentences chosen",
+        "gaps": "{n} pauses found",
+        "tighten": "Air cut out",
+        "timeline": "Length of the film is set",
+        "snap": "Cuts moved onto the beat",
+        "replace": "Picture replaced",
+        "mix": "Music level laid",
+        "loudness": "Loudness measured",
+        "sheet": "{n} pictures on the check sheet",
+        "flagOk": "Picture {n} fits",
+        "flagBad": "Picture {n} stands out",
+        "play": "Film runs through once",
+        "deliver": "Version is in the gallery"
+      }
+    }
   },
   "material": {
     "title": "Material",
