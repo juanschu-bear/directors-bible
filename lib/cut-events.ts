@@ -25,6 +25,9 @@ export type CutEvent = { seq: number; step: CutStep; kind: string; data: Record<
 
 export type PicBlock = { at: number; dur: number; frame: string | null; card: string | null; mark: 'bad' | 'fixed' | null }
 export type Span = { at: number; dur: number }
+/** A caption set into the film, and a sound effect laid under it. */
+export type Caption = { at: number; text: string; behind: boolean }
+export type Fx = { at: number; label: Txt }
 export type MixMove = { from: number; to: number; db: number; why: Txt }
 export type CutState = {
   step: CutStep | null
@@ -43,6 +46,8 @@ export type CutState = {
   music: { name: Txt; example: boolean; bpm: number | null } | null
   mix: [number, number][]
   moves: MixMove[]
+  caps: Caption[]
+  fx: Fx[]
   snapped: boolean
   peak: { t: number; label: Txt } | null
   loudness: { lufs: number; target: number } | null
@@ -52,7 +57,7 @@ export type CutState = {
 }
 export const emptyCut = (): CutState => ({
   step: null, busy: null, log: [], clips: [], voice: null, sentences: [], gaps: [], tightened: null, duration: 0, pic: [], sound: [], narr: [],
-  music: null, mix: [], moves: [], snapped: false, peak: null, loudness: null, sheet: null, monitor: { frame: null, frames: [], card: null }, delivered: null,
+  music: null, mix: [], moves: [], caps: [], fx: [], snapped: false, peak: null, loudness: null, sheet: null, monitor: { frame: null, frames: [], card: null }, delivered: null,
 })
 
 const num = (v: unknown, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
@@ -94,6 +99,8 @@ export function applyCut(s: CutState, e: CutEvent): CutState {
     case 'music': return { ...next, music: { name: txt(d.name), example: d.example === true, bpm: typeof d.bpm === 'number' ? d.bpm : null } }
     case 'mix': return { ...next, mix: pairs(d.points) }
     case 'move': return { ...next, moves: [...s.moves, { from: num(d.from), to: num(d.to), db: num(d.db), why: txt(d.why) }] }
+    case 'caption': return { ...next, caps: [...s.caps, { at: num(d.at), text: (str(d.text) ?? '').slice(0, 60), behind: d.behind === true }] }
+    case 'fx': return { ...next, fx: [...s.fx, { at: num(d.at), label: txt(d.label) }] }
     case 'snap': return { ...next, snapped: true }
     case 'peak': return { ...next, peak: { t: num(d.t), label: txt(d.label) } }
     case 'loudness': return { ...next, loudness: { lufs: num(d.lufs), target: num(d.target, -14) } }
