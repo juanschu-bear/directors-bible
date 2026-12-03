@@ -49,7 +49,7 @@ test('every event is the work of 1 director, who walks to its place on the table
  assert.deepEqual(by.runner.at,{lane:'pic',x:.5});assert.deepEqual(by.runner.from,{lane:'shelf',x:.04});assert.equal(by.runner.carry,'a.jpg');assert.equal(by.runner.done,2)
  assert.deepEqual(by.cut.at,{lane:'pic',x:.875});assert.deepEqual(by.caps.at,{lane:'caps',x:.25});assert.deepEqual(by.caps.text,{txt:'70 YEARS'});assert.deepEqual(by.fx.at,{lane:'fx',x:.75})
  assert.deepEqual(by.music.at,{lane:'music',x:.1});assert.deepEqual(by.music.text,{txt:'quieter'});assert.equal(by.check.seq,9);assert.equal(by.check.at.lane,'pic')
- assert.deepEqual(room.state.caps,[{at:10,text:'70 YEARS',behind:true}]);assert.equal(room.state.fx.length,1)
+ assert.deepEqual(room.state.caps,[{at:10,text:'70 YEARS',behind:true}]);assert.deepEqual(applyCut(emptyCut(),ev(1,'timeline','caption',{at:1,text:{de:'Hallo',en:'Hello'}})).caps[0].text,{de:'Hallo',en:'Hello'});assert.equal(room.state.fx.length,1)
  assert.equal(by.voice.seq,0);assert.deepEqual(by.voice.at,{lane:'voice',x:.13});assert.equal(actOf(ev(8,'check','frame',{}),room.state,emptyCrew()),null)
  const half=foldRoom(events,2);assert.equal(half.crew.find(p=>p.role==='runner')?.carry,null);assert.equal(half.last,'cut')
 })

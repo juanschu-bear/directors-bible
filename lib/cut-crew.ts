@@ -64,7 +64,7 @@ export function actOf(e: CutEvent, s: CutState, prev: Director[]): Act | null {
     case 'move': return { role: 'music', at: on('music', (num(d.from) + num(d.to)) / 2), text: s.moves.length ? { txt: s.moves[s.moves.length - 1].why } : null }
     case 'peak': return { role: 'music', at: on('music', num(d.t)), text: s.peak ? { txt: s.peak.label } : null }
     case 'loudness': return { role: 'music', at: { lane: 'music', x: .9 }, text: { key: 'loudness' } }
-    case 'caption': return { role: 'caps', at: on('caps', num(d.at)), text: { txt: s.caps.at(-1)?.text ?? '' } }
+    case 'caption': return { role: 'caps', at: on('caps', num(d.at)), text: s.caps.length ? { txt: s.caps[s.caps.length - 1].text } : null }
     case 'fx': return { role: 'fx', at: on('fx', num(d.at)), text: s.fx.length ? { txt: s.fx[s.fx.length - 1].label } : null }
     case 'sheet': return { role: 'check', at: { lane: 'pic', x: .5 }, text: { key: 'sheet', v: { n: len(d.frames) } } }
     case 'flag': return { role: 'check', at: { lane: 'pic', x: unit((num(d.i) + .5) / Math.max(1, s.sheet?.length ?? 1)) }, text: { key: d.ok === true ? 'flagOk' : 'flagBad', v: { n: num(d.i) + 1 } } }
