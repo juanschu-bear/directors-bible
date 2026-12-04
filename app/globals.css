@@ -1513,7 +1513,7 @@ details[open].kb-group>summary::before,details[open].in-group>summary::before,de
 .nv-m[open] summary{background:var(--ink);color:var(--bg);border-color:transparent}
 .nv-m[open] summary i{box-shadow:none;transform:rotate(45deg);position:relative}
 .nv-m[open] summary i::after{content:"";position:absolute;inset:0;background:currentColor;border-radius:2px;transform:rotate(90deg)}
-.nv-sheet{position:absolute;left:0;right:0;top:100%;z-index:40;background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 20px 20px;display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;box-shadow:0 40px 60px -20px #000c;max-height:calc(100dvh - 60px);overflow:auto}
+.nv-sheet{position:absolute;left:0;right:0;top:100%;z-index:40;background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 20px 20px;display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;box-shadow:0 40px 60px -20px #000c;max-height:calc(100dvh - 100%);overflow:auto}
 .nv-sheet h4{display:flex;align-items:center;gap:8px;font:700 .8rem var(--body);letter-spacing:.01em;color:var(--c);margin-bottom:4px}
 .nv-sheet section a{display:flex;align-items:center;min-height:40px;padding:0 10px;margin-left:-10px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:550;font-size:.98rem}
 .nv-foot{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:14px}
