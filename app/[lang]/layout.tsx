@@ -4,8 +4,12 @@ import type { CSSProperties } from 'react'
 import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { MainMenu, MenuTrail } from '@/components/MainMenu'
-import { MENU } from '@/lib/menu'
+import { FilmRail, Popover, StationTabs, type RailStation } from '@/components/FilmRail'
+import { STATIONS, labelText } from '@/lib/menu'
+import { filmStanding } from '@/lib/film'
+import { formatSeconds } from '@/lib/shots'
+import { selectProject } from '@/lib/project-actions'
+import { redirect } from 'next/navigation'
 import { getDictionary, getLocale, locales } from './dictionaries'
 import { createClient } from '@/lib/supabase/server'
 import { logout } from './login/actions'
@@ -32,7 +36,19 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
   const signedIn = Boolean(auth?.claims?.sub)
   const fixed = theme === 'dark' || theme === 'light' ? theme : undefined
 
-  const labels = { items: Object.fromEntries(MENU.flatMap((g) => g.items.map((i) => [i, dict.nav[i]]))) as Record<(typeof MENU)[number]['items'][number], string>, groups: dict.nav.groups, menu: dict.shell.menu, screens: dict.shell.screens }
+  const film = signedIn ? await filmStanding().catch(() => null) : null
+  const r = dict.rail
+  const stations: RailStation[] = STATIONS.map((s) => ({
+    key: s.key, tone: s.tone, name: dict.nav.groups[s.key], items: s.items.map((item) => ({ item, label: dict.nav[item] })),
+    status: film ? labelText(film.stations[s.key].label, r) : '', done: film?.stations[s.key].state === 'done', current: film?.current === s.key,
+  }))
+  const next = film?.next ? { item: film.next.item, label: r.next.replace('{x}', r[film.next.id]) } : null
+  const railLabels = { home: dict.nav.home, homeHint: dict.nav.homeHint, stations: r.stations, allStations: r.allStations, close: r.close, done: r.done, here: r.here }
+  const email = typeof auth?.claims?.email === 'string' ? auth.claims.email : ''
+  const parts = email.split('@')[0].split(/[^a-zA-Z]+/).filter(Boolean)
+  const initials = ((parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0]?.slice(0, 2)) ?? '').toUpperCase()
+  async function open(id: string) { 'use server'; await selectProject(id); redirect(`/${lang}`) }
+
   const tools = (
     <>
       <span className="lang" role="group" aria-label={dict.shell.language}>
@@ -51,15 +67,37 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
   return (
     <html lang={lang} data-theme={fixed} className={`${display.variable} ${body.variable}`} style={{ '--selected-label': JSON.stringify(dict.selected) } as CSSProperties}>
       <body>
-        <header className={signedIn ? 'top nv' : 'top'}>
-          <div className="wrap">
-            <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s OS</Link>
-            {/* Signed in, narrow screens get language, theme and account inside the menu sheet; wide screens keep them in the bar. */}
-            {signedIn && <MainMenu lang={lang} labels={labels}>{tools}</MainMenu>}
-            <div className="nv-tools">{tools}</div>
-          </div>
-          {signedIn && <MenuTrail lang={lang} labels={labels} />}
-        </header>
+        {signedIn ? (
+          <>
+            <header className="sh">
+              <div className="wrap sh-top">
+                <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s OS</Link>
+                {film && (
+                  <Popover className="sh-proj" label={r.allProjects} button={<><span><b>{film.title}</b><small>{film.shots > 0 ? r.meta.replace('{n}', String(film.shots)).replace('{s}', formatSeconds(film.seconds, lang)) : r.noShots}</small></span><em aria-hidden="true">▾</em></>}>
+                    {film.others.length > 0 && <small>{r.switchTo}</small>}
+                    {film.others.map((p) => <form key={p.id} action={open.bind(null, p.id)}><button type="submit">{p.title}</button></form>)}
+                    <Link href={`/${lang}/projects`}>{r.allProjects}</Link>
+                  </Popover>
+                )}
+                <span className="sh-sp"></span>
+                <Link className="sh-q" href={`/${lang}/guide`}><span aria-hidden="true">?</span> {dict.nav.guide}</Link>
+                <Popover className="sh-me" label={r.settings} button={<><span>{lang.toUpperCase()}</span><i>{initials || '·'}</i></>}>{tools}</Popover>
+              </div>
+              <div className="wrap">
+                {/* Narrow screens get the projects, the guide and the settings inside the list of stations. */}
+                <FilmRail lang={lang} stations={stations} labels={railLabels} foot={<><Link className="theme" href={`/${lang}/projects`}>{r.allProjects}</Link><Link className="theme" href={`/${lang}/guide`}>{dict.nav.guide}</Link>{tools}</>} />
+              </div>
+            </header>
+            <StationTabs lang={lang} stations={stations} next={next} />
+          </>
+        ) : (
+          <header className="top">
+            <div className="wrap">
+              <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s OS</Link>
+              <div className="top-tools">{tools}</div>
+            </div>
+          </header>
+        )}
         <main>{children}</main>
         <footer className="end"><div className="wrap">{dict.shell.footer}</div></footer>
       </body>
