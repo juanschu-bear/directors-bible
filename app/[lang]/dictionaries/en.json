@@ -4,6 +4,7 @@
     "language": "Language",
     "toDark": "Dark version",
     "toLight": "Light version",
+    "menu": "Menu",
     "footer": "The Long Table. The data comes from your database."
   },
   "nav": {
@@ -21,7 +22,14 @@
     "cut": "Director's Cut",
     "material": "Material",
     "inspiration": "Inspiration",
-    "knowledge": "Knowledge base"
+    "knowledge": "Knowledge base",
+    "groups": {
+      "start": "Start",
+      "ideas": "Ideas",
+      "script": "Script",
+      "shoot": "Shoot",
+      "cut": "Edit"
+    }
   },
   "board": {
     "shots": "shots",
