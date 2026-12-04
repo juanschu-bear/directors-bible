@@ -5,7 +5,7 @@ import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { FilmRail, Popover, StationTabs, type RailStation } from '@/components/FilmRail'
-import { STATIONS, labelText } from '@/lib/menu'
+import { STATIONS, initialsOf, labelText } from '@/lib/menu'
 import { filmStanding } from '@/lib/film'
 import { formatSeconds } from '@/lib/shots'
 import { selectProject } from '@/lib/project-actions'
@@ -43,10 +43,10 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
     status: film ? labelText(film.stations[s.key].label, r) : '', done: film?.stations[s.key].state === 'done', current: film?.current === s.key,
   }))
   const next = film?.next ? { item: film.next.item, label: r.next.replace('{x}', r[film.next.id]) } : null
-  const railLabels = { home: dict.nav.home, homeHint: dict.nav.homeHint, stations: r.stations, allStations: r.allStations, close: r.close, done: r.done, here: r.here }
+  const railLabels = { home: dict.nav.home, homeHint: dict.nav.homeHint, stations: r.stations, menu: r.menu, close: r.close, done: r.done, here: r.here }
   const email = typeof auth?.claims?.email === 'string' ? auth.claims.email : ''
-  const parts = email.split('@')[0].split(/[^a-zA-Z]+/).filter(Boolean)
-  const initials = ((parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0]?.slice(0, 2)) ?? '').toUpperCase()
+  const meta = auth?.claims?.user_metadata as { name?: unknown } | undefined
+  const initials = initialsOf(typeof meta?.name === 'string' ? meta.name : '', email)
   async function open(id: string) { 'use server'; await selectProject(id); redirect(`/${lang}`) }
 
   const tools = (

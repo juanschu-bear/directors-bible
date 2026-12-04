@@ -89,3 +89,11 @@ export function labelText(l: StationLabel, t: Record<string, string>): string {
     default: return t[l.id]
   }
 }
+
+/** The 2 letters in the round sign: from the name when there is one, otherwise from the mail address. */
+export function initialsOf(name: string, email: string): string {
+  const words = (s: string) => s.split(/[^\p{L}]+/u).filter(Boolean)
+  const n = words(name), m = words(email.split('@')[0])
+  const from = n.length > 0 ? n : m
+  return ((from.length > 1 ? from[0][0] + from[from.length - 1][0] : from[0]?.slice(0, 2)) ?? '').toUpperCase()
+}

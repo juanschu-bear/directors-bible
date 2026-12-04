@@ -778,7 +778,11 @@
     "select": "Seleccionar",
     "newProject": "Proyecto nuevo",
     "pTitle": "Título",
-    "pCreate": "Crear proyecto"
+    "pCreate": "Crear proyecto",
+    "name": "Tu nombre",
+    "nameHint": "Aparece como iniciales en el círculo de arriba a la derecha.",
+    "nameSave": "Guardar nombre",
+    "nameSaved": "Tu nombre está guardado."
   },
   "write": {
     "title": "Escribir",
@@ -1437,7 +1441,7 @@
     "cutFilm": "Editar la película",
     "meta": "{n} planos · {s}",
     "noShots": "Aún sin planos",
-    "allStations": "Todas las estaciones",
+    "menu": "Menú",
     "close": "Cerrar",
     "allProjects": "Todos los proyectos",
     "switchTo": "Cambiar a",

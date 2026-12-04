@@ -778,7 +778,11 @@
     "select": "Select",
     "newProject": "New project",
     "pTitle": "Title",
-    "pCreate": "Create project"
+    "pCreate": "Create project",
+    "name": "Your name",
+    "nameHint": "Shown as initials in the round sign at the top right.",
+    "nameSave": "Save name",
+    "nameSaved": "Your name is saved."
   },
   "write": {
     "title": "Write",
@@ -1437,7 +1441,7 @@
     "cutFilm": "Edit the film",
     "meta": "{n} shots · {s}",
     "noShots": "No shots yet",
-    "allStations": "All stations",
+    "menu": "Menu",
     "close": "Close",
     "allProjects": "All projects",
     "switchTo": "Switch to",

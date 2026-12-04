@@ -1550,14 +1550,20 @@ a.sh-noproj{display:flex;align-items:center;min-height:44px;font:700 1.02rem var
  .sh-q,.sh-me>summary span{display:none}.sh-me>summary i{width:36px;height:36px;font-size:.82rem}
  .rl{display:none}
  .rm{display:block;border:1px solid color-mix(in oklab,var(--c) 45%,var(--line));border-radius:20px;background:radial-gradient(14rem 7rem at 100% 0%,color-mix(in oklab,var(--c) 22%,transparent),transparent 70%),linear-gradient(160deg,var(--cbg),var(--surface) 75%);box-shadow:0 26px 50px -34px var(--c);overflow:hidden}
- .rm>summary{list-style:none;display:grid;gap:12px;padding:14px;cursor:pointer}.rm>summary::-webkit-details-marker{display:none}
- .rm-dots{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
- .rm-dots i{height:6px;border-radius:3px;background:color-mix(in oklab,var(--ink) 16%,transparent)}.rm-dots i.done{background:var(--teal)}.rm-dots i.now{background:var(--c);box-shadow:0 0 14px var(--c)}
+ .rm-dots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:14px 12px 0}
+ .rm-dots a{display:grid;gap:7px;align-content:start;min-height:44px;text-decoration:none;text-align:center;font-size:.74rem;font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .rm-dots a i{display:block;height:6px;border-radius:3px;background:color-mix(in oklab,var(--ink) 16%,transparent);transition:background .18s}
+ .rm-dots a.done{color:var(--ink)}.rm-dots a.done i{background:var(--teal)}
+ .rm-dots a.cur{color:var(--c)}.rm-dots a.cur i{background:color-mix(in oklab,var(--c) 40%,transparent);box-shadow:inset 0 0 0 1.5px var(--c)}
+ .rm-dots a.now{color:var(--c);font-weight:700}.rm-dots a.now i{background:var(--c);box-shadow:0 0 14px var(--c)}
+ .rm summary{list-style:none;padding:2px 14px 14px;cursor:pointer}.rm summary::-webkit-details-marker{display:none}
  .rm-cur{display:flex;align-items:center;gap:12px}
  .rm-cur b{display:block;font:700 1.16rem/1.15 var(--display);color:var(--c)}.rm-cur small{display:block;font-size:.86rem;color:var(--ink);margin-top:2px}
  .rm-cur .rl-dot{background:var(--c);color:var(--bg);box-shadow:none;width:38px;height:38px}
- .rm-cur em{margin-left:auto;font-style:normal;font-size:.82rem;font-weight:600;color:var(--muted);white-space:nowrap;padding:8px 12px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line);background:var(--surface);min-height:36px;display:flex;align-items:center}
- .rm[open] .rm-closed,.rm:not([open]) .rm-opened{display:none}
+ .rm-cur em{margin-left:auto;font-style:normal;font-size:.86rem;font-weight:650;white-space:nowrap;padding:8px 14px;border-radius:999px;background:var(--ink);color:var(--bg);min-height:40px;display:flex;align-items:center;gap:9px}
+ .rm-cur em::after{content:"";width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg);transition:transform .18s cubic-bezier(.23,1,.32,1)}
+ .rm details[open] .rm-cur em::after{transform:translateY(2px) rotate(-135deg)}
+ .rm details[open] .rm-closed,.rm details:not([open]) .rm-opened{display:none}
  .rm-sheet{border-top:1px solid var(--line);background:var(--bg);padding:8px 10px 12px;display:grid;gap:4px}
  .rm-st{display:flex;align-items:center;gap:12px;padding:10px 6px 4px;text-decoration:none}
  .rm-st b{display:block;font:700 1.04rem var(--display);color:var(--c)}.rm-st small{display:block;font-size:.82rem;color:var(--muted)}
@@ -1572,4 +1578,5 @@ a.sh-noproj{display:flex;align-items:center;min-height:44px;font:700 1.02rem var
  .rm-foot .lang{margin-left:0}.rm-foot .theme{border:0;padding:8px 10px;min-height:40px}
  .rl-tabs .wrap{min-height:56px}.rl-tabs a{padding:9px 16px;font-size:.98rem;min-height:40px}.rl-tabs a.rl-next{display:none}
 }
-@media (prefers-reduced-motion:reduce){.pop-box{animation:none}.rl-seg,.rl-tabs a,.sh-proj>summary em,.sh-me>summary i{transition:none}}
+@media (max-width:359px){.rm-dots{gap:3px;padding-inline:8px}.rm-dots a{font-size:.66rem}.sh-proj>summary b{max-width:24vw}}
+@media (prefers-reduced-motion:reduce){.pop-box{animation:none}.rl-seg,.rl-tabs a,.sh-proj>summary em,.sh-me>summary i,.rm-dots a i,.rm-cur em::after{transition:none}}

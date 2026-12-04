@@ -21,6 +21,18 @@ export async function changePassword(lang: string, form: FormData) {
   redirect(`/${l}/account?state=${error ? 'invalid' : 'saved'}`)
 }
 
+// The name lives in the user's own metadata, as in the official Supabase guide: updateUser({ data }). The session is renewed so the new name is in the token at once.
+export async function saveName(lang: string, form: FormData) {
+  const l = locale.parse(lang)
+  const name = String(form.get('name') ?? '').trim().slice(0, 80)
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  if (!data?.claims?.sub) redirect(`/${l}/login`)
+  const { error } = await supabase.auth.updateUser({ data: { name } })
+  if (!error) await supabase.auth.refreshSession()
+  redirect(`/${l}/account?state=${error ? 'invalid' : 'named'}`)
+}
+
 // Forgot password: the reset mail links to /api/auth/confirm, which signs the user in and sends them to the account page.
 export async function requestReset(lang: string, form: FormData) {
   const l = locale.parse(lang)
