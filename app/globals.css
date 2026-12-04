@@ -1506,6 +1506,7 @@ details[open].kb-group>summary::before,details[open].in-group>summary::before,de
 .sh-proj>summary em{font-style:normal;color:var(--muted);font-size:.8rem;transition:transform .18s}
 .sh-proj[open]>summary em{transform:rotate(180deg)}
 .sh-proj .pop-box{left:8px}
+a.sh-noproj{display:flex;align-items:center;min-height:44px;font:700 1.02rem var(--display);text-decoration:none;color:var(--ink)}
 .sh-proj .pop-box>a{border-top:1px solid var(--line);border-radius:0 0 10px 10px;margin-top:4px;color:var(--muted)}
 .sh-me>summary{gap:10px;color:var(--muted);font-weight:600;font-size:.86rem;min-height:44px}
 .sh-me>summary i{font-style:normal;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--brass),var(--coral));color:#14100A;font-weight:700;font-size:.9rem;transition:transform .16s cubic-bezier(.23,1,.32,1)}

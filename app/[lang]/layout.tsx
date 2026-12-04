@@ -72,6 +72,8 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             <header className="sh">
               <div className="wrap sh-top">
                 <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s OS</Link>
+                {/* Without an open film (none yet, or its numbers could not be read) the way to the projects stays. */}
+                {!film && <Link className="sh-proj sh-noproj" href={`/${lang}/projects`}>{r.allProjects}</Link>}
                 {film && (
                   <Popover className="sh-proj" label={r.allProjects} button={<><span><b>{film.title}</b><small>{film.shots > 0 ? r.meta.replace('{n}', String(film.shots)).replace('{s}', formatSeconds(film.seconds, lang)) : r.noShots}</small></span><em aria-hidden="true">▾</em></>}>
                     {film.others.length > 0 && <small>{r.switchTo}</small>}
