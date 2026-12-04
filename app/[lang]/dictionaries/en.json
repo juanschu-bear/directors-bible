@@ -4,7 +4,6 @@
     "language": "Language",
     "toDark": "Dark version",
     "toLight": "Light version",
-    "menu": "Menu",
     "footer": "The Long Table. The data comes from your database."
   },
   "nav": {
@@ -24,12 +23,13 @@
     "inspiration": "Inspiration",
     "knowledge": "Knowledge base",
     "groups": {
-      "start": "Start",
       "ideas": "Ideas",
       "script": "Script",
       "shoot": "Shoot",
       "cut": "Edit"
-    }
+    },
+    "home": "Overview",
+    "homeHint": "Your film at a glance"
   },
   "board": {
     "shots": "shots",
@@ -1412,5 +1412,38 @@
     "tab": "You can close the page or the laptop. It keeps writing on the server, and every finished step is saved at once.",
     "starting": "Starting …",
     "startFailed": "The start did not work. Try again."
+  },
+  "rail": {
+    "idea1": "1 idea",
+    "ideas": "{n} ideas",
+    "ideasTaken": ", 1 chosen",
+    "ideaTaken": "The idea is set",
+    "ideasOpen": "No idea yet",
+    "stages": "{n} of 8 steps approved",
+    "shot1": "1 shot written",
+    "shots": "{n} shots written",
+    "shoot": "{a} of {n} images · {b} of {n} clips",
+    "shootWaits": "Waiting for the script",
+    "exported": "Film exported",
+    "variant1": "1 cut in the edit",
+    "variants": "{n} cuts in the edit",
+    "cutReady": "Ready for the edit",
+    "cutWaits": "Waiting for the clips",
+    "next": "Next: {x}",
+    "findIdea": "Find an idea",
+    "writeScript": "Write the script",
+    "approveStills": "Approve the images",
+    "makeClips": "Make the clips",
+    "cutFilm": "Edit the film",
+    "meta": "{n} shots · {s}",
+    "noShots": "No shots yet",
+    "allStations": "All stations",
+    "close": "Close",
+    "allProjects": "All projects",
+    "switchTo": "Switch to",
+    "settings": "Language, theme and account",
+    "stations": "Stations of the film",
+    "done": "done",
+    "here": "The film stands here"
   }
 }

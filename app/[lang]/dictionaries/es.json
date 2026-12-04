@@ -4,7 +4,6 @@
     "language": "Idioma",
     "toDark": "Versión oscura",
     "toLight": "Versión clara",
-    "menu": "Menú",
     "footer": "The Long Table. Los datos vienen de tu base de datos."
   },
   "nav": {
@@ -24,12 +23,13 @@
     "inspiration": "Inspiración",
     "knowledge": "Base de conocimiento",
     "groups": {
-      "start": "Inicio",
       "ideas": "Ideas",
       "script": "Guion",
       "shoot": "Rodaje",
       "cut": "Edición"
-    }
+    },
+    "home": "Resumen",
+    "homeHint": "Tu película de un vistazo"
   },
   "board": {
     "shots": "shots",
@@ -1412,5 +1412,38 @@
     "tab": "Puedes cerrar la página o la laptop. Sigue escribiendo en el servidor, y cada paso terminado queda guardado al instante.",
     "starting": "Iniciando …",
     "startFailed": "No se pudo iniciar. Inténtalo otra vez."
+  },
+  "rail": {
+    "idea1": "1 idea",
+    "ideas": "{n} ideas",
+    "ideasTaken": ", 1 elegida",
+    "ideaTaken": "La idea está lista",
+    "ideasOpen": "Aún sin idea",
+    "stages": "{n} de 8 pasos aprobados",
+    "shot1": "1 plano escrito",
+    "shots": "{n} planos escritos",
+    "shoot": "{a} de {n} imágenes · {b} de {n} clips",
+    "shootWaits": "Espera el guion",
+    "exported": "Película exportada",
+    "variant1": "1 versión en edición",
+    "variants": "{n} versiones en edición",
+    "cutReady": "Lista para la edición",
+    "cutWaits": "Espera los clips",
+    "next": "Siguiente: {x}",
+    "findIdea": "Encontrar una idea",
+    "writeScript": "Escribir el guion",
+    "approveStills": "Aprobar las imágenes",
+    "makeClips": "Generar los clips",
+    "cutFilm": "Editar la película",
+    "meta": "{n} planos · {s}",
+    "noShots": "Aún sin planos",
+    "allStations": "Todas las estaciones",
+    "close": "Cerrar",
+    "allProjects": "Todos los proyectos",
+    "switchTo": "Cambiar a",
+    "settings": "Idioma, versión y cuenta",
+    "stations": "Estaciones de la película",
+    "done": "lista",
+    "here": "La película está aquí"
   }
 }

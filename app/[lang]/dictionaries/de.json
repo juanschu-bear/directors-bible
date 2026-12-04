@@ -4,7 +4,6 @@
     "language": "Sprache",
     "toDark": "Dunkle Fassung",
     "toLight": "Helle Fassung",
-    "menu": "Menü",
     "footer": "The Long Table. Die Daten kommen aus deiner Datenbank."
   },
   "nav": {
@@ -24,12 +23,13 @@
     "inspiration": "Inspiration",
     "knowledge": "Wissensbasis",
     "groups": {
-      "start": "Start",
       "ideas": "Ideen",
       "script": "Skript",
       "shoot": "Dreh",
       "cut": "Schnitt"
-    }
+    },
+    "home": "Übersicht",
+    "homeHint": "Dein Film auf 1 Blick"
   },
   "board": {
     "shots": "Shots",
@@ -1412,5 +1412,38 @@
     "tab": "Du kannst die Seite schließen oder den Laptop zuklappen. Es schreibt auf dem Server weiter, und jeder fertige Schritt ist sofort gespeichert.",
     "starting": "Startet …",
     "startFailed": "Der Start hat nicht geklappt. Versuch es noch einmal."
+  },
+  "rail": {
+    "idea1": "1 Idee",
+    "ideas": "{n} Ideen",
+    "ideasTaken": ", 1 gewählt",
+    "ideaTaken": "Die Idee steht",
+    "ideasOpen": "Noch keine Idee",
+    "stages": "{n} von 8 Schritten frei",
+    "shot1": "1 Shot geschrieben",
+    "shots": "{n} Shots geschrieben",
+    "shoot": "{a} von {n} Bildern · {b} von {n} Clips",
+    "shootWaits": "Wartet auf das Skript",
+    "exported": "Film exportiert",
+    "variant1": "1 Fassung im Schnitt",
+    "variants": "{n} Fassungen im Schnitt",
+    "cutReady": "Bereit für den Schnitt",
+    "cutWaits": "Wartet auf die Clips",
+    "next": "Als Nächstes: {x}",
+    "findIdea": "Idee finden",
+    "writeScript": "Skript schreiben",
+    "approveStills": "Bilder freigeben",
+    "makeClips": "Clips erzeugen",
+    "cutFilm": "Film schneiden",
+    "meta": "{n} Shots · {s}",
+    "noShots": "Noch keine Shots",
+    "allStations": "Alle Stationen",
+    "close": "Schließen",
+    "allProjects": "Alle Projekte",
+    "switchTo": "Wechseln zu",
+    "settings": "Sprache, Fassung und Konto",
+    "stations": "Stationen des Films",
+    "done": "fertig",
+    "here": "Der Film steht hier"
   }
 }
