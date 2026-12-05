@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react'
 import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { FilmRail, Popover, StationTabs, type RailStation } from '@/components/FilmRail'
+import { FilmOrStart, FilmRail, Popover, StationTabs, type RailStation } from '@/components/FilmRail'
 import { STATIONS, initialsOf, labelText } from '@/lib/menu'
 import { filmStanding } from '@/lib/film'
 import { formatSeconds } from '@/lib/shots'
@@ -57,7 +57,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
   const email = typeof auth?.claims?.email === 'string' ? auth.claims.email : ''
   const meta = auth?.claims?.user_metadata as { name?: unknown } | undefined
   const initials = initialsOf(typeof meta?.name === 'string' ? meta.name : '', email)
-  async function open(id: string) { 'use server'; await selectProject(id); redirect(`/${lang}`) }
+  async function open(id: string) { 'use server'; await selectProject(id); redirect(`/${lang}/film`) }
 
   const tools = (
     <>
@@ -69,6 +69,8 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
       {/* Plain links so the switch works without JavaScript. With no cookie the system setting decides. */}
       <a className="theme only-light" href={`/theme?to=dark&back=/${lang}`}>{dict.shell.toDark}</a>
       <a className="theme only-dark" href={`/theme?to=light&back=/${lang}`}>{dict.shell.toLight}</a>
+      {/* On a phone the guide sits in the list of stations; the start page has no such list, so it is here as well. */}
+      {signedIn && <Link className="theme sh-guide" href={`/${lang}/guide`}>{dict.nav.guide}</Link>}
       {signedIn && <Link className="theme" href={`/${lang}/account`}>{dict.account.title}</Link>}
       {signedIn && <form action={logout.bind(null, lang)}><SubmitButton className="theme" style={{ background: 'none', cursor: 'pointer', font: 'inherit', fontSize: '.9rem', fontWeight: 550 }}>{dict.login.logout}</SubmitButton></form>}
     </>
@@ -83,13 +85,15 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
               <div className="wrap sh-top">
                 <Link className="mark" href={`/${lang}`}><BrandMark id="bm-sh" />Director&apos;s OS</Link>
                 {/* Without an open film (none yet, or its numbers could not be read) the way to the projects stays. */}
-                {!film && <Link className="sh-proj sh-noproj" href={`/${lang}/projects`}>{r.allProjects}</Link>}
+                {!film && <FilmOrStart lang={lang} start={<span className="sh-here">{dict.start.here}</span>}><Link className="sh-proj sh-noproj" href={`/${lang}#films`}>{r.allProjects}</Link></FilmOrStart>}
                 {film && (
+                  <FilmOrStart lang={lang} start={<span className="sh-here">{dict.start.here}</span>}>
                   <Popover className="sh-proj" label={r.allProjects} button={<><span><b>{film.title}</b><small>{film.shots > 0 ? r.meta.replace('{n}', String(film.shots)).replace('{s}', formatSeconds(film.seconds, lang)) : r.noShots}</small></span><em aria-hidden="true">▾</em></>}>
                     {film.others.length > 0 && <small>{r.switchTo}</small>}
                     {film.others.map((p) => <form key={p.id} action={open.bind(null, p.id)}><button type="submit">{p.title}</button></form>)}
-                    <Link href={`/${lang}/projects`}>{r.allProjects}</Link>
+                    <Link href={`/${lang}#films`}>{r.allProjects}</Link>
                   </Popover>
+                  </FilmOrStart>
                 )}
                 <span className="sh-sp"></span>
                 <Link className="sh-q" href={`/${lang}/guide`}><span aria-hidden="true">?</span> {dict.nav.guide}</Link>
@@ -97,7 +101,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
               </div>
               <div className="wrap">
                 {/* Narrow screens get the projects, the guide and the settings inside the list of stations. */}
-                <FilmRail lang={lang} stations={stations} labels={railLabels} foot={<><Link className="theme" href={`/${lang}/projects`}>{r.allProjects}</Link><Link className="theme" href={`/${lang}/guide`}>{dict.nav.guide}</Link>{tools}</>} />
+                <FilmRail lang={lang} stations={stations} labels={railLabels} foot={<><Link className="theme" href={`/${lang}#films`}>{r.allProjects}</Link><Link className="theme" href={`/${lang}/guide`}>{dict.nav.guide}</Link>{tools}</>} />
               </div>
             </header>
             <StationTabs lang={lang} stations={stations} next={next} />

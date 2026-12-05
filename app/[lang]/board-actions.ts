@@ -18,5 +18,6 @@ export async function recheckAll() {
     const pick = mine.find((t) => t.decision === 'approved') ?? mine[0]
     if (pick) await enqueueCheck(pick.id, userId).catch(() => console.error('supervisor_dispatch_failed'))
   }
+  revalidatePath('/[lang]/film', 'page')
   revalidatePath('/[lang]', 'page')
 }

@@ -14,9 +14,9 @@ export type StationItem = (typeof STATIONS)[number]['items'][number]
 /** Pages that belong to no station: the overview is the film's home, the projects sit behind the film's name, the guide behind the question mark. */
 export type MenuItem = StationItem | 'board' | 'projects' | 'guide'
 
-/** The path of each entry below the language. The board is the start page. */
+/** The path of each entry below the language. The start page above all films lies at the language itself, the film's overview one step below. */
 export const MENU_PATH: Record<MenuItem, string> = {
-  board: '', projects: '/projects', guide: '/guide',
+  board: '/film', projects: '/projects', guide: '/guide',
   inspiration: '/inspiration', hooks: '/hooks', knowledge: '/knowledge',
   write: '/write', bible: '/bible', world: '/world', prompts: '/prompts',
   video: '/video', production: '/production', material: '/material',
@@ -30,13 +30,16 @@ export function locate(pathname: string | null, lang: string): { item?: MenuItem
   if (here !== base && here !== '' && !here.startsWith(base + '/')) return {}
   const rest = here === '' ? '' : here.slice(base.length)
   // A single shot is opened from the board and stays part of it.
-  const item = rest === '' || rest === '/shots' || rest.startsWith('/shots/')
+  const item = rest === '/shots' || rest.startsWith('/shots/')
     ? 'board'
-    : (Object.keys(MENU_PATH) as MenuItem[]).find((k) => MENU_PATH[k] !== '' && (rest === MENU_PATH[k] || rest.startsWith(MENU_PATH[k] + '/')))
+    : (Object.keys(MENU_PATH) as MenuItem[]).find((k) => rest === MENU_PATH[k] || rest.startsWith(MENU_PATH[k] + '/'))
   if (!item) return {}
   const index = STATIONS.findIndex((g) => (g.items as readonly string[]).includes(item))
   return index < 0 ? { item } : { item, station: STATIONS[index].key, index }
 }
+
+/** The start page: above all films, so it shows no film's stations. */
+export const isStart = (pathname: string | null, lang: string) => (pathname ?? '').replace(/\/+$/, '') === `/${lang}`
 
 /* ───────── Where the film stands ─────────
    Each station says how far it is, counted from the project itself. */
@@ -49,6 +52,20 @@ export type FilmCounts = {
   /** Shots whose clip is approved. */ clips: number
   /** Cuts lying in the gallery. */ variants: number
   /** A finished film was exported. */ exported: boolean
+}
+/** The rows a film's counts are made from, so the open film and the start page count the same way. */
+export type FilmParts = { ideas: number; chains: number; stages: { stage: number | string; status: string }[]; shots: { stillStatus: string; clipStatus: string }[]; variants: number; exports: number }
+export function countFilm(p: FilmParts): FilmCounts {
+  return {
+    ideas: p.ideas,
+    ideaTaken: p.chains > 0 || p.stages.length > 0,
+    stages: new Set(p.stages.filter((r) => r.status === 'approved').map((r) => r.stage)).size,
+    shots: p.shots.length,
+    stills: p.shots.filter((s) => s.stillStatus === 'frei').length,
+    clips: p.shots.filter((s) => s.clipStatus === 'frei').length,
+    variants: p.variants,
+    exported: p.exports > 0,
+  }
 }
 export type StationState = 'done' | 'open'
 export type StationLabel =

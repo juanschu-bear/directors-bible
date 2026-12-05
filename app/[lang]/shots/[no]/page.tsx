@@ -105,7 +105,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
 
       <div className="vr-head">
         <div>
-          <p className="vr-crumb"><Link href={`/${lang}`}>{dict.nav.board}</Link> / {fill(t.act, { n: shot.act })}, {shot.actSub}</p>
+          <p className="vr-crumb"><Link href={`/${lang}/film`}>{dict.nav.board}</Link> / {fill(t.act, { n: shot.act })}, {shot.actSub}</p>
           <h1>Shot {shot.no}</h1>
           <p>{shot.desc}</p>
         </div>

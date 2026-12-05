@@ -5,7 +5,7 @@ import { selectProject, createProject, renameProject, archiveProject, restorePro
 
 export async function open(id: string, lang: string) {
   await selectProject(id)
-  redirect(`/${lang}`)
+  redirect(`/${lang}/film`)
 }
 export async function create(lang: string, form: FormData) {
   const title = String(form.get('title') ?? '').trim()
