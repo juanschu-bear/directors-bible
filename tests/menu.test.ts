@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { STATIONS, MENU_PATH, locate, standing, labelText, initialsOf, type FilmCounts } from '../lib/menu'
+import { STATIONS, MENU_PATH, locate, isStart, countFilm, standing, labelText, initialsOf, type FilmCounts } from '../lib/menu'
 import de from '../app/[lang]/dictionaries/de.json'
 import en from '../app/[lang]/dictionaries/en.json'
 import es from '../app/[lang]/dictionaries/es.json'
@@ -15,10 +15,12 @@ test('every page sits in at most 1 station and has a path', () => {
 })
 
 test('a path finds its page and its station', () => {
-  assert.deepEqual(locate('/de', 'de'), { item: 'board' })
-  assert.deepEqual(locate('/de/', 'de'), { item: 'board' })
+  // The start page lies above every film, so it belongs to no entry of the film's way.
+  assert.deepEqual(locate('/de', 'de'), {})
+  assert.deepEqual(locate('/de/', 'de'), {})
+  assert.deepEqual(locate(null, 'de'), {})
+  assert.deepEqual(locate('/de/film', 'de'), { item: 'board' })
   assert.deepEqual(locate('/de/shots/12', 'de'), { item: 'board' })
-  assert.deepEqual(locate(null, 'de'), { item: 'board' })
   assert.deepEqual(locate('/es/inspiration', 'es'), { item: 'inspiration', station: 'ideas', index: 0 })
   assert.deepEqual(locate('/en/write/idea', 'en'), { item: 'write', station: 'script', index: 1 })
   assert.deepEqual(locate('/de/production', 'de'), { item: 'production', station: 'shoot', index: 2 })
@@ -113,4 +115,18 @@ test('the platform can be put on a home screen: a name, signs in 2 sizes and 1 t
   const guarded = new RegExp(`^${pattern}$`)
   for (const open of ['/manifest.webmanifest', '/icons/icon-192.png', '/icon.png', '/apple-icon.png', '/favicon.ico']) assert.ok(!guarded.test(open), open)
   for (const shut of ['/de', '/de/hooks', '/es/login', '/']) assert.ok(guarded.test(shut), shut)
+})
+
+test('the start page is the language itself, and a film is counted the same way everywhere', () => {
+  assert.equal(isStart('/de', 'de'), true)
+  assert.equal(isStart('/de/', 'de'), true)
+  assert.equal(isStart('/de/film', 'de'), false)
+  assert.equal(isStart('/en', 'de'), false)
+  assert.equal(MENU_PATH.board, '/film')
+  const c = countFilm({
+    ideas: 3, chains: 0, variants: 2, exports: 0,
+    stages: [{ stage: 1, status: 'approved' }, { stage: 1, status: 'approved' }, { stage: 2, status: 'running' }],
+    shots: [{ stillStatus: 'frei', clipStatus: 'frei' }, { stillStatus: 'frei', clipStatus: 'offen' }, { stillStatus: 'pruefung', clipStatus: 'offen' }],
+  })
+  assert.deepEqual(c, { ideas: 3, ideaTaken: true, stages: 1, shots: 3, stills: 2, clips: 1, variants: 2, exported: false })
 })

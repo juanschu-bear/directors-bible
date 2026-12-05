@@ -2,7 +2,7 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireUser } from './auth'
 import { getProjectId } from './projects'
-import { standing, type FilmCounts } from './menu'
+import { countFilm, standing } from './menu'
 
 /** The open film as the rail shows it: its name, its size and how far each station is. Counted with small questions, because every page asks. */
 export async function filmStanding() {
@@ -22,17 +22,11 @@ export async function filmStanding() {
   if (project.error) throw project.error
   if (shots.error) throw shots.error
   // A table that is not there yet (a migration still to run) counts as empty instead of taking the menu away.
-  const rows = shots.data, stageRows = runs.data ?? []
-  const counts: FilmCounts = {
+  const rows = shots.data
+  const counts = countFilm({
     ideas: (inspirations.data ?? []).reduce((n, r) => n + (Array.isArray(r.ideas) ? r.ideas.length : 0), 0),
-    ideaTaken: (chain.count ?? 0) > 0 || stageRows.length > 0,
-    stages: new Set(stageRows.filter((r) => r.status === 'approved').map((r) => r.stage)).size,
-    shots: rows.length,
-    stills: rows.filter((s) => s.stillStatus === 'frei').length,
-    clips: rows.filter((s) => s.clipStatus === 'frei').length,
-    variants: variants.count ?? 0,
-    exported: (exported.count ?? 0) > 0,
-  }
+    chains: chain.count ?? 0, stages: runs.data ?? [], shots: rows, variants: variants.count ?? 0, exports: exported.count ?? 0,
+  })
   return { title: project.data.title, shots: rows.length, seconds: rows.reduce((n, s) => n + Number(s.dur), 0), others: others.data ?? [], ...standing(counts) }
 }
 export type Film = Awaited<ReturnType<typeof filmStanding>>

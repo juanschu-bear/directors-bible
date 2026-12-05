@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { MENU_PATH, locate, type MenuItem, type StationKey } from '@/lib/menu'
+import { MENU_PATH, isStart, locate, type MenuItem, type StationKey } from '@/lib/menu'
 
 export type RailStation = { key: StationKey; tone: string; name: string; status: string; done: boolean; /** The film stands here: the first station that is not finished. */ current: boolean; items: { item: MenuItem; label: string }[] }
 export type RailLabels = { home: string; homeHint: string; stations: string; menu: string; close: string; done: string; here: string }
@@ -19,6 +19,8 @@ const HOME_TONE = 'c-slate'
 export function FilmRail({ lang, stations, labels, foot }: Props & { foot: ReactNode }) {
   const pathname = usePathname()
   const at = locate(pathname, lang)
+  // The start page stands above all films, so no film's way is shown there.
+  if (isStart(pathname, lang)) return null
   const href = (item: MenuItem) => `/${lang}${MENU_PATH[item]}`
   const onHome = at.item === 'board'
   // On a page outside the stations, the card shows where the film stands.
@@ -71,7 +73,9 @@ export function FilmRail({ lang, stations, labels, foot }: Props & { foot: React
 
 /** The pages of the station you are in, and the film's next step. It stays at the top while the page scrolls. The overview has no pages of its own, so it has no such row. */
 export function StationTabs({ lang, stations, next }: Pick<Props, 'lang' | 'stations'> & { next: { item: MenuItem; label: string } | null }) {
-  const at = locate(usePathname(), lang)
+  const pathname = usePathname()
+  const at = locate(pathname, lang)
+  if (isStart(pathname, lang)) return null
   const s = stations.find((x) => x.key === at.station)
   if (!s) return null
   return (
@@ -82,6 +86,11 @@ export function StationTabs({ lang, stations, next }: Pick<Props, 'lang' | 'stat
       </div>
     </div>
   )
+}
+
+/** The header names where you are: on the start page simply the start, inside a film the film with its projects. */
+export function FilmOrStart({ lang, start, children }: { lang: string; start: ReactNode; children: ReactNode }) {
+  return isStart(usePathname(), lang) ? start : children
 }
 
 /** A small menu that opens below its button: the projects behind the film's name, the settings behind the round sign. Without JavaScript it opens and closes by its button alone. */
