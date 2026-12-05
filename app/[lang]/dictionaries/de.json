@@ -1632,6 +1632,7 @@
     "ideasText": "Wenn du eine Idee ausarbeitest, wird sie ein Film und wandert nach oben zu „Was du produzierst“.",
     "ideasNone": "Noch keine offenen Ideen. Teile ein Video in der Inspiration, dann entstehen hier welche.",
     "develop": "Als Film ausarbeiten",
-    "from": "aus „{t}“"
+    "from": "aus „{t}“",
+    "allFilms": "Alle Filme"
   }
 }

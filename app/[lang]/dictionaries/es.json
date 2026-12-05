@@ -1632,6 +1632,7 @@
     "ideasText": "Cuando desarrollas una idea, se convierte en una película y sube a «Lo que produces».",
     "ideasNone": "Aún no hay ideas abiertas. Comparte un video en Inspiración y aparecerán aquí.",
     "develop": "Desarrollar como película",
-    "from": "de «{t}»"
+    "from": "de «{t}»",
+    "allFilms": "Todas las películas"
   }
 }

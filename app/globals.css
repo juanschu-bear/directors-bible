@@ -1811,6 +1811,7 @@ a.sh-noproj{display:flex;align-items:center;min-height:44px;font:700 1.02rem var
  .rm details[open] .rm-closed,.rm details:not([open]) .rm-opened{display:none}
  .rm-sheet{border-top:1px solid var(--line);background:var(--bg);padding:8px 10px 12px;display:grid;gap:4px}
  .rm-st{display:flex;align-items:center;gap:12px;padding:10px 6px 4px;text-decoration:none}
+ .rm-start{--c:var(--brassink);--cbg:var(--brassbg);padding-bottom:12px;margin-bottom:6px;border-bottom:1px solid var(--line)}.rm-start .rl-dot{background:var(--cbg);color:var(--c);box-shadow:inset 0 0 0 2px var(--c)}.rm-start.on .rl-dot{background:var(--c);color:var(--surface)}
  .rm-st b{display:block;font:700 1.04rem var(--display);color:var(--c)}.rm-st small{display:block;font-size:.82rem;color:var(--muted)}
  .rm-st .rl-dot{width:32px;height:32px;font-size:.88rem}
  a.rm-st{border-radius:14px;padding-bottom:10px}a.rm-st.on{background:var(--cbg);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--c) 40%,transparent)}

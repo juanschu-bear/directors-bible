@@ -53,7 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
     status: film ? labelText(film.stations[s.key].label, r) : '', done: film?.stations[s.key].state === 'done', current: film?.current === s.key,
   }))
   const next = film?.next ? { item: film.next.item, label: r.next.replace('{x}', r[film.next.id]) } : null
-  const railLabels = { home: dict.nav.home, homeHint: dict.nav.homeHint, stations: r.stations, menu: r.menu, close: r.close, done: r.done, here: r.here }
+  const railLabels = { home: dict.nav.home, homeHint: dict.nav.homeHint, start: dict.start.here, startHint: dict.start.allFilms, stations: r.stations, menu: r.menu, close: r.close, done: r.done, here: r.here }
   const email = typeof auth?.claims?.email === 'string' ? auth.claims.email : ''
   const meta = auth?.claims?.user_metadata as { name?: unknown } | undefined
   const initials = initialsOf(typeof meta?.name === 'string' ? meta.name : '', email)
@@ -100,7 +100,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
               </div>
               <div className="wrap">
                 {/* Narrow screens get the projects, the guide and the settings inside the list of stations. */}
-                <FilmRail lang={lang} stations={stations} labels={railLabels} foot={<><Link className="theme" href={`/${lang}#films`}>{r.allProjects}</Link><Link className="theme" href={`/${lang}/guide`}>{dict.nav.guide}</Link>{tools}</>} />
+                <FilmRail lang={lang} stations={stations} labels={railLabels} foot={<><Link className="theme" href={`/${lang}/guide`}>{dict.nav.guide}</Link>{tools}</>} />
               </div>
             </header>
             <StationTabs lang={lang} stations={stations} next={next} />
