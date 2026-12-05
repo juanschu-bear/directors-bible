@@ -7,7 +7,7 @@ import {plannerExcerpt,type ExportShot} from './exports'
 export async function plannerPdf(shots:ExportShot[]){
  const doc=await PDFDocument.create();doc.registerFontkit(fontkit)
  const font=await doc.embedFont(await readFile(join(process.cwd(),'assets/fonts/NotoSans-Regular.ttf')),{subset:true})
- doc.setTitle('Director’s Bible — Shot Planner');doc.setCreator('Director’s Bible')
+ doc.setTitle('Director’s OS — Shot Planner');doc.setCreator('Director’s OS')
  let page=doc.addPage([595.28,841.89]),y=770
  const newPage=()=>{page=doc.addPage([595.28,841.89]);y=770}
  function line(text:string,size=10){if(y<60)newPage();page.drawText(text,{x:48,y,size,font,color:rgb(.12,.14,.16)});y-=size===16?26:15}
@@ -15,7 +15,7 @@ export async function plannerPdf(shots:ExportShot[]){
   // Long unbroken prompts/URLs wrap by glyph, too.
   for(const char of (current?' ':'')+word){if(font.widthOfTextAtSize(current+char,10)>499){line(current);current=''}current+=char}
  }line(current)}
- line('Director’s Bible / Shot Planner',16);y-=8
+ line('Director’s OS / Shot Planner',16);y-=8
  for(const shot of [...shots].sort((a,b)=>a.no-b.no)){
   if(y<180)newPage();line(`Shot ${shot.no}`,16)
   for(const paragraph of plannerExcerpt([shot]).split('\n').slice(1))wrap(paragraph)
@@ -25,7 +25,7 @@ export async function plannerPdf(shots:ExportShot[]){
  return doc.save()
 }
 export async function shotTableXlsx(shots:Record<string,unknown>[]){
- const workbook=new ExcelJS.Workbook();workbook.creator='Director’s Bible';const sheet=workbook.addWorksheet('Shots',{views:[{state:'frozen',ySplit:1}]})
+ const workbook=new ExcelJS.Workbook();workbook.creator='Director’s OS';const sheet=workbook.addWorksheet('Shots',{views:[{state:'frozen',ySplit:1}]})
  const columns=[...new Set(shots.flatMap(s=>Object.keys(s)))].filter(k=>k!=='user_id')
  sheet.columns=columns.map(key=>({header:key,key,width:['prompt','desc','action','notes'].includes(key)?55:18}))
  for(const shot of shots)sheet.addRow(Object.fromEntries(columns.map(k=>[k,shot[k]===null?'':typeof shot[k]==='object'?JSON.stringify(shot[k]):shot[k]])))
