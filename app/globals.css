@@ -1535,7 +1535,7 @@ details[open].kb-group>summary::before,details[open].in-group>summary::before,de
 .sh-me .pop-box .sh-guide{display:none}
 @media (max-width:1019px){.sh-me .pop-box .sh-guide{display:flex}.sh-start{margin-left:4px}}
 /* On a phone the house alone, so the film's name keeps its room. */
-@media (max-width:640px){.sh .sh-top .mark{font-size:0;gap:0}.sh-start{width:40px;padding:0;justify-content:center}.sh-start span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sh-start.on{width:auto;padding:0 14px 0 11px}.sh-start.on span{position:static;width:auto;height:auto;overflow:visible;clip:auto}.sh-start+.sh-proj{margin-left:4px}}
+@media (max-width:640px){.sh .sh-top .mark{font-size:0;gap:0}.sh-start{width:40px;padding:0;justify-content:center}.sh-start span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sh-start+.sh-proj{margin-left:4px}}
 .sp{--sp-edge:color-mix(in srgb,var(--ink) 8%,transparent);--sp-glass:color-mix(in srgb,var(--surface) 72%,transparent)}
 .sp-wrap{display:grid;gap:22px;padding-block:10px 48px}
 .sp-go-form{display:contents}
