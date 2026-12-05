@@ -1,5 +1,5 @@
 import { SubmitButton } from '@/components/SubmitButton'
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import type { CSSProperties } from 'react'
 import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
@@ -22,7 +22,16 @@ const body = localFont({ src: '../fonts/instrument-sans.woff2', variable: '--fon
 // so this segment is allowed to block instead of being prerendered.
 export const instant = false
 
-export const metadata: Metadata = { title: "Director's OS" }
+// On a phone's home screen the platform opens like an app: under its own name, without the browser around it.
+export const metadata: Metadata = { title: "Director's OS", applicationName: "Director's OS", appleWebApp: { capable: true, title: "Director's OS" } }
+
+const SHELL = { light: '#EDEFEC', dark: '#0B1112' }
+/** The bar of the phone takes the colour of the page: the chosen theme, or light and dark as the device says. */
+export async function generateViewport(): Promise<Viewport> {
+  const theme = (await cookies()).get('theme')?.value
+  if (theme === 'light' || theme === 'dark') return { themeColor: SHELL[theme] }
+  return { themeColor: [{ media: '(prefers-color-scheme: light)', color: SHELL.light }, { media: '(prefers-color-scheme: dark)', color: SHELL.dark }] }
+}
 
 export async function generateStaticParams() {
   return locales.map((lang) => ({ lang }))

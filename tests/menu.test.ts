@@ -96,3 +96,21 @@ test('the round sign shows the initials of the name, or of the mail address with
   assert.equal(initialsOf('', 'juan.schubert@example.com'), 'JS')
   assert.equal(initialsOf('', ''), '')
 })
+
+test('the platform can be put on a home screen: a name, signs in 2 sizes and 1 that survives a round mask, and it opens on its own', async () => {
+  const { default: manifest } = await import('../app/manifest')
+  const m = manifest()
+  assert.equal(m.display, 'standalone'); assert.equal(m.start_url, '/'); assert.ok(m.name && m.short_name && m.short_name.length <= 15)
+  const icons = m.icons ?? []
+  assert.deepEqual(icons.map((i) => i.sizes).sort(), ['192x192', '512x512', '512x512'])
+  assert.ok(icons.some((i) => i.purpose === 'maskable'))
+  const { existsSync } = await import('node:fs')
+  for (const i of icons) assert.ok(existsSync(`public${i.src}`), i.src)
+  for (const f of ['app/icon.png', 'app/apple-icon.png', 'app/favicon.ico']) assert.ok(existsSync(f), f)
+  // The login guard lets a phone fetch these without being signed in.
+  const { readFileSync } = await import('node:fs')
+  const pattern = /matcher: \['(.+)'\]/.exec(readFileSync('proxy.ts', 'utf8'))![1].replace(/\\\\/g, '\\')
+  const guarded = new RegExp(`^${pattern}$`)
+  for (const open of ['/manifest.webmanifest', '/icons/icon-192.png', '/icon.png', '/apple-icon.png', '/favicon.ico']) assert.ok(!guarded.test(open), open)
+  for (const shut of ['/de', '/de/hooks', '/es/login', '/']) assert.ok(guarded.test(shut), shut)
+})
