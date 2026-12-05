@@ -1,3 +1,4 @@
+import { BrandMark } from '@/components/BrandMark'
 import { SubmitButton } from '@/components/SubmitButton'
 import type { Metadata, Viewport } from 'next'
 import type { CSSProperties } from 'react'
@@ -80,7 +81,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
           <>
             <header className="sh">
               <div className="wrap sh-top">
-                <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s OS</Link>
+                <Link className="mark" href={`/${lang}`}><BrandMark id="bm-sh" />Director&apos;s OS</Link>
                 {/* Without an open film (none yet, or its numbers could not be read) the way to the projects stays. */}
                 {!film && <Link className="sh-proj sh-noproj" href={`/${lang}/projects`}>{r.allProjects}</Link>}
                 {film && (
@@ -104,7 +105,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
         ) : (
           <header className="top">
             <div className="wrap">
-              <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s OS</Link>
+              <Link className="mark" href={`/${lang}`}><BrandMark id="bm-top" />Director&apos;s OS</Link>
               <div className="top-tools">{tools}</div>
             </div>
           </header>

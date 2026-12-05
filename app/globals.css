@@ -21,8 +21,19 @@ p{text-wrap:pretty}
 /* top bar */
 .top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:20px;min-height:60px;flex-wrap:wrap;padding-block:8px}
-.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--display);font-weight:700;font-size:1.12rem;letter-spacing:-.01em;white-space:nowrap}
-.mark i{width:10px;height:26px;background:var(--brass);border-radius:3px;display:block}
+.mark{display:flex;align-items:center;gap:7px;text-decoration:none;font-family:var(--display);font-weight:700;font-size:1.12rem;letter-spacing:-.01em;white-space:nowrap}
+.mark .bm{width:34px;height:34px;flex:none;display:block;overflow:visible}
+/* The sign: a clapperboard whose stick is the lid of an eye. It claps and blinks when the pointer or the keyboard reaches it. */
+:root{--bm-a:#CFA553;--bm-b:#A98234;--bm-c:#76571B}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bm-a:#F7DFA3;--bm-b:#D9B061;--bm-c:#A9792B}}
+:root[data-theme=dark]{--bm-a:#F7DFA3;--bm-b:#D9B061;--bm-c:#A9792B}
+.bm-a{stop-color:var(--bm-a)}.bm-b{stop-color:var(--bm-b)}.bm-c{stop-color:var(--bm-c)}
+.bm-lid,.bm-stk{transform-box:view-box}.bm-lid{transform-origin:50px 50px}.bm-stk{transform-origin:0 0}
+.mark:hover .bm-stk,.mark:focus-visible .bm-stk{animation:bmclap .8s cubic-bezier(.3,.7,.2,1)}
+.mark:hover .bm-lid,.mark:focus-visible .bm-lid{animation:bmblink .8s ease-in-out}
+@keyframes bmclap{0%{transform:rotate(-8deg)}28%{transform:rotate(-22deg)}42%{transform:rotate(0deg)}47%{transform:rotate(1.2deg)}70%,100%{transform:rotate(-8deg)}}
+@keyframes bmblink{0%,40%{transform:scaleY(1)}47%{transform:scaleY(.18)}62%,100%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.mark .bm *{animation:none!important}}
 .nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
 .nav::-webkit-scrollbar{display:none}
 .nav a{padding:9px 14px;border-radius:999px;text-decoration:none;font-weight:550;font-size:.95rem;color:var(--muted);white-space:nowrap;min-height:44px;display:flex;align-items:center;transition:background .18s,color .18s}
@@ -1564,7 +1575,7 @@ details[open].kb-group>summary::before,details[open].in-group>summary::before,de
 .top-tools .lang{margin-left:0}
 .sh{position:relative;z-index:21;background:radial-gradient(60rem 18rem at 50% -40%,color-mix(in oklab,var(--brass) 14%,transparent),transparent 70%),var(--bg);padding-bottom:14px}
 .sh-top{display:flex;align-items:center;gap:18px;min-height:76px}
-.sh .mark{font-size:1.3rem}.sh .mark i{height:30px;width:11px}
+.sh .mark{font-size:1.3rem}.sh .mark .bm{width:42px;height:42px}
 .sh-sp{flex:1}
 .sh-q{color:var(--muted);text-decoration:none;font-weight:550;font-size:.95rem;min-height:44px;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .sh-q:hover{color:var(--ink)}
@@ -1622,7 +1633,7 @@ a.sh-noproj{display:flex;align-items:center;min-height:44px;font:700 1.02rem var
 @media (max-width:1279px){.rl{grid-template-columns:repeat(5,1fr)}.rl-seg{padding:16px 14px;gap:10px}.rl-seg b{font-size:1.1rem}.rl-seg small{font-size:.84rem}.rl .rl-dot{width:34px;height:34px;font-size:.92rem}}
 @media (max-width:1019px){
  .sh{padding-bottom:10px}
- .sh-top{min-height:60px;gap:10px}.sh .mark{font-size:1.08rem}.sh .mark i{height:24px;width:9px}
+ .sh-top{min-height:60px;gap:10px}.sh .mark{font-size:1.08rem}.sh .mark .bm{width:34px;height:34px}
  .sh-proj{margin-left:2px;padding-left:10px}.sh-proj>summary{gap:6px;padding-right:0}.sh-proj>summary b{font-size:.92rem;max-width:36vw}.sh-proj>summary small{display:none}
  .sh-q,.sh-me>summary span{display:none}.sh-me>summary i{width:36px;height:36px;font-size:.82rem}
  .rl{display:none}
