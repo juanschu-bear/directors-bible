@@ -10,6 +10,9 @@ export type RailLabels = { home: string; homeHint: string; stations: string; men
 type Props = { lang: string; stations: RailStation[]; labels: RailLabels }
 
 const HOME_TONE = 'c-slate'
+/** The film's overview is drawn as a film frame; the house belongs to the start page above all films. */
+const FILM = <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M6 4v12M14 4v12M2.5 8h3.5M2.5 12h3.5M14 8h3.5M14 12h3.5" stroke="currentColor" strokeWidth="1.5" /></svg>
+const HOUSE = <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3.5 9.2 10 3.8l6.5 5.4V16a1 1 0 0 1-1 1h-3.3v-4.6H7.8V17H4.5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
 
 /**
  * The menu is the way of the film: the overview, then 4 stations that each say how far they are.
@@ -31,7 +34,7 @@ export function FilmRail({ lang, stations, labels, foot }: Props & { foot: React
   return (
     <>
       <nav className="rl" aria-label={labels.stations}>
-        <Link className={`rl-seg rl-home ${HOME_TONE}${onHome ? ' now' : ''}`} href={href('board')} aria-current={onHome ? 'page' : undefined}><span className="rl-dot" aria-hidden="true">⌂</span>{text(labels.home, labels.homeHint)}</Link>
+        <Link className={`rl-seg rl-home ${HOME_TONE}${onHome ? ' now' : ''}`} href={href('board')} aria-current={onHome ? 'page' : undefined}><span className="rl-dot" aria-hidden="true">{FILM}</span>{text(labels.home, labels.homeHint)}</Link>
         {stations.map((s, i) => {
           const on = at.station === s.key
           return <Link key={s.key} className={`rl-seg ${s.tone} ${state(s, on)}`} href={href(s.items[0].item)} aria-current={on ? 'true' : undefined}>{dot(s, i, on)}{text(s.name, s.status, s.done ? labels.done : s.current ? labels.here : undefined)}</Link>
@@ -47,13 +50,13 @@ export function FilmRail({ lang, stations, labels, foot }: Props & { foot: React
         <details key={pathname}>
         <summary>
           <span className="rm-cur">
-            <span className="rl-dot" aria-hidden="true">{shown ? stations.indexOf(shown) + 1 : '⌂'}</span>
+            <span className="rl-dot" aria-hidden="true">{shown ? stations.indexOf(shown) + 1 : FILM}</span>
             {shown ? text(shown.name, shown.status) : text(labels.home, labels.homeHint)}
             <em><span className="rm-closed">{labels.menu}</span><span className="rm-opened">{labels.close}</span></em>
           </span>
         </summary>
         <div className="rm-sheet">
-          <Link className={`rm-st ${HOME_TONE}${onHome ? ' on' : ''}`} href={href('board')} aria-current={onHome ? 'page' : undefined}><span className="rl-dot" aria-hidden="true">⌂</span>{text(labels.home, labels.homeHint)}</Link>
+          <Link className={`rm-st ${HOME_TONE}${onHome ? ' on' : ''}`} href={href('board')} aria-current={onHome ? 'page' : undefined}><span className="rl-dot" aria-hidden="true">{FILM}</span>{text(labels.home, labels.homeHint)}</Link>
           {stations.map((s, i) => {
             const on = at.station === s.key
             return (
@@ -88,9 +91,15 @@ export function StationTabs({ lang, stations, next }: Pick<Props, 'lang' | 'stat
   )
 }
 
-/** The header names where you are: on the start page simply the start, inside a film the film with its projects. */
+/** Inside a film the header shows the film with its projects; the start page stands above all films and shows none. */
 export function FilmOrStart({ lang, start, children }: { lang: string; start: ReactNode; children: ReactNode }) {
   return isStart(usePathname(), lang) ? start : children
+}
+
+/** The way back to the start page, always in the header: a house with its name, marked while you are there. */
+export function StartLink({ lang, label }: { lang: string; label: string }) {
+  const on = isStart(usePathname(), lang)
+  return <Link className={`sh-start${on ? ' on' : ''}`} href={`/${lang}`} aria-current={on ? 'page' : undefined}>{HOUSE}<span>{label}</span></Link>
 }
 
 /** A small menu that opens below its button: the projects behind the film's name, the settings behind the round sign. Without JavaScript it opens and closes by its button alone. */

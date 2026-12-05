@@ -1524,9 +1524,18 @@ details[open].kb-group>summary::before,details[open].in-group>summary::before,de
 
 /* ───────── Start page: above all films ─────────
    On top the film you were in, then what waits, runs and costs. Below, 2 parts that never mix: what you produce and what you learn from. */
-.sh-here{margin-left:14px;padding:7px 14px;border-radius:999px;font-weight:600;font-size:.92rem;background:color-mix(in srgb,var(--surface) 72%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 9%,transparent)}
+/* The way back to the start page: always in the header, filled while you are there. */
+.sh-start{margin-left:14px;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 14px 0 11px;border-radius:999px;font-weight:600;font-size:.92rem;color:var(--ink);text-decoration:none;white-space:nowrap;background:color-mix(in srgb,var(--surface) 72%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 10%,transparent);transition:transform .16s cubic-bezier(.23,1,.32,1),background-color .16s ease}
+.sh-start svg{color:var(--brassink);flex:none}
+.sh-start:hover{background:var(--surface)}
+.sh-start:active{transform:scale(.97)}
+.sh-start.on{background:linear-gradient(180deg,color-mix(in srgb,var(--btn) 88%,#fff),var(--btn));color:var(--btntext);box-shadow:0 8px 18px -10px color-mix(in srgb,var(--btn) 90%,transparent)}
+.sh-start.on svg{color:currentColor}
+.sh-start+.sh-proj{margin-left:10px}
 .sh-me .pop-box .sh-guide{display:none}
-@media (max-width:1019px){.sh-me .pop-box .sh-guide{display:flex}.sh-here{margin-left:2px;padding:6px 12px}}
+@media (max-width:1019px){.sh-me .pop-box .sh-guide{display:flex}.sh-start{margin-left:4px}}
+/* On a phone the house alone, so the film's name keeps its room. */
+@media (max-width:640px){.sh .sh-top .mark{font-size:0;gap:0}.sh-start{width:40px;padding:0;justify-content:center}.sh-start span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.sh-start.on{width:auto;padding:0 14px 0 11px}.sh-start.on span{position:static;width:auto;height:auto;overflow:visible;clip:auto}.sh-start+.sh-proj{margin-left:4px}}
 .sp{--sp-edge:color-mix(in srgb,var(--ink) 8%,transparent);--sp-glass:color-mix(in srgb,var(--surface) 72%,transparent)}
 .sp-wrap{display:grid;gap:22px;padding-block:10px 48px}
 .sp-go-form{display:contents}

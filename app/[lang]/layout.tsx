@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react'
 import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { FilmOrStart, FilmRail, Popover, StationTabs, type RailStation } from '@/components/FilmRail'
+import { FilmOrStart, FilmRail, Popover, StartLink, StationTabs, type RailStation } from '@/components/FilmRail'
 import { STATIONS, initialsOf, labelText } from '@/lib/menu'
 import { filmStanding } from '@/lib/film'
 import { formatSeconds } from '@/lib/shots'
@@ -85,9 +85,10 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
               <div className="wrap sh-top">
                 <Link className="mark" href={`/${lang}`}><BrandMark id="bm-sh" />Director&apos;s OS</Link>
                 {/* Without an open film (none yet, or its numbers could not be read) the way to the projects stays. */}
-                {!film && <FilmOrStart lang={lang} start={<span className="sh-here">{dict.start.here}</span>}><Link className="sh-proj sh-noproj" href={`/${lang}#films`}>{r.allProjects}</Link></FilmOrStart>}
+                <StartLink lang={lang} label={dict.start.here} />
+                {!film && <FilmOrStart lang={lang} start={null}><Link className="sh-proj sh-noproj" href={`/${lang}#films`}>{r.allProjects}</Link></FilmOrStart>}
                 {film && (
-                  <FilmOrStart lang={lang} start={<span className="sh-here">{dict.start.here}</span>}>
+                  <FilmOrStart lang={lang} start={null}>
                   <Popover className="sh-proj" label={r.allProjects} button={<><span><b>{film.title}</b><small>{film.shots > 0 ? r.meta.replace('{n}', String(film.shots)).replace('{s}', formatSeconds(film.seconds, lang)) : r.noShots}</small></span><em aria-hidden="true">▾</em></>}>
                     {film.others.length > 0 && <small>{r.switchTo}</small>}
                     {film.others.map((p) => <form key={p.id} action={open.bind(null, p.id)}><button type="submit">{p.title}</button></form>)}
