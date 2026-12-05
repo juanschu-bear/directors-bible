@@ -21,6 +21,8 @@ export function projectFrame(targetLength:number|null,aspectRatio:string|null){
    'Punchline after punchline, provocative and specific, never generic. The point of the film is clear within the first 5 seconds, not at the end.',
    `Plan at most ${Math.max(6,Math.round(targetLength/2.5))} shots in total.`,
   ]:[]),
+  // A clip model films what the shot names. A shot whose action is only standing, sitting, looking or waiting comes back as idle seconds, so it is not planned in the first place.
+  'Every shot names in its action field one action with a beginning and an end that fits inside the shot: who does what, from which state to which. Standing, sitting, looking, waiting or walking without purpose is not an action; such a shot is not planned.',
   'Use 1 language for everything the audience hears or reads (spoken lines, voiceover, text on screen): the language the idea itself is written in. Never mix languages. Technical fields and image prompts stay in English.',
  ].filter(Boolean)
  return `\n\nPROJECT FRAME (binding, overrides the template where they disagree):\n${lines.map(l=>`- ${l}`).join('\n')}`

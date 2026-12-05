@@ -1826,3 +1826,9 @@ a.sh-noproj{display:flex;align-items:center;min-height:44px;font:700 1.02rem var
 }
 @media (max-width:359px){.rm-dots{gap:3px;padding-inline:8px}.rm-dots a{font-size:.66rem}.sh-proj>summary b{max-width:24vw}}
 @media (prefers-reduced-motion:reduce){.pop-box{animation:none}.rl-seg,.rl-tabs a,.sh-proj>summary em,.sh-me>summary i,.rm-dots a i,.rm-cur em::after{transition:none}}
+/* "Handlung fehlt": the clip offer stays closed until every shot of the block names an action. */
+.idle-lock{border:1px solid color-mix(in oklab,var(--coral) 45%,transparent);background:linear-gradient(135deg,var(--coralbg),var(--surface2) 70%);color:var(--ink);align-items:flex-start}
+.idle-lock a{color:var(--coral);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.idle-dot{flex:none;width:12px;height:12px;margin-top:5px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 0 color-mix(in oklab,var(--coral) 50%,transparent);animation:idlePulse 2.4s cubic-bezier(.23,1,.32,1) infinite}
+@keyframes idlePulse{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--coral) 50%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:reduce){.idle-dot{animation:none}}

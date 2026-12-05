@@ -282,6 +282,8 @@
     "notesHas": "hay notas",
     "notesNone": "vacío",
     "ruleFigures": "Personajes",
+    "ruleIdle": "Tiempo muerto",
+    "ruleAction": "Acción",
     "ruleHeadcount": "Número de personas",
     "fixLabel": "¿Qué debe cambiar en el próximo intento? (opcional)",
     "fixHint": "p. ej. La mujer es demasiado alta, la mesa debe llegarle a la cadera",
@@ -386,6 +388,10 @@
     "form": "Forma del prompt",
     "fContinuous": "Descripción continua",
     "fTimestamped": "Con marcas de tiempo",
+    "noActionTitle": "Falta la acción",
+    "noAction1": "1 toma de este bloque no tiene una acción con inicio y final:",
+    "noActionN": "{n} tomas de este bloque no tienen una acción con inicio y final:",
+    "noActionHow": "Sin acción, el modelo llena los segundos con espera y la revisión rechaza el clip. Anota en la toma qué pasa en esos segundos (quién hace qué, de dónde a dónde). Después aparece aquí el botón para generar.",
     "notSetup": "Falta 1 paso para empezar: elige arriba el modelo de video y la resolución y pulsa «Guardar». Después aparece aquí el botón «Generar clip con Buzzy», con el costo antes.",
     "genDuration": "Se generarán {x}",
     "clips": "Clips de este bloque",
@@ -901,6 +907,8 @@
     "ruleArtifacts": "Fallos de imagen",
     "ruleCuts": "Cortes",
     "ruleFigures": "Personajes",
+    "ruleIdle": "Tiempo muerto",
+    "ruleAction": "Acción",
     "ruleHeadcount": "Número de personas"
   },
   "prompts": {

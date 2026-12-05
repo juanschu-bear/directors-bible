@@ -5,6 +5,7 @@ import {requireUser} from './auth'
 import {adminClient} from './supabase/admin'
 import {getProjectId} from './projects'
 import {generationInput,modelSpec,estimate} from './buzzy/contracts'
+import {shotsWithoutAction} from './video-plan'
 import {produceMedia} from '../workflows/production'
 import {listPrices} from './prices'
 import {FIGURE_LINE} from './blocks'
@@ -19,7 +20,7 @@ export async function quoteGeneration(input:z.input<typeof generationInput>){
  // A model list older than a day is loaded again here (it costs nothing), instead of sending the film maker to another page to press a button first.
  if(Date.now()-new Date(m.synced_at).getTime()>86400000){try{await sync()}catch{throw new Error('model_catalog_stale')}m=await read();if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw new Error('model_catalog_stale')}
  const model=modelSpec.parse({...m.spec as object,prices:(await listPrices()).filter(v=>v.model===p.model)});if(model.kind==='voice')throw Error('use_quote_voice_line');
- if(p.blockId&&model.kind==='clip'){const {data:b,error:be}=await supabase.from('video_blocks').select('shot_from,shot_to,resolution').eq('id',p.blockId).eq('project_id',projectId).single();if(be)throw be;if(b.resolution)p.resolution=b.resolution;const {data:ss,error:se}=await supabase.from('shots').select('id,no,vo,tries(kind,decision,file_path)').eq('project_id',projectId).is('archived_at',null).gte('no',b.shot_from).lte('no',b.shot_to).order('no');if(se)throw se;const speaking=ss.filter(s=>s.vo&&s.no!==31);if(speaking.length&&!model.maxAudios)throw Error('model_takes_no_audio');p.audio=speaking.map(s=>{const t=s.tries.find(t=>t.kind==='voice'&&t.decision==='approved');if(!t)throw Error('approved_voice_missing');return t.file_path})}
+ if(p.blockId&&model.kind==='clip'){const {data:b,error:be}=await supabase.from('video_blocks').select('shot_from,shot_to,resolution').eq('id',p.blockId).eq('project_id',projectId).single();if(be)throw be;if(b.resolution)p.resolution=b.resolution;const {data:ss,error:se}=await supabase.from('shots').select('id,no,vo,action,tries(kind,decision,file_path)').eq('project_id',projectId).is('archived_at',null).gte('no',b.shot_from).lte('no',b.shot_to).order('no');if(se)throw se;if(shotsWithoutAction(ss).length)throw Error('action_missing');const speaking=ss.filter(s=>s.vo&&s.no!==31);if(speaking.length&&!model.maxAudios)throw Error('model_takes_no_audio');p.audio=speaking.map(s=>{const t=s.tries.find(t=>t.kind==='voice'&&t.decision==='approved');if(!t)throw Error('approved_voice_missing');return t.file_path})}
  if(input.maxAttempts===undefined)p.maxAttempts=model.kind==='image'?3:1;const credits=estimate(model,p)
  if(p.shotId){const {error}=await supabase.from('shots').select('id').eq('id',p.shotId).eq('project_id',projectId).is('archived_at',null).single();if(error)throw error}
  if(p.blockId){const {error}=await supabase.from('video_blocks').select('id').eq('id',p.blockId).eq('project_id',projectId).single();if(error)throw error;if(model.kind!=='clip')throw new Error('block_requires_clip')}

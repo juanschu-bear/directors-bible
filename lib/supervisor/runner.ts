@@ -6,6 +6,7 @@ import type {AIProvider,AIRequest} from '../ai/provider'
 import {appliesTo,ruleScope} from '../rule-validation'
 import {normalizeVerdict,type CheckRule} from './contract'
 import {extractClipFrames} from '../media-compute'
+import {idleRanges,idleNote} from './idle'
 import type {Json} from '../supabase/database.types'
 const bucket='production-media'
 export async function runSupervisor(runId:string,provider:AIProvider=new AnthropicProvider(process.env.ANTHROPIC_SUPERVISOR_MODEL)){
@@ -41,16 +42,18 @@ export async function runSupervisor(runId:string,provider:AIProvider=new Anthrop
  }
  const refImages:NonNullable<AIRequest['images']>=[],labels:string[]=[]
  for(const r of references.filter((r,i,arr)=>r.image&&arr.findIndex(v=>v.image===r.image)===i)){if(refImages.length>=20)throw new Error('too_many_references');refImages.push(await image(r.image!));labels.push(r.label)}
- let frames:{time:number;base64:string;mime:'image/jpeg'}[],duration:number|null=null,detectedCuts:number[]=[]
+ let frames:{time:number;base64:string;mime:'image/jpeg'}[],duration:number|null=null,detectedCuts:number[]=[],motion:number[]=[]
  const plannedCuts:number[]=[];let total=0;for(const s of shots){total+=Number(s.dur);plannedCuts.push(total)}plannedCuts.pop()
  if(t.kind==='clip'){
   const {data,error}=await db.storage.from(bucket).createSignedUrl(t.file_path,600);if(error)throw error
-  const clip=await extractClipFrames(data.signedUrl,plannedCuts);frames=clip.frames;duration=clip.duration;detectedCuts=clip.detectedCuts
+  const clip=await extractClipFrames(data.signedUrl,plannedCuts);frames=clip.frames;duration=clip.duration;detectedCuts=clip.detectedCuts;motion=clip.motion??[]
  }else frames=[{time:0,...await image(t.file_path)}]
  const checkRules:CheckRule[]=[...rules,{id:'composition',name:'Composition',category:'composition',severity:'blocker',check_text:'Shot size, angle and framing match the shot record; for asset views, match the requested view.'},{id:'artifacts',name:'Artifacts',category:'artifacts',severity:'blocker',check_text:'No visible malformed hands, faces or unintended text. The main subject is sharp and detailed; fail when it is blurry, smeared or low in detail.'},
   // People are checked as a blocker of their own: a figure that is clearly slimmer, heavier, older or dressed differently than its reference is a wrong image, however good the rest is.
   ...(figures.length?[{id:'figures',name:'Figures',category:'character',severity:'blocker',check_text:'Every person who comes from a character reference is clearly the same person as in that reference image: same body build and weight, same age, same hair, same clothing. Fail and name the person when someone is visibly slimmer, heavier, younger, older or dressed differently than their reference. Also fail when a person is out of scale with the furniture or the architecture around them, for example when the top of a dining table sits at knee or thigh height of a standing adult instead of hip height, when chair backs end well below the waist, or when a table and chairs look like miniatures beside a person. Judge this by the furniture closest to the person, and do not excuse it as perspective. Pass with a note when the person is too small or turned away to tell.'}]:[]),
   // The number of people is part of the story: one invented guest or one empty chair too early breaks it.
+  // A clip earns its seconds: a frame of someone standing, sitting or looking without purpose is idle, however pretty.
+  ...(t.kind==='clip'&&shots.length?[{id:'action',name:'Action',category:'composition',severity:'blocker',check_text:'The frame is in the middle of the action named in the shot record: a person is visibly doing something with purpose (reaching, turning, rising, handing over, reacting, speaking with expression), or something in the scene is visibly changing. Fail when people only stand, sit, look, wait or pose, when the frame is an empty mood shot, or when nothing of the named action is happening yet or any more. Pass with a note when the shot record itself asks for a still moment.'}]:[]),
   ...(shots.length?[{id:'headcount',name:'People count',category:'character',severity:'blocker',check_text:'Count the people in the image and compare with the shot record. When the shot record or prompt states a number of people or guests, exactly that many are visible, and nobody is added who is not named. When it says no people, the image has none. When it states that all guests are seated, no chair at the table is empty; an empty chair is only correct where the shot record asks for one. Fail and give both numbers when the count differs. Pass when the record states no number and the people shown fit it.'}]:[])]
  const results=[]
  for(const frame of frames){
@@ -62,12 +65,14 @@ export async function runSupervisor(runId:string,provider:AIProvider=new Anthrop
  for(const frame of results.slice(1))for(const check of frame.result.checks){const current=merged.checks.find(c=>c.ruleId===check.ruleId)!;if(check.result==='fail'||check.result==='unclear'&&current.result==='pass')Object.assign(current,{...check,note:`At ${frame.time}s: ${check.note}`})}
  if(t.kind==='clip'){
   const missed=plannedCuts.filter(c=>!detectedCuts.some(d=>Math.abs(c-d)<=0.3)),extra=detectedCuts.filter(c=>!plannedCuts.some(d=>Math.abs(c-d)<=0.3))
+  // Frozen seconds measured in the video itself: no model call, no credits, and the exact seconds in the note.
+  const idle=idleRanges(motion);merged.checks.push({ruleId:'idle',result:idle.length?'fail':'pass',note:idleNote(idle)})
   merged.checks.push({ruleId:'cuts',result:missed.length||extra.length||duration!==null&&duration+0.1<total?'fail':'pass',note:JSON.stringify({plannedCuts,detectedCuts,missing:missed,extra,duration,plannedDuration:total})})
  }
  merged.promptFix=results.filter(r=>r.result.verdict==='fix').map(r=>r.result.promptFix).filter((s,i,a)=>a.indexOf(s)===i).join(' ').slice(0,4000)
  if(t.kind==='clip'&&shots.some(s=>s.vo&&s.no!==31))merged.checks.push({ruleId:'speech',result:'unclear',note:'Human listening review required: the assigned figure speaks the complete line, nobody else speaks, no music, and lips match the supplied track. Frame-only vision cannot verify audio or lip synchronization.'})
  const final=normalizeVerdict(merged,checkRules)
- const details={shotRevisions:Object.fromEntries(shots.map(s=>[String(s.id),s.review_revision])),frames:results,duration,plannedCuts,detectedCuts,referenceLabels:labels,ruleIds:rules.map(r=>r.id)}
+ const details={shotRevisions:Object.fromEntries(shots.map(s=>[String(s.id),s.review_revision])),frames:results,duration,plannedCuts,detectedCuts,motion,referenceLabels:labels,ruleIds:rules.map(r=>r.id)}
  const {error}=await db.rpc('finish_supervisor',{p_run:runId,p_result:final as Json,p_details:details as unknown as Json});if(error)throw error
  // A still that was already approved and passes again stays approved; the database step alone would set it back to "to check".
  if(final.verdict==='pass'&&t.decision==='approved'&&t.shot_id&&t.kind==='still')await db.from('shots').update({stillStatus:'frei'}).eq('id',t.shot_id).eq('user_id',run.user_id)
