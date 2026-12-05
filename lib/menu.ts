@@ -3,7 +3,7 @@
  * Kept free of React so the layout, the rail and the tests read the same list.
  */
 export const STATIONS = [
-  { key: 'ideas', tone: 'c-brass', items: ['inspiration', 'knowledge'] },
+  { key: 'ideas', tone: 'c-brass', items: ['inspiration', 'hooks', 'knowledge'] },
   { key: 'script', tone: 'c-teal', items: ['write', 'bible', 'world', 'prompts'] },
   { key: 'shoot', tone: 'c-coral', items: ['video', 'production', 'material'] },
   { key: 'cut', tone: 'c-slate', items: ['gallery', 'cut', 'export'] },
@@ -17,7 +17,7 @@ export type MenuItem = StationItem | 'board' | 'projects' | 'guide'
 /** The path of each entry below the language. The board is the start page. */
 export const MENU_PATH: Record<MenuItem, string> = {
   board: '', projects: '/projects', guide: '/guide',
-  inspiration: '/inspiration', knowledge: '/knowledge',
+  inspiration: '/inspiration', hooks: '/hooks', knowledge: '/knowledge',
   write: '/write', bible: '/bible', world: '/world', prompts: '/prompts',
   video: '/video', production: '/production', material: '/material',
   gallery: '/gallery', cut: '/cut', export: '/export',
@@ -88,4 +88,12 @@ export function labelText(l: StationLabel, t: Record<string, string>): string {
     case 'variants': return fill(l.n === 1 ? t.variant1 : t.variants, { n: l.n })
     default: return t[l.id]
   }
+}
+
+/** The 2 letters in the round sign: from the name when there is one, otherwise from the mail address. */
+export function initialsOf(name: string, email: string): string {
+  const words = (s: string) => s.split(/[^\p{L}]+/u).filter(Boolean)
+  const n = words(name), m = words(email.split('@')[0])
+  const from = n.length > 0 ? n : m
+  return ((from.length > 1 ? from[0][0] + from[from.length - 1][0] : from[0]?.slice(0, 2)) ?? '').toUpperCase()
 }

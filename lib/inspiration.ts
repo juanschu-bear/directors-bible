@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { hookAsIdea } from './hooks'
 import { requireUser } from './auth'
 import { adminClient } from './supabase/admin'
 import { getProjectId } from './projects'
@@ -138,11 +139,16 @@ export async function retryInspiration(input: unknown, provider: AIProvider = ne
   return execute(row, provider, arrived, undefined, ideas)
 }
 
-export async function listInspirations(projectId?: string) {
+/** The newest inspirations of the open project. `also` names 1 entry that has to be among them, however old it is. */
+export async function listInspirations(projectId?: string, also?: string) {
   const { supabase, userId } = await requireUser()
   const id = await getProjectId(projectId)
   const { data, error } = await supabase.from('inspirations').select('*').eq('project_id', id).is('archived_at', null).order('created_at', { ascending: false }).limit(30)
   if (error) throw error
+  if (also && z.uuid().safeParse(also).success && !data.some((r) => r.id === also)) {
+    const extra = await supabase.from('inspirations').select('*').eq('id', also).eq('project_id', id).is('archived_at', null).maybeSingle()
+    if (extra.data) data.push(extra.data)
+  }
   const store = adminClient().storage.from(MEDIA_BUCKET), p = prices()
   const metas = new Map(data.map((r) => [r.id, readMeta(r.analysis)]))
   // Every address of the page is asked for in 1 request; what that does not return is asked for 1 by 1.
@@ -176,8 +182,10 @@ export async function listInspirations(projectId?: string) {
 }
 export type Inspiration = Awaited<ReturnType<typeof listInspirations>>[number]
 
-/** 1 idea of 1 inspiration, addressed as "<id>.<number>", for the first writing step. */
+/** 1 idea for the first writing step: of 1 inspiration, addressed as "<id>.<number>", or 1 hook, addressed as "h.<id>". */
 export async function inspirationIdea(ref: string) {
+  // "h.<id>" is a hook: the first sentence is the idea, the rest is still to be written.
+  if (ref.startsWith('h.')) return hookAsIdea(ref.slice(2))
   const [id, n] = ref.split('.')
   if (!z.uuid().safeParse(id).success || !/^[1-5]$/.test(n ?? '')) return null
   const { supabase } = await requireUser()

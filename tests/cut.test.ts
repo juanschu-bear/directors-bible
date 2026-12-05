@@ -29,10 +29,10 @@ test('pictures in events are found and swapped for links, whatever does not belo
 })
 test('playback keeps the rhythm but never makes anyone wait',()=>{
  const e=[ev(1,'material','log',{},0),ev(2,'material','log',{},0.01),ev(3,'listen','log',{},1),ev(4,'listen','log',{},95)]
- assert.equal(waitBefore(e,0),250);assert.equal(waitBefore(e,1),110);assert.equal(Math.round(waitBefore(e,2)),990);assert.equal(waitBefore(e,3),2200);assert.equal(waitBefore(e,3,4),550)
+ assert.equal(waitBefore(e,0),250);assert.equal(waitBefore(e,1),110);assert.equal(Math.round(waitBefore(e,2)),990);assert.equal(waitBefore(e,3),2200);assert.equal(waitBefore(e,3,'fast'),240);assert.equal(waitBefore(e,1,'fast'),62);assert.equal(waitBefore(e,3,'turbo'),110);assert.equal(waitBefore(e,0,'turbo'),110)
 })
 test('the music level becomes a closed curve, and text falls back to a language that exists',()=>{
- assert.equal(mixPath([],40),'');assert.equal(mixPath([[0,1],[20,0],[80,.5]],40),'M0,100 L0.0,14.0 L500.0,92.0 L1000.0,53.0 L1000,100 Z')
+ assert.equal(mixPath([],40),'');assert.equal(mixPath([[0,1],[20,0],[80,.5]],40),'M0.0,100 L0.0,14.0 L500.0,92.0 L1000.0,53.0 L1000.0,100 Z');assert.equal(mixPath([[4,1],[10,.5]],40),'M100.0,100 L100.0,14.0 L250.0,53.0 L250.0,100 Z')
  assert.equal(say({en:'hi'},'de'),'hi');assert.equal(say('same','es'),'same');assert.equal(say(null,'de'),'');assert.equal(clock(98.9),'1:39')
 })
 test('every line of the log remembers its step, and every step has the colour of its material',()=>{
@@ -52,4 +52,19 @@ test('every event is the work of 1 director, who walks to its place on the table
  assert.deepEqual(room.state.caps,[{at:10,text:'70 YEARS',behind:true}]);assert.deepEqual(applyCut(emptyCut(),ev(1,'timeline','caption',{at:1,text:{de:'Hallo',en:'Hello'}})).caps[0].text,{de:'Hallo',en:'Hello'});assert.equal(room.state.fx.length,1)
  assert.equal(by.voice.seq,0);assert.deepEqual(by.voice.at,{lane:'voice',x:.13});assert.equal(actOf(ev(8,'check','frame',{}),room.state,emptyCrew()),null)
  const half=foldRoom(events,2);assert.equal(half.crew.find(p=>p.role==='runner')?.carry,null);assert.equal(half.last,'cut')
+})
+test('a fine cut: pauses go 1 by 1, a picture is trimmed, the level grows point by point, and the table knows where it works',()=>{
+ const events=[ev(1,'listen','gaps',{items:[[1,2]]},0),ev(2,'listen','gaps',{items:[[5,6]]},1),ev(3,'pauses','gap_cut',{i:1},2),ev(4,'pauses','gap_cut',{i:1},3),ev(5,'pauses','gap_cut',{i:9},4),
+  ev(6,'timeline','timeline',{duration:40},5),ev(7,'timeline','place',{lane:'pic',at:0,dur:10,frame:'a.jpg',clip:'S01'},6),ev(8,'timeline','place',{lane:'pic',at:10,dur:10,frame:'b.jpg'},7),
+  ev(9,'timeline','trim',{index:1,dur:4},8),ev(10,'music','mix_point',{t:0,level:1},9),ev(11,'music','mix_point',{t:20,level:.5},10),ev(12,'music','mix_point',{t:'x'},11),ev(13,'music','trim',{index:0,at:2,beat:true},12)]
+ const room=foldRoom(events),s=room.state
+ assert.deepEqual(s.gaps,[[1,2],[5,6]]);assert.deepEqual(s.gone,[1])
+ assert.equal(s.pic[0].clip,'S01');assert.equal(s.pic[1].clip,null);assert.equal(s.pic[1].dur,4);assert.equal(s.pic[0].at,2);assert.equal(s.pic[0].dur,10)
+ assert.deepEqual(s.mix,[[0,1],[20,.5]])
+ assert.equal(room.head,2);assert.equal(room.headSeq,13)
+ assert.equal(foldRoom(events,6).head,null);assert.equal(foldRoom(events,9).head,10);assert.equal(foldRoom(events,11).head,20)
+ const cut=room.crew.find(p=>p.role==='cut')!;assert.deepEqual(cut.text,{key:'trimBeat',v:{n:1}})
+ // Every walk leaves a trail, the oldest ones fall off.
+ assert.ok(room.trail.length>0&&room.trail.every(w=>w.from.lane!==w.at.lane||w.from.x!==w.at.x));assert.equal(room.trail.at(-1)?.seq,13)
+ const many=Array.from({length:40},(_,i)=>ev(i+1,'timeline','place',{lane:'voice',at:i,dur:1},i));assert.equal(foldRoom([ev(0,'timeline','timeline',{duration:40},0),...many]).trail.length,14)
 })

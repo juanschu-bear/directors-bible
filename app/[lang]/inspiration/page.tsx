@@ -12,12 +12,13 @@ const TONE = ['c-brass', 'c-teal', 'c-coral', 'c-slate']
 export const instant = false
 export const maxDuration = 300
 
-export default async function InspirationPage() {
+export default async function InspirationPage({ searchParams }: PageProps<'/[lang]/inspiration'>) {
+  const query = await searchParams
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.inspiration
   // Until the migration has run, the page says so instead of failing.
-  const data = await Promise.all([listInspirations(), materialSummary(), canListen()]).catch(() => null)
+  const data = await Promise.all([listInspirations(undefined, typeof query.show === 'string' ? query.show : undefined), materialSummary(), canListen()]).catch(() => null)
   if (!data) return <section className="screen" id="inspiration"><div className="wrap"><div className="head in-hero" style={{ marginTop: 40 }}><div><h1>{t.title}</h1><p className="lead">{t.setup}</p></div></div></div></section>
   const [items, summary, listen] = data
   const steps = [[t.s1, t.s1p], [t.s2, t.s2p], [t.s3, t.s3p]]
