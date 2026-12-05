@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pickIdeas, creditSummary, needsOf, heroOf, START_TARGET } from '../lib/start-shared'
+import { pickIdeas, creditSummary, needsOf, heroOf, START_TARGET, RUNNING } from '../lib/start-shared'
 import type { StartFilm } from '../lib/start-shared'
 
 const idea = (title: string) => ({ title, concept: 'So geht es weiter.', hook: 'Erster Satz', mind: '', figures: [], resolution: '', world: '' })
@@ -45,4 +45,9 @@ test('the page opens with the film you had open, otherwise the newest', () => {
 test('the start page only sends you to pages of a film', () => {
   for (const ok of ['/film', '/production', '/gallery', '/video', '/cut/0d6c0c1e-6a36-4a49-9d1e-3b3c2a9f7c11', '/inspiration?show=0d6c0c1e-6a36-4a49-9d1e-3b3c2a9f7c11#i-0d6c0c1e-6a36-4a49-9d1e-3b3c2a9f7c11']) assert.ok(START_TARGET.test(ok), ok)
   for (const bad of ['//evil.com', '/film/../account', 'https://x.y', '/account', '/cut/abc', '/inspiration?show=x']) assert.ok(!START_TARGET.test(bad), bad)
+})
+
+test('a job counts as running in every state the production page treats as active', () => {
+  for (const st of ['queued', 'running', 'submitting', 'executing', 'polling', 'checking', 'retry_ready']) assert.ok((RUNNING as readonly string[]).includes(st), st)
+  for (const st of ['complete', 'failed', 'needs_juan', 'quoted', 'cancelled']) assert.ok(!(RUNNING as readonly string[]).includes(st), st)
 })

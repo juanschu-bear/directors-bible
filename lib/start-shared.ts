@@ -25,8 +25,8 @@ export type Learn = {
 }
 export type StartData = { /** When the page was read, so times read like "2 minutes ago". */ now: number; hero: StartFilm | null; films: StartFilm[]; archived: StartFilm[]; needs: Need[]; runs: Run[]; more: number; credits: Credits; ready: Ready[]; learn: Learn; ideas: IdeaPick[] }
 
-/** Job states in which a picture or clip is still being made. */
-export const RUNNING = ['queued', 'running', 'polling'] as const
+/** Job states in which a picture or clip is still being made: the same list the production page treats as active. */
+export const RUNNING = ['queued', 'running', 'submitting', 'executing', 'polling', 'checking', 'retry_ready'] as const
 /** A live cut that has said nothing for this long is taken as left behind, not as running. */
 export const CUT_QUIET_MS = 2 * 60 * 60 * 1000
 

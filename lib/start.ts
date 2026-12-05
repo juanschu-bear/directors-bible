@@ -67,6 +67,8 @@ export async function loadStart(): Promise<StartData> {
   }
   const films = allProjects.filter((p) => !p.archived_at).map(film), archived = allProjects.filter((p) => p.archived_at).map(film)
   const titleOf = new Map(allProjects.map((p) => [p.id, p.title]))
+  // Only films that are not archived can be opened, so only they lead anywhere from here.
+  const live = new Set(films.map((f) => f.id))
 
   // What waits for you, film by film. A shot whose picture is being made right now waits for nobody.
   const busy = new Set(jobRows.filter((j) => (RUNNING as readonly string[]).includes(j.status) && j.shot_id).map((j) => j.shot_id as string))
@@ -79,9 +81,9 @@ export async function loadStart(): Promise<StartData> {
   const now = Date.now()
   const allRuns: Run[] = [
     ...((cuts.data ?? []) as { id: string; project_id: string; title: string; last_at: string; started_at: string }[])
-      .filter((c) => now - new Date(c.last_at).getTime() < CUT_QUIET_MS)
+      .filter((c) => live.has(c.project_id) && now - new Date(c.last_at).getTime() < CUT_QUIET_MS)
       .map((c): Run => ({ kind: 'cut', projectId: c.project_id, project: titleOf.get(c.project_id) ?? '', shot: null, title: c.title, since: c.started_at, thumb: covers.get(c.project_id) ?? null, path: `/cut/${c.id}` })),
-    ...jobRows.filter((j) => (RUNNING as readonly string[]).includes(j.status)).map((j): Run => ({
+    ...jobRows.filter((j) => live.has(j.project_id) && (RUNNING as readonly string[]).includes(j.status)).map((j): Run => ({
       kind: j.shot_id ? (j.kind === 'clip' ? 'clip' : 'image') : 'other', projectId: j.project_id, project: titleOf.get(j.project_id) ?? '',
       shot: j.shot_id ? noOf.get(j.shot_id) ?? null : null, title: '', since: j.created_at, thumb: covers.get(j.project_id) ?? null, path: '/production',
     })),
@@ -89,13 +91,13 @@ export async function loadStart(): Promise<StartData> {
   const runs = allRuns.slice(0, 4)
 
   // Approved cuts, ready to post, with their pictures.
-  const ready = await Promise.all(variantRows.filter((v) => v.status === 'approved').slice(0, 3).map(async (v) => ({
+  const ready = await Promise.all(variantRows.filter((v) => v.status === 'approved' && live.has(v.project_id)).slice(0, 3).map(async (v) => ({
     id: v.id, projectId: v.project_id, project: titleOf.get(v.project_id) ?? '', title: v.title, seconds: Number(v.duration), format: v.format,
     subtitles: v.subtitles, music: v.music_label, thumb: v.thumbnail_path ? await signedMediaUrl(v.thumbnail_path).catch(() => null) : null,
   })))
 
   const insp = inspirations.data ?? [], readyInsp = insp.filter((r) => r.status === 'ready')
-  const newest = readyInsp[0]
+  const newest = readyInsp.find((r) => live.has(r.project_id))
   const hookList = hooks as Awaited<ReturnType<typeof listHooks>>
   const strongest = hookList.filter((h) => h.views !== null).sort((a, b) => (b.views ?? 0) - (a.views ?? 0))[0]
   const notes = (knowledge.data ?? []) as { id: string; title: string; category: string }[]
