@@ -3,7 +3,7 @@
  * Kept free of React so the layout, the rail and the tests read the same list.
  */
 export const STATIONS = [
-  { key: 'ideas', tone: 'c-brass', items: ['inspiration', 'knowledge'] },
+  { key: 'ideas', tone: 'c-brass', items: ['inspiration', 'hooks', 'knowledge'] },
   { key: 'script', tone: 'c-teal', items: ['write', 'bible', 'world', 'prompts'] },
   { key: 'shoot', tone: 'c-coral', items: ['video', 'production', 'material'] },
   { key: 'cut', tone: 'c-slate', items: ['gallery', 'cut', 'export'] },
@@ -17,7 +17,7 @@ export type MenuItem = StationItem | 'board' | 'projects' | 'guide'
 /** The path of each entry below the language. The board is the start page. */
 export const MENU_PATH: Record<MenuItem, string> = {
   board: '', projects: '/projects', guide: '/guide',
-  inspiration: '/inspiration', knowledge: '/knowledge',
+  inspiration: '/inspiration', hooks: '/hooks', knowledge: '/knowledge',
   write: '/write', bible: '/bible', world: '/world', prompts: '/prompts',
   video: '/video', production: '/production', material: '/material',
   gallery: '/gallery', cut: '/cut', export: '/export',

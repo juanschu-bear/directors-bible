@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { hookAsIdea } from './hooks'
 import { requireUser } from './auth'
 import { adminClient } from './supabase/admin'
 import { getProjectId } from './projects'
@@ -176,8 +177,10 @@ export async function listInspirations(projectId?: string) {
 }
 export type Inspiration = Awaited<ReturnType<typeof listInspirations>>[number]
 
-/** 1 idea of 1 inspiration, addressed as "<id>.<number>", for the first writing step. */
+/** 1 idea for the first writing step: of 1 inspiration, addressed as "<id>.<number>", or 1 hook, addressed as "h.<id>". */
 export async function inspirationIdea(ref: string) {
+  // "h.<id>" is a hook: the first sentence is the idea, the rest is still to be written.
+  if (ref.startsWith('h.')) return hookAsIdea(ref.slice(2))
   const [id, n] = ref.split('.')
   if (!z.uuid().safeParse(id).success || !/^[1-5]$/.test(n ?? '')) return null
   const { supabase } = await requireUser()
