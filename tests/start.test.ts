@@ -54,9 +54,11 @@ test('a job counts as running in every state the production page treats as activ
 
 test('a job waits for a decision only while nobody settled it and its shot has no approved image', () => {
   const ok = new Set(['s1'])
-  assert.equal(awaitsDecision({ status: 'needs_juan', settled_at: null, shot_id: 's2' }, ok), true)
-  assert.equal(awaitsDecision({ status: 'needs_juan', settled_at: null, shot_id: 's1' }, ok), false)
-  assert.equal(awaitsDecision({ status: 'needs_juan', settled_at: '2026-12-05T10:00:00Z', shot_id: 's2' }, ok), false)
-  assert.equal(awaitsDecision({ status: 'needs_juan', settled_at: null, shot_id: null }, ok), true)
-  assert.equal(awaitsDecision({ status: 'complete', settled_at: null, shot_id: 's2' }, ok), false)
+  assert.equal(awaitsDecision({ kind: 'image', status: 'needs_juan', settled_at: null, shot_id: 's2' }, ok), true)
+  assert.equal(awaitsDecision({ kind: 'image', status: 'needs_juan', settled_at: null, shot_id: 's1' }, ok), false)
+  assert.equal(awaitsDecision({ kind: 'voice', status: 'needs_juan', settled_at: null, shot_id: 's1' }, ok), true)
+  assert.equal(awaitsDecision({ kind: 'clip', status: 'needs_juan', settled_at: null, shot_id: 's1' }, ok), true)
+  assert.equal(awaitsDecision({ kind: 'image', status: 'needs_juan', settled_at: '2026-12-05T10:00:00Z', shot_id: 's2' }, ok), false)
+  assert.equal(awaitsDecision({ kind: 'image', status: 'needs_juan', settled_at: null, shot_id: null }, ok), true)
+  assert.equal(awaitsDecision({ kind: 'image', status: 'complete', settled_at: null, shot_id: 's2' }, ok), false)
 })

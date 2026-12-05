@@ -31,8 +31,9 @@ export const RUNNING = ['queued', 'running', 'submitting', 'executing', 'polling
  * A job still waits for a decision when it needs one, nobody settled it, and its shot has no approved image yet:
  * an approved image makes an older failed attempt history, whatever its state says.
  */
-export function awaitsDecision(j: { status: string; settled_at: string | null; shot_id: string | null }, approvedShots: Set<string>) {
-  return j.status === 'needs_juan' && !j.settled_at && !(j.shot_id && approvedShots.has(j.shot_id))
+export function awaitsDecision(j: { kind: string; status: string; settled_at: string | null; shot_id: string | null }, approvedShots: Set<string>) {
+  // Only an image attempt is answered by an approved image; a failed voice or clip still has no output of its own.
+  return j.status === 'needs_juan' && !j.settled_at && !(j.kind === 'image' && j.shot_id && approvedShots.has(j.shot_id))
 }
 
 /** A live cut that has said nothing for this long is taken as left behind, not as running. */
