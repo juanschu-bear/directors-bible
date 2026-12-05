@@ -139,11 +139,16 @@ export async function retryInspiration(input: unknown, provider: AIProvider = ne
   return execute(row, provider, arrived, undefined, ideas)
 }
 
-export async function listInspirations(projectId?: string) {
+/** The newest inspirations of the open project. `also` names 1 entry that has to be among them, however old it is. */
+export async function listInspirations(projectId?: string, also?: string) {
   const { supabase, userId } = await requireUser()
   const id = await getProjectId(projectId)
   const { data, error } = await supabase.from('inspirations').select('*').eq('project_id', id).is('archived_at', null).order('created_at', { ascending: false }).limit(30)
   if (error) throw error
+  if (also && z.uuid().safeParse(also).success && !data.some((r) => r.id === also)) {
+    const extra = await supabase.from('inspirations').select('*').eq('id', also).eq('project_id', id).is('archived_at', null).maybeSingle()
+    if (extra.data) data.push(extra.data)
+  }
   const store = adminClient().storage.from(MEDIA_BUCKET), p = prices()
   const metas = new Map(data.map((r) => [r.id, readMeta(r.analysis)]))
   // Every address of the page is asked for in 1 request; what that does not return is asked for 1 by 1.

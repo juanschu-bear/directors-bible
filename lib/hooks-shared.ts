@@ -95,7 +95,8 @@ export function hookIdea(h: Pick<Hook, 'line' | 'theme' | 'themeAbout' | 'audien
     h.form && `The opening is a ${h.form}.`,
   ].filter(Boolean).join(' ')
   return {
-    mind: '', title: (h.theme || h.line).slice(0, 120), hook: h.line.slice(0, 600),
+    // The title names the project the hook is developed in, so it is the sentence itself and not its theme, which many hooks share.
+    mind: '', title: h.line.slice(0, 120), hook: h.line.slice(0, 600),
     concept: `A short video that opens with exactly this first sentence, spoken by the film maker in his own voice: "${h.line}" ${facts} The sentence stays as it is, in its language (${h.language}). Everything after it is still open: what the video proves, how it turns, and how it ends.`,
     figures: [], resolution: '', world: '', from: [], firstShots: [],
   }

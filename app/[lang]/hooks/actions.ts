@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { addHook, removeHook } from '@/lib/hooks'
+import { addHook, inspirationProject, removeHook } from '@/lib/hooks'
+import { selectProject } from '@/lib/project-actions'
 import { hasLocale } from '../dictionaries'
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '')
@@ -21,4 +22,11 @@ export async function removeHookAction(form: FormData) {
   try { await removeHook(text(form, 'id')) } catch { state = 'failed' }
   revalidatePath('/[lang]/hooks', 'page')
   redirect(`${back(form)}?state=${state}#list`)
+}
+/** Opens the breakdown a borrowed hook comes from: in the project it belongs to, with that entry on the page. */
+export async function openBorrowedAction(form: FormData) {
+  const id = text(form, 'id'), project = await inspirationProject(id).catch(() => null)
+  if (!project) redirect(`${back(form)}?state=gone#borrowed`)
+  await selectProject(project)
+  redirect(`${back(form).replace(/\/hooks$/, '/inspiration')}?show=${id}#i-${id}`)
 }

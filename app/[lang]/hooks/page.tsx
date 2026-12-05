@@ -3,7 +3,8 @@ import { getDictionary, getLocale } from '../dictionaries'
 import { borrowedHooks, listHooks, voiceRules } from '@/lib/hooks'
 import { HOOK_FORMS, HOOK_ORIGINS, HOOK_SORTS, filterHref, formReach, groupHooks, readFilter, themesOf, type Hook } from '@/lib/hooks-shared'
 import { SubmitButton } from '@/components/SubmitButton'
-import { addHookAction, removeHookAction } from './actions'
+import { develop } from '../inspiration/actions'
+import { addHookAction, openBorrowedAction, removeHookAction } from './actions'
 
 const TONE = ['c-brass', 'c-teal', 'c-coral', 'c-slate']
 const ORIGIN_TONE = { voice: 'c-teal', script: 'c-slate', talk: 'c-brass', own: 'c-coral' } as const
@@ -36,7 +37,8 @@ export default async function HooksPage({ searchParams }: PageProps<'/[lang]/hoo
           {h.wordsPerMinute !== null && h.seconds !== null && <small>{fill(t.pace, { w: h.wordsPerMinute, s: h.seconds })}</small>}
         </div>
         <div className="hk-act">
-          <Link className="btn ghost" href={`/${lang}/write?idea=h.${h.id}`}>{t.write}</Link>
+          {/* Developing a hook opens a project of its own, so its writing never lands in the film that happens to be open. */}
+          <form action={develop.bind(null, `h.${h.id}`, lang)}><SubmitButton className="btn ghost">{t.write}</SubmitButton></form>
           {h.url && <a className="gl-link" href={h.url} target="_blank" rel="noreferrer">{t.watch}</a>}
           {h.origin === 'own' && <form action={removeHookAction}><input type="hidden" name="id" value={h.id} /><input type="hidden" name="lang" value={lang} /><SubmitButton className="gl-link">{t.remove}</SubmitButton></form>}
         </div>
@@ -107,6 +109,7 @@ export default async function HooksPage({ searchParams }: PageProps<'/[lang]/hoo
         </>)}
 
         <div className="sectitle tint c-slate" id="borrowed"><h2>{t.borrowedTitle}</h2><p>{t.borrowedSub}</p></div>
+        {state === 'gone' && <p className="in-msg bad" role="alert">{t.failed}</p>}
         <details className="in-group tint c-slate" open>
           <summary><b>{t.borrowedGroup}</b><span>{fill(borrowed.length === 1 ? t.groupPlain1 : t.groupPlain, { n: borrowed.length })}</span></summary>
           {borrowed.length === 0 ? <p className="hk-empty"><b>{t.emptyTitle}</b> {t.borrowedEmpty}</p> : (
@@ -117,7 +120,7 @@ export default async function HooksPage({ searchParams }: PageProps<'/[lang]/hoo
                     <q>{b.line}</q>
                     {b.why && <p className="hk-why"><b>{t.borrowedWhy}</b> {b.why}</p>}
                     <div className="hk-meta"><span className="hk-art tint c-slate">{t.borrowedOne}</span><small>{b.title}</small></div>
-                    <div className="hk-act"><Link className="gl-link" href={`/${lang}/inspiration#i-${b.id}`}>{t.toInspiration}</Link></div>
+                    <div className="hk-act"><form action={openBorrowedAction}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="lang" value={lang} /><SubmitButton className="gl-link">{t.toInspiration}</SubmitButton></form></div>
                   </div>
                 </li>
               ))}

@@ -46,7 +46,7 @@ test('the rules of the voice are read line by line from the knowledge base', () 
 test('a hook becomes an idea the writing steps accept, with its first sentence kept word for word', () => {
   const idea = hookIdea({ line: '¿Sabes una gran ventaja?', theme: 'Mentalidad y hábitos', themeAbout: 'Verantwortung', audience: 'Breites Publikum', form: 'question', language: 'es' })
   assert.equal(readIdeas([idea]).length, 1)
-  assert.equal(idea.hook, '¿Sabes una gran ventaja?'); assert.equal(idea.title, 'Mentalidad y hábitos'); assert.ok(idea.concept.includes('"¿Sabes una gran ventaja?"') && idea.concept.includes('Breites Publikum'))
+  assert.equal(idea.hook, '¿Sabes una gran ventaja?'); assert.equal(idea.title, '¿Sabes una gran ventaja?'); assert.ok(idea.concept.includes('"¿Sabes una gran ventaja?"') && idea.concept.includes('Breites Publikum'))
   assert.equal(readIdeas([hookIdea({ line: 'Just a line', theme: '', themeAbout: '', audience: '', form: '', language: 'en' })])[0].title, 'Just a line')
 })
 test('a hook typed in by hand needs a sentence, and nothing unknown gets in', () => {
