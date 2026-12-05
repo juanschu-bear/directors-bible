@@ -1128,9 +1128,19 @@
         "flagOk": "Bild {n} passt",
         "flagBad": "Bild {n} fällt auf",
         "play": "Film läuft einmal durch",
-        "deliver": "Fassung liegt in der Galerie"
+        "deliver": "Fassung liegt in der Galerie",
+        "gapCut": "Pause {n} herausgeschnitten",
+        "trim": "Bild {n} gekürzt",
+        "trimBeat": "Bild {n} auf den Takt gelegt",
+        "mixPoint": "Lautstärke gesetzt"
       }
-    }
+    },
+    "paces": [
+      "Echtzeit",
+      "Schnell",
+      "Turbo"
+    ],
+    "realTime": "Echte Schnittzeit {x} von {y}"
   },
   "material": {
     "title": "Material",

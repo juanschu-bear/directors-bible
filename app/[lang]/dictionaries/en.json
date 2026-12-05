@@ -1128,9 +1128,19 @@
         "flagOk": "Picture {n} fits",
         "flagBad": "Picture {n} stands out",
         "play": "Film runs through once",
-        "deliver": "Version is in the gallery"
+        "deliver": "Version is in the gallery",
+        "gapCut": "Pause {n} cut out",
+        "trim": "Picture {n} trimmed",
+        "trimBeat": "Picture {n} set on the beat",
+        "mixPoint": "Level set"
       }
-    }
+    },
+    "paces": [
+      "Real time",
+      "Fast",
+      "Turbo"
+    ],
+    "realTime": "Real cutting time {x} of {y}"
   },
   "material": {
     "title": "Material",

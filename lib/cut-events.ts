@@ -23,7 +23,7 @@ export const cutEventInput = z.object({
 }).strict()
 export type CutEvent = { seq: number; step: CutStep; kind: string; data: Record<string, unknown>; t: number }
 
-export type PicBlock = { at: number; dur: number; frame: string | null; card: string | null; mark: 'bad' | 'fixed' | null }
+export type PicBlock = { at: number; dur: number; frame: string | null; card: string | null; mark: 'bad' | 'fixed' | null; clip: string | null }
 export type Span = { at: number; dur: number }
 /** A caption set into the film, and a sound effect laid under it. */
 export type Caption = { at: number; text: Txt; behind: boolean }
@@ -38,6 +38,8 @@ export type CutState = {
   voice: { peaks: number[]; duration: number } | null
   sentences: { t: number; text: string; use: 0 | 1 | 2 | null }[]
   gaps: [number, number][]
+  /** The pauses already cut out, by their place in `gaps`. */
+  gone: number[]
   tightened: number | null
   duration: number
   pic: PicBlock[]
@@ -56,7 +58,7 @@ export type CutState = {
   delivered: { variantId: string | null; title: string; duration: number; format: string; frame: string | null } | null
 }
 export const emptyCut = (): CutState => ({
-  step: null, busy: null, log: [], clips: [], voice: null, sentences: [], gaps: [], tightened: null, duration: 0, pic: [], sound: [], narr: [],
+  step: null, busy: null, log: [], clips: [], voice: null, sentences: [], gaps: [], gone: [], tightened: null, duration: 0, pic: [], sound: [], narr: [],
   music: null, mix: [], moves: [], caps: [], fx: [], snapped: false, peak: null, loudness: null, sheet: null, monitor: { frame: null, frames: [], card: null }, delivered: null,
 })
 
@@ -87,6 +89,7 @@ export function applyCut(s: CutState, e: CutEvent): CutState {
       return { ...next, sentences }
     }
     case 'gaps': return { ...next, gaps: [...s.gaps, ...pairs(d.items)] }
+    case 'gap_cut': { const i = num(d.i, -1); return s.gaps[i] && !s.gone.includes(i) ? { ...next, gone: [...s.gone, i] } : next }
     case 'tighten': return { ...next, tightened: num(d.removed) }
     case 'timeline': return { ...next, duration: num(d.duration) }
     case 'place': {
@@ -94,10 +97,11 @@ export function applyCut(s: CutState, e: CutEvent): CutState {
       if (d.lane === 'sound') return { ...next, sound: [...s.sound, span] }
       if (d.lane === 'voice') return { ...next, narr: [...s.narr, span] }
       const frame = str(d.frame), card = str(d.card)
-      return { ...next, pic: [...s.pic, { ...span, frame, card, mark: null }], monitor: frame || card ? { frame, frames: [], card: frame ? null : card } : s.monitor }
+      return { ...next, pic: [...s.pic, { ...span, frame, card, mark: null, clip: str(d.clip) }], monitor: frame || card ? { frame, frames: [], card: frame ? null : card } : s.monitor }
     }
     case 'music': return { ...next, music: { name: txt(d.name), example: d.example === true, bpm: typeof d.bpm === 'number' ? d.bpm : null } }
     case 'mix': return { ...next, mix: pairs(d.points) }
+    case 'mix_point': { const p = pair([num(d.t, NaN), num(d.level, NaN)]); return p && p.every(Number.isFinite) ? { ...next, mix: [...s.mix, p] } : next }
     case 'move': return { ...next, moves: [...s.moves, { from: num(d.from), to: num(d.to), db: num(d.db), why: txt(d.why) }] }
     case 'caption': return { ...next, caps: [...s.caps, { at: num(d.at), text: txt(d.text), behind: d.behind === true }] }
     case 'fx': return { ...next, fx: [...s.fx, { at: num(d.at), label: txt(d.label) }] }
@@ -110,6 +114,11 @@ export function applyCut(s: CutState, e: CutEvent): CutState {
       const i = num(d.i, -1), sheet = s.sheet.slice()
       if (sheet[i]) sheet[i] = { frame: str(d.frame) ?? sheet[i].frame, mark: d.ok === true ? 'fixed' : 'bad' }
       return { ...next, sheet }
+    }
+    case 'trim': {
+      const i = num(d.index, -1), pic = s.pic.slice()
+      if (pic[i]) pic[i] = { ...pic[i], at: num(d.at, pic[i].at), dur: Math.max(0, num(d.dur, pic[i].dur)) }
+      return { ...next, pic }
     }
     case 'replace': {
       const i = num(d.index, -1), pic = s.pic.slice()
@@ -138,16 +147,25 @@ export function framePaths(data: Record<string, unknown>): string[] {
   return found
 }
 
+/** How fast a playback runs: as it happened, fast, or as fast as the eye can follow. */
+export const PACES = ['real', 'fast', 'turbo'] as const
+export type Pace = (typeof PACES)[number]
+/** Per pace: how much the real gaps shrink, and the shortest and longest wait between 2 events in milliseconds. */
+const PACE: Record<Pace, [shrink: number, min: number, max: number]> = { real: [1, 110, 2200], fast: [14, 62, 240], turbo: [32, 34, 110] }
 /** Playback keeps the rhythm of the real cut but never makes anyone wait: long thinking shrinks, bursts stay readable. */
-export function waitBefore(events: CutEvent[], i: number, speed = 1) {
-  if (i <= 0) return 250
-  const gap = (events[i].t - events[i - 1].t) * 1000
-  return Math.max(110, Math.min(2200, gap)) / speed
+export function waitBefore(events: CutEvent[], i: number, pace: Pace = 'real') {
+  const [shrink, min, max] = PACE[pace]
+  if (i <= 0) return Math.min(250, max)
+  const gap = ((events[i].t - events[i - 1].t) * 1000) / shrink
+  return Math.max(min, Math.min(max, gap))
 }
+/** How long a director takes for 1 walk at a pace, so he has arrived before the next event calls him. */
+export const walkMs = (pace: Pace) => ({ real: 440, fast: 170, turbo: 110 })[pace]
 /** Music level as a filled curve over the timeline, 1000 units wide and 100 high; level 1 is full, 0 is silent. */
 export function mixPath(points: [number, number][], duration: number) {
   if (points.length === 0 || duration <= 0) return ''
   const xy = points.map(([t, level]) => `${(Math.max(0, Math.min(duration, t)) / duration * 1000).toFixed(1)},${(92 - Math.max(0, Math.min(1, level)) * 78).toFixed(1)}`)
-  return `M0,100 L${xy.join(' L')} L1000,100 Z`
+  // The curve ends where its last point is: a level that is still being set does not reach the end of the film yet.
+  return `M${xy[0].split(',')[0]},100 L${xy.join(' L')} L${xy[xy.length - 1].split(',')[0]},100 Z`
 }
 export const clock = (s: number) => { const r = Math.round(s); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}` }

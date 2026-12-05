@@ -26,7 +26,11 @@ export type Director = {
   /** A clip under the arm, on the way from the film store to the table. */
   carry: string | null
 }
-export type Room = { state: CutState; crew: Director[]; last: Role | null }
+/** `head` is the second of the film the table worked on last; nothing before the film has a length. */
+export type Walk = { role: Role; from: Spot; at: Spot; seq: number }
+/** How many of the last walks still glow on the table. */
+export const TRAIL = 14
+export type Room = { state: CutState; crew: Director[]; last: Role | null; head: number | null; headSeq: number; trail: Walk[] }
 
 const HOME: Record<Role, Spot> = { runner: { lane: 'shelf', x: .04 }, cut: { lane: 'pic', x: .08 }, voice: { lane: 'voice', x: .13 }, music: { lane: 'music', x: .08 }, caps: { lane: 'caps', x: .13 }, fx: { lane: 'fx', x: .08 }, check: { lane: 'pic', x: .96 } }
 const STEP_ROLE: Record<CutStep, Role> = { material: 'runner', listen: 'voice', select: 'voice', pauses: 'voice', timeline: 'cut', music: 'music', check: 'check', deliver: 'check' }
@@ -54,13 +58,16 @@ export function actOf(e: CutEvent, s: CutState, prev: Director[]): Act | null {
     case 'voice': return { role: 'voice', at: on('voice', .5, 1), text: { key: 'heard' } }
     case 'sentences': return { role: 'voice', at: on('voice', s.sentences.at(-1)?.t ?? 0, voice), text: { key: 'sentences', v: { n: s.sentences.length } } }
     case 'use': return { role: 'voice', at: { lane: 'voice', x: scatter(e.seq) }, text: { key: 'use', v: { n: s.sentences.filter((x) => x.use).length } } }
+    case 'gap_cut': { const g = s.gaps[num(d.i, -1)]; return { role: 'voice', at: g ? on('voice', (g[0] + g[1]) / 2, voice) : stay('voice'), text: { key: 'gapCut', v: { n: s.gone.length } } } }
     case 'gaps': return { role: 'voice', at: on('voice', s.gaps.at(-1)?.[0] ?? 0, voice), text: { key: 'gaps', v: { n: s.gaps.length } } }
     case 'tighten': return { role: 'voice', at: { lane: 'voice', x: scatter(e.seq) }, text: { key: 'tighten' } }
     case 'timeline': return { role: 'cut', at: { lane: 'pic', x: .5 }, text: { key: 'timeline' } }
     case 'snap': return { role: 'cut', at: { lane: 'pic', x: scatter(e.seq) }, text: { key: 'snap' } }
+    case 'trim': { const b = s.pic[num(d.index, -1)]; return { role: 'cut', at: b ? on('pic', b.at + b.dur / 2) : stay('cut'), text: { key: d.beat === true ? 'trimBeat' : 'trim', v: { n: num(d.index) + 1 } } } }
     case 'replace': { const b = s.pic[num(d.index, -1)]; return { role: 'cut', at: b ? on('pic', b.at + b.dur / 2) : stay('cut'), text: { key: 'replace' } } }
     case 'music': return { role: 'music', at: { lane: 'music', x: .12 }, text: s.music ? { txt: s.music.name } : null }
     case 'mix': return { role: 'music', at: { lane: 'music', x: scatter(e.seq) }, text: { key: 'mix' } }
+    case 'mix_point': return { role: 'music', at: on('music', num(d.t)), text: { key: 'mixPoint' } }
     case 'move': return { role: 'music', at: on('music', (num(d.from) + num(d.to)) / 2), text: s.moves.length ? { txt: s.moves[s.moves.length - 1].why } : null }
     case 'peak': return { role: 'music', at: on('music', num(d.t)), text: s.peak ? { txt: s.peak.label } : null }
     case 'loudness': return { role: 'music', at: { lane: 'music', x: .9 }, text: { key: 'loudness' } }
@@ -77,15 +84,34 @@ export function actOf(e: CutEvent, s: CutState, prev: Director[]): Act | null {
 }
 
 export const emptyCrew = (): Director[] => CREW.map((role) => ({ role, at: HOME[role], from: HOME[role], seq: 0, done: 0, text: null, carry: null }))
+/** The second of the film an event works on, when it has one. */
+export function headOf(e: CutEvent, s: CutState): number | null {
+  const d = e.data
+  switch (e.kind) {
+    case 'place': return num(d.at)
+    case 'caption': case 'fx': return num(d.at)
+    case 'move': return num(d.from)
+    case 'mix_point': case 'peak': return num(d.t)
+    case 'trim': case 'replace': { const b = s.pic[num(d.index, -1)]; return b ? b.at : null }
+    // The finished version runs through from its first second.
+    case 'play': return 0
+    default: return null
+  }
+}
 /** The picture of the cutting room and the directors in it, up to any point of the playback. */
 export function foldRoom(events: CutEvent[], upTo = events.length): Room {
-  let state = emptyCut(), crew = emptyCrew(), last: Role | null = null
+  let state = emptyCut(), crew = emptyCrew(), last: Role | null = null, head: number | null = null, headSeq = 0
+  const trail: Walk[] = []
   for (const e of events.slice(0, upTo)) {
     state = applyCut(state, e)
+    const h = headOf(e, state)
+    if (h !== null) { head = h; headSeq = e.seq }
     const act = actOf(e, state, crew)
     if (!act) continue
     last = act.role
+    const was = crew.find((p) => p.role === act.role)!.at
+    if (was.lane !== act.at.lane || was.x !== act.at.x) { trail.push({ role: act.role, from: was, at: act.at, seq: e.seq }); if (trail.length > TRAIL) trail.shift() }
     crew = crew.map((p) => (p.role === act.role ? { role: p.role, from: p.at, at: act.at, seq: e.seq, done: p.done + 1, text: act.text ?? p.text, carry: act.carry ?? null } : p))
   }
-  return { state, crew, last }
+  return { state, crew, last, head, headSeq, trail }
 }
