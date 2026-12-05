@@ -1,11 +1,12 @@
+import { BrandMark } from '@/components/BrandMark'
 import { SubmitButton } from '@/components/SubmitButton'
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import type { CSSProperties } from 'react'
 import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { FilmRail, Popover, StationTabs, type RailStation } from '@/components/FilmRail'
-import { STATIONS, labelText } from '@/lib/menu'
+import { STATIONS, initialsOf, labelText } from '@/lib/menu'
 import { filmStanding } from '@/lib/film'
 import { formatSeconds } from '@/lib/shots'
 import { selectProject } from '@/lib/project-actions'
@@ -22,7 +23,16 @@ const body = localFont({ src: '../fonts/instrument-sans.woff2', variable: '--fon
 // so this segment is allowed to block instead of being prerendered.
 export const instant = false
 
-export const metadata: Metadata = { title: "Director's OS" }
+// On a phone's home screen the platform opens like an app: under its own name, without the browser around it.
+export const metadata: Metadata = { title: "Director's OS", applicationName: "Director's OS", appleWebApp: { capable: true, title: "Director's OS" } }
+
+const SHELL = { light: '#EDEFEC', dark: '#0B1112' }
+/** The bar of the phone takes the colour of the page: the chosen theme, or light and dark as the device says. */
+export async function generateViewport(): Promise<Viewport> {
+  const theme = (await cookies()).get('theme')?.value
+  if (theme === 'light' || theme === 'dark') return { themeColor: SHELL[theme] }
+  return { themeColor: [{ media: '(prefers-color-scheme: light)', color: SHELL.light }, { media: '(prefers-color-scheme: dark)', color: SHELL.dark }] }
+}
 
 export async function generateStaticParams() {
   return locales.map((lang) => ({ lang }))
@@ -43,10 +53,10 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
     status: film ? labelText(film.stations[s.key].label, r) : '', done: film?.stations[s.key].state === 'done', current: film?.current === s.key,
   }))
   const next = film?.next ? { item: film.next.item, label: r.next.replace('{x}', r[film.next.id]) } : null
-  const railLabels = { home: dict.nav.home, homeHint: dict.nav.homeHint, stations: r.stations, allStations: r.allStations, close: r.close, done: r.done, here: r.here }
+  const railLabels = { home: dict.nav.home, homeHint: dict.nav.homeHint, stations: r.stations, menu: r.menu, close: r.close, done: r.done, here: r.here }
   const email = typeof auth?.claims?.email === 'string' ? auth.claims.email : ''
-  const parts = email.split('@')[0].split(/[^a-zA-Z]+/).filter(Boolean)
-  const initials = ((parts.length > 1 ? parts[0][0] + parts[1][0] : parts[0]?.slice(0, 2)) ?? '').toUpperCase()
+  const meta = auth?.claims?.user_metadata as { name?: unknown } | undefined
+  const initials = initialsOf(typeof meta?.name === 'string' ? meta.name : '', email)
   async function open(id: string) { 'use server'; await selectProject(id); redirect(`/${lang}`) }
 
   const tools = (
@@ -71,7 +81,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
           <>
             <header className="sh">
               <div className="wrap sh-top">
-                <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s OS</Link>
+                <Link className="mark" href={`/${lang}`}><BrandMark id="bm-sh" />Director&apos;s OS</Link>
                 {/* Without an open film (none yet, or its numbers could not be read) the way to the projects stays. */}
                 {!film && <Link className="sh-proj sh-noproj" href={`/${lang}/projects`}>{r.allProjects}</Link>}
                 {film && (
@@ -95,7 +105,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
         ) : (
           <header className="top">
             <div className="wrap">
-              <Link className="mark" href={`/${lang}`}><i></i>Director&apos;s OS</Link>
+              <Link className="mark" href={`/${lang}`}><BrandMark id="bm-top" />Director&apos;s OS</Link>
               <div className="top-tools">{tools}</div>
             </div>
           </header>

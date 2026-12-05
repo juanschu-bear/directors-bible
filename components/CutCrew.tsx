@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
-import { mixPath, say, type CutState, type Lang } from '@/lib/cut-events'
-import { CREW, type ActText, type Director, type Lane, type Role, type Spot } from '@/lib/cut-crew'
+import { clock, mixPath, say, type CutState, type Lang } from '@/lib/cut-events'
+import { CREW, type ActText, type Director, type Lane, type Role, type Spot, type Walk } from '@/lib/cut-crew'
 
 export type CrewLabels = { title: string; working: string; idle: string; shelf: string; names: Record<Role, string>; acts: Record<string, string> }
 
@@ -42,9 +42,24 @@ function Figure({ role, pose }: { role: Role; pose: string }) {
   )
 }
 
-type TableProps = { s: CutState; crew: Director[]; last: Role | null; total: number; beat: number; lang: Lang; lanes: string[]; t: CrewLabels; musicLabel: string; sweep: number | null }
+type TableProps = { s: CutState; crew: Director[]; last: Role | null; trail: Walk[]; head: number | null; total: number; beat: number; lang: Lang; lanes: string[]; t: CrewLabels; musicLabel: string; sweep: number | null }
+
+/** The recording as it came in, before the film has a length: every pause is marked and then cut out, and what is left closes up. */
+function RawVoice({ s }: { s: CutState }) {
+  const v = s.voice!, n = v.peaks.length, ends = s.sentences.map((x, i) => [x.t, s.sentences[i + 1]?.t ?? v.duration, x.use] as const)
+  return (
+    <div className="dcx-raw" style={{ '--n': n } as CSSProperties}>
+      {v.peaks.map((h, i) => {
+        const at = ((i + .5) / n) * v.duration, g = s.gaps.findIndex(([a, b]) => at >= a && at < b)
+        const use = ends.find(([a, b]) => at >= a && at < b)?.[2] ?? null
+        const cls = g >= 0 ? (s.tightened !== null || s.gone.includes(g) ? 'v-cut' : 'v-gap') : use === 0 ? 'v-drop' : use === 2 ? 'v-open' : undefined
+        return <i key={i} className={cls} style={{ height: `${Math.round(22 + h * 78)}%` }} />
+      })}
+    </div>
+  )
+}
 /** The cutting table: 6 strips of the film, and the directors who work on them. */
-export function CutTable({ s, crew, last, total, beat, lang, lanes, t, musicLabel, sweep }: TableProps) {
+export function CutTable({ s, crew, last, trail, head, total, beat, lang, lanes, t, musicLabel, sweep }: TableProps) {
   const strip = (lane: Lane): CSSProperties => ({ top: STRIP[lane][0], height: STRIP[lane][1] })
   // Only the 2 who worked last say what they did; with all 7 talking nobody could read the table.
   const talking = crew.map((p) => p.seq).sort((a, b) => b - a).slice(0, 2).filter((n) => n > 0)
@@ -53,12 +68,13 @@ export function CutTable({ s, crew, last, total, beat, lang, lanes, t, musicLabe
       <div className="dcx-table" style={{ height: TABLE_H }}>
         {beat > 0 && <div className={`dcx-beats${s.snapped ? ' snapped' : ''}`} style={{ backgroundImage: `repeating-linear-gradient(90deg,var(--k-music) 0 1px,transparent 1px ${beat.toFixed(4)}%)` }}></div>}
         <div className="dcx-strip film lk-pic" style={strip('pic')}><span>{lanes[0]}</span><div className={`dcx-in${s.snapped ? ' snap' : ''}`}>
-          {s.pic.map((b, i) => <i key={i} className={`dc-bk${b.frame ? '' : ' card'}${b.mark ? ` ${b.mark}` : ''}`} style={{ left: pct(b.at, total), width: pct(b.dur, total), ...bg(b.frame) }}>{!b.frame && b.card && <s>{b.card.trim().slice(0, 1)}</s>}</i>)}
+          {s.pic.map((b, i) => <i key={i} className={`dc-bk${b.frame ? '' : ' card'}${b.mark ? ` ${b.mark}` : ''}${head !== null && head >= b.at && head < b.at + b.dur ? ' hot' : ''}`} style={{ left: pct(b.at, total), width: pct(b.dur, total), ...bg(b.frame) }}>{!b.frame && b.card && <s>{b.card.trim().slice(0, 1)}</s>}</i>)}
         </div></div>
         <div className="dcx-strip thin lk-sound" style={strip('sound')}><span>{lanes[1]}</span><div className="dcx-in">
           {s.sound.map((b, i) => <i key={i} className="dc-bk spk" style={{ left: pct(b.at, total), width: pct(b.dur, total) }} />)}
         </div></div>
         <div className="dcx-strip lk-voice" style={strip('voice')}><span>{lanes[2]}</span><div className="dcx-in">
+          {s.voice && s.duration === 0 && <RawVoice s={s} />}
           {s.narr.map((b, i) => <i key={i} className="dc-bk voi" style={{ left: pct(b.at, total), width: pct(b.dur, total) }} />)}
         </div></div>
         <div className="dcx-strip lk-music" style={strip('music')}><span>{lanes[3]}</span><div className="dcx-in">
@@ -67,18 +83,23 @@ export function CutTable({ s, crew, last, total, beat, lang, lanes, t, musicLabe
           {s.peak && <b className="dcx-peak" style={{ left: pct(s.peak.t, total) }}></b>}
         </div></div>
         <div className="dcx-strip lk-caps" style={strip('caps')}><span>{lanes[4]}</span><div className="dcx-in">
-          {s.caps.map((c, i) => <b key={i} className={`dcx-tag${c.at / total > .8 ? ' end' : ''}${c.behind ? ' behind' : ''}`} style={{ left: pct(c.at, total) }}>{say(c.text, lang)}</b>)}
+          {s.caps.map((c, i) => {
+            // A caption has room until the next one begins, so a full strip stays readable.
+            const end = c.at / total > .8, next = Math.min(total, ...s.caps.filter((x) => x.at > c.at).map((x) => x.at))
+            return <b key={i} className={`dcx-tag${end ? ' end' : ''}${c.behind ? ' behind' : ''}`} style={{ left: pct(c.at, total), maxWidth: end ? undefined : `calc(${pct(next - c.at, total)} - 3px)` }}>{say(c.text, lang)}</b>
+          })}
         </div></div>
         <div className="dcx-strip lk-fx" style={strip('fx')}><span>{lanes[5]}</span><div className="dcx-in">
           {s.fx.map((f, i) => <i key={i} className="dcx-hit" style={{ left: pct(f.at, total) }} title={say(f.label, lang)} />)}
         </div></div>
         {sweep !== null && <div className="dcx-sweep"><b key={sweep}></b></div>}
+        {head !== null && sweep === null && <div className="dcx-now" style={{ '--x': 3 + Math.max(0, Math.min(1, head / total)) * 94 } as CSSProperties}><b>{clock(head)}</b></div>}
 
         <svg className="dcx-tails" aria-hidden="true">
-          {crew.filter((p) => p.seq > 0 && (p.from.lane !== p.at.lane || p.from.x !== p.at.x)).map((p) => {
-            const a = [across(p.from), feet(p.from)], b = [across(p.at), feet(p.at)], id = `dcx-t-${p.role}`
+          {trail.map((p) => {
+            const a = [across(p.from), feet(p.from)], b = [across(p.at), feet(p.at)], id = `dcx-t-${p.seq}`
             return (
-              <g key={`${p.role}-${p.seq}`} className={`dcx-tail r-${p.role}`}>
+              <g key={p.seq} className={`dcx-tail r-${p.role}`}>
                 <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1={`${a[0]}%`} y1={a[1]} x2={`${b[0]}%`} y2={b[1]}><stop offset="0" stopColor="var(--c)" stopOpacity="0" /><stop offset=".55" stopColor="var(--c)" stopOpacity=".55" /><stop offset="1" stopColor="var(--c)" /></linearGradient></defs>
                 {['wide', 'core', 'dots'].map((k) => <line key={k} className={k} pathLength={k === 'dots' ? undefined : 1} x1={`${a[0]}%`} y1={a[1]} x2={`${b[0]}%`} y2={b[1]} stroke={k === 'dots' ? undefined : `url(#${id})`} />)}
               </g>

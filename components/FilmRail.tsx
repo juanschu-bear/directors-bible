@@ -6,7 +6,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { MENU_PATH, locate, type MenuItem, type StationKey } from '@/lib/menu'
 
 export type RailStation = { key: StationKey; tone: string; name: string; status: string; done: boolean; /** The film stands here: the first station that is not finished. */ current: boolean; items: { item: MenuItem; label: string }[] }
-export type RailLabels = { home: string; homeHint: string; stations: string; allStations: string; close: string; done: string; here: string }
+export type RailLabels = { home: string; homeHint: string; stations: string; menu: string; close: string; done: string; here: string }
 type Props = { lang: string; stations: RailStation[]; labels: RailLabels }
 
 const HOME_TONE = 'c-slate'
@@ -35,14 +35,19 @@ export function FilmRail({ lang, stations, labels, foot }: Props & { foot: React
           return <Link key={s.key} className={`rl-seg ${s.tone} ${state(s, on)}`} href={href(s.items[0].item)} aria-current={on ? 'true' : undefined}>{dot(s, i, on)}{text(s.name, s.status, s.done ? labels.done : s.current ? labels.here : undefined)}</Link>
         })}
       </nav>
-      {/* Keyed by the path, so the list closes when a link inside it has been followed. */}
-      <details className={`rm ${shown?.tone ?? HOME_TONE}`} key={pathname}>
+      {/* Narrow screens: the 5 stops by name, each one a link, then the stop you are in with the button that opens everything. */}
+      <div className={`rm ${shown?.tone ?? HOME_TONE}`}>
+        <nav className="rm-dots" aria-label={labels.stations}>
+          <Link className={`${HOME_TONE}${onHome ? ' now' : ' done'}`} href={href('board')} aria-current={onHome ? 'page' : undefined}><i></i>{labels.home}</Link>
+          {stations.map((s) => <Link key={s.key} className={`${s.tone} ${state(s, at.station === s.key)}`} href={href(s.items[0].item)} aria-current={at.station === s.key ? 'true' : undefined}><i></i>{s.name}</Link>)}
+        </nav>
+        {/* Keyed by the path, so the list closes when a link inside it has been followed. */}
+        <details key={pathname}>
         <summary>
-          <span className="rm-dots" aria-hidden="true"><i className={onHome ? 'now' : 'done'}></i>{stations.map((s) => <i key={s.key} className={`${s.tone} ${s.key === shown?.key ? 'now' : s.done ? 'done' : ''}`}></i>)}</span>
           <span className="rm-cur">
             <span className="rl-dot" aria-hidden="true">{shown ? stations.indexOf(shown) + 1 : '⌂'}</span>
             {shown ? text(shown.name, shown.status) : text(labels.home, labels.homeHint)}
-            <em><span className="rm-closed">{labels.allStations}</span><span className="rm-opened">{labels.close}</span></em>
+            <em><span className="rm-closed">{labels.menu}</span><span className="rm-opened">{labels.close}</span></em>
           </span>
         </summary>
         <div className="rm-sheet">
@@ -58,7 +63,8 @@ export function FilmRail({ lang, stations, labels, foot }: Props & { foot: React
           })}
           <div className="rm-foot">{foot}</div>
         </div>
-      </details>
+        </details>
+      </div>
     </>
   )
 }

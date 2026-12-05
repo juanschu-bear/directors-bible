@@ -779,7 +779,11 @@
     "select": "Select",
     "newProject": "New project",
     "pTitle": "Title",
-    "pCreate": "Create project"
+    "pCreate": "Create project",
+    "name": "Your name",
+    "nameHint": "Shown as initials in the round sign at the top right.",
+    "nameSave": "Save name",
+    "nameSaved": "Your name is saved."
   },
   "write": {
     "title": "Write",
@@ -1129,9 +1133,19 @@
         "flagOk": "Picture {n} fits",
         "flagBad": "Picture {n} stands out",
         "play": "Film runs through once",
-        "deliver": "Version is in the gallery"
+        "deliver": "Version is in the gallery",
+        "gapCut": "Pause {n} cut out",
+        "trim": "Picture {n} trimmed",
+        "trimBeat": "Picture {n} set on the beat",
+        "mixPoint": "Level set"
       }
-    }
+    },
+    "paces": [
+      "Real time",
+      "Fast",
+      "Turbo"
+    ],
+    "realTime": "Real cutting time {x} of {y}"
   },
   "material": {
     "title": "Material",
@@ -1542,7 +1556,7 @@
     "cutFilm": "Edit the film",
     "meta": "{n} shots · {s}",
     "noShots": "No shots yet",
-    "allStations": "All stations",
+    "menu": "Menu",
     "close": "Close",
     "allProjects": "All projects",
     "switchTo": "Switch to",
