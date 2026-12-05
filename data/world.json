@@ -1,0 +1,196 @@
+{
+ "places": [
+  {
+   "img": "t_terrace.jpg",
+   "name": {
+    "de": "Terrasse, goldene Stunde",
+    "en": "Terrace, golden hour",
+    "es": "Terraza, hora dorada"
+   }
+  },
+  {
+   "img": "t_pier.jpg",
+   "name": {
+    "de": "Steg, goldene Stunde",
+    "en": "Pier, golden hour",
+    "es": "Muelle, hora dorada"
+   }
+  },
+  {
+   "img": "t_sunset.jpg",
+   "name": {
+    "de": "Terrasse, Sonnenuntergang",
+    "en": "Terrace, sunset",
+    "es": "Terraza, atardecer"
+   }
+  },
+  {
+   "img": "t_nightterrace.jpg",
+   "name": {
+    "de": "Terrasse, Nacht",
+    "en": "Terrace, night",
+    "es": "Terraza, noche"
+   }
+  },
+  {
+   "img": "t_nightpier.jpg",
+   "name": {
+    "de": "Steg, Nacht mit Laternen",
+    "en": "Pier, night with lanterns",
+    "es": "Muelle, noche con linternas"
+   }
+  },
+  {
+   "img": "t_olive.jpg",
+   "name": {
+    "de": "Pfad zu den Pavillons",
+    "en": "Path to the pavilions",
+    "es": "Sendero hacia los pabellones"
+   }
+  }
+ ],
+ "missing": [
+  {
+   "name": {
+    "de": "Rückansicht der Terrasse",
+    "en": "Rear view of the terrace",
+    "es": "Vista trasera de la terraza"
+   },
+   "shots": [
+    18
+   ]
+  },
+  {
+   "name": {
+    "de": "Tisch über dem Meer",
+    "en": "Table above the sea",
+    "es": "Mesa sobre el mar"
+   },
+   "shots": [
+    21,
+    30,
+    31
+   ]
+  },
+  {
+   "name": {
+    "de": "Weltküste",
+    "en": "World coast",
+    "es": "Costa del mundo"
+   },
+   "shots": [
+    29
+   ]
+  }
+ ],
+ "hero": {
+  "name": {
+   "de": "Der Bauherr (Juan)",
+   "en": "The builder (Juan)",
+   "es": "El constructor (Juan)"
+  },
+  "desc": {
+   "de": "Hauptfigur. Marineblaues Strickpolo, sandfarbene Leinenhose, beide Arme tätowiert.",
+   "en": "Main character. Navy knit polo, sand-colored linen trousers, both arms tattooed.",
+   "es": "Personaje principal. Polo de punto azul marino, pantalón de lino color arena, ambos brazos tatuados."
+  },
+  "views": {
+   "front": "m_0.jpg",
+   "side": null,
+   "back": "m_1.jpg",
+   "full": null,
+   "face": "m_2.jpg"
+  }
+ },
+ "chars": [
+  {
+   "img": "c_woman.jpg",
+   "name": {
+    "de": "Die Frau im Kleid",
+    "en": "The woman in the dress",
+    "es": "La mujer del vestido"
+   },
+   "views": 1
+  },
+  {
+   "img": "c_oldwoman.jpg",
+   "name": {
+    "de": "Ältere Dame",
+    "en": "Older lady",
+    "es": "Señora mayor"
+   },
+   "views": 1
+  },
+  {
+   "img": "c_oldman.jpg",
+   "name": {
+    "de": "Älterer Herr",
+    "en": "Older gentleman",
+    "es": "Caballero mayor"
+   },
+   "views": 1
+  },
+  {
+   "img": "c_grandmother.jpg",
+   "name": {
+    "de": "Dorfgroßmutter",
+    "en": "Village grandmother",
+    "es": "Abuela del pueblo"
+   },
+   "views": 1
+  },
+  {
+   "img": "c_traveler.jpg",
+   "name": {
+    "de": "Junge Reisende",
+    "en": "Young traveler",
+    "es": "Joven viajera"
+   },
+   "views": 1
+  },
+  {
+   "img": "c_scarf.jpg",
+   "name": {
+    "de": "Frau mit Tuch",
+    "en": "Woman with scarf",
+    "es": "Mujer con pañuelo"
+   },
+   "views": 1
+  },
+  {
+   "img": "c_young.jpg",
+   "name": {
+    "de": "Junger Mann in Leinen",
+    "en": "Young man in linen",
+    "es": "Joven vestido de lino"
+   },
+   "views": 1
+  }
+ ],
+ "props": [
+  {
+   "img": "a_boat.jpg",
+   "name": {
+    "de": "Mahagoni-Runabout",
+    "en": "Mahogany runabout",
+    "es": "Lancha de caoba"
+   },
+   "shots": [
+    5,
+    27
+   ]
+  },
+  {
+   "img": "a_bag.jpg",
+   "name": {
+    "de": "Lederreisetasche",
+    "en": "Leather travel bag",
+    "es": "Bolsa de viaje de cuero"
+   },
+   "shots": [
+    7,
+    16
+   ]
+  }
+ ]
+}

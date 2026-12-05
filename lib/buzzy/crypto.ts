@@ -1,0 +1,4 @@
+import {createCipheriv,createDecipheriv,randomBytes} from 'node:crypto'
+function key(){const b=Buffer.from(process.env.BUZZY_TOKEN_ENCRYPTION_KEY??'','base64');if(b.length!==32)throw new Error('missing_token_encryption_key');return b}
+export function seal(value:unknown,userId:string){const iv=randomBytes(12),c=createCipheriv('aes-256-gcm',key(),iv);c.setAAD(Buffer.from(userId));const data=Buffer.concat([c.update(JSON.stringify(value)),c.final()]);return [iv,c.getAuthTag(),data].map(b=>b.toString('base64url')).join('.')}
+export function unseal<T>(value:string,userId:string):T{const [iv,tag,data]=value.split('.').map(s=>Buffer.from(s,'base64url'));const d=createDecipheriv('aes-256-gcm',key(),iv);d.setAAD(Buffer.from(userId));d.setAuthTag(tag);return JSON.parse(Buffer.concat([d.update(data),d.final()]).toString())}

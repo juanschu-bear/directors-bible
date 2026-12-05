@@ -1,0 +1,8 @@
+{
+ "1":{"text":"Five synthetic fixture directions","directions":[{"title":"A","concept":"A table"},{"title":"B","concept":"A pier"},{"title":"C","concept":"A room"},{"title":"D","concept":"A journey"},{"title":"E","concept":"A meeting"}],"recommendation":1},
+ "2":{"text":"A person arrives and joins the table."},
+ "3":{"text":"One scene: a person arrives. Dialogue: Hello."},
+ "4":{"text":"A pale terrace","assets":[{"kind":"location","name":"Test terrace","description":"Pale stone","prompt":"A pale limestone terrace"}],"rules":[{"name":"Test stone","category":"Terrace","severity":"blocker","prompt_text":"Pale stone","check_text":"Stone is pale","applies_to":{"all":true}}]},
+ "5":{"text":"One character","assets":[{"kind":"character","name":"Test character","description":"Blue shirt","prompt":"Person with blue shirt"}],"rules":[{"name":"Test wardrobe","category":"People","severity":"warning","prompt_text":"Blue shirt","check_text":"Shirt is blue","applies_to":{"all":true}}]},
+ "7":{"text":"All required references accounted for."}
+}

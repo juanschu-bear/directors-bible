@@ -1,0 +1,4 @@
+export type NarrationText={position:number;shotFrom:number;shotTo:number;text:string}
+export const narrationInstruction='Narration only: nobody speaks these lines on camera. Never put narration into a clip prompt or video generation. Add it only during final assembly over the specified shots, starting at the beginning of the first listed shot. On-camera dialogue takes priority and must never be covered.'
+export function narrationSection(lines:NarrationText[]){return lines.length?'NARRATION\n'+narrationInstruction+'\n\n'+lines.map(n=>`${n.position}. Shots ${n.shotFrom}–${n.shotTo}: ${n.text}`).join('\n\n'):''}
+export function narrationAudioSection(lines:(NarrationText&{decision:string|null;url:string})[]){const approved=lines.filter(n=>n.decision==='approved');return approved.length?'NARRATION\n'+narrationInstruction+'\nLinks are valid for 24 hours.\n\n'+approved.map(n=>`${n.position}. Shots ${n.shotFrom}–${n.shotTo}: ${n.text}\n${n.url}`).join('\n\n'):''}

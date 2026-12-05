@@ -1,0 +1,90 @@
+import { createClient } from './supabase/client'
+import { CLIP_LIMIT } from './direct-upload-validation'
+import { MUSIC_LIMIT, musicType } from './variants-validation'
+
+async function post<T>(url: string, body: unknown): Promise<T> {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'upload_failed')
+  return json
+}
+type Link = { path: string; token: string }
+async function send(bucket: string, link: Link, body: Blob, contentType: string) {
+  const sent = await createClient().storage.from(bucket).uploadToSignedUrl(link.path, link.token, body, { contentType, cacheControl: '3600' })
+  if (sent.error) { console.error('storage_upload_failed', sent.error.message); throw new Error('storage_upload_failed') }
+}
+
+/** Reads length and size from the film itself and takes 1 frame as its preview image. */
+function inspect(file: File): Promise<{ duration: number; width: number; height: number; thumb: Blob | null }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const video = document.createElement('video')
+    const end = () => URL.revokeObjectURL(url)
+    video.preload = 'auto'
+    video.muted = true
+    video.playsInline = true
+    video.onerror = () => { end(); reject(new Error('unreadable_video')) }
+    video.onloadedmetadata = () => { video.currentTime = Math.min(1, video.duration / 2) }
+    video.onseeked = () => {
+      const { duration, videoWidth: width, videoHeight: height } = video
+      const scale = Math.min(1, 720 / Math.max(width, height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.round(width * scale)
+      canvas.height = Math.round(height * scale)
+      canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height)
+      canvas.toBlob((thumb) => { end(); resolve({ duration, width, height, thumb }) }, 'image/jpeg', 0.82)
+    }
+    video.src = url
+  })
+}
+
+export async function uploadVariant(file: File, projectId: string) {
+  if (file.size > CLIP_LIMIT) throw new Error('file_too_large')
+  const contentType = file.type === 'video/quicktime' ? 'video/quicktime' : 'video/mp4'
+  const { duration, width, height, thumb } = await inspect(file)
+  if (!duration || !width || !height) throw new Error('unreadable_video')
+  const title = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'Video'
+  const intent = await post<{ id: string; bucket: string; video: Link; thumb: Link | null }>('/api/variants/sign', {
+    projectId, title, duration: Math.round(duration * 100) / 100, width, height, contentType, size: file.size, ...(thumb ? { thumbType: 'image/jpeg' } : {}),
+  })
+  await send(intent.bucket, intent.video, file, contentType)
+  if (thumb && intent.thumb) await send(intent.bucket, intent.thumb, thumb, 'image/jpeg').catch(() => undefined)
+  await post('/api/variants/complete', { id: intent.id })
+}
+
+/** A clip brought in from outside: it keeps its file name, so numbered files stay in order. */
+export async function uploadClip(file: File, projectId: string, folder = '') {
+  if (file.size > CLIP_LIMIT) throw new Error('file_too_large')
+  const contentType = file.type === 'video/quicktime' ? 'video/quicktime' : 'video/mp4'
+  const { duration, width, height, thumb } = await inspect(file)
+  if (!duration || !width || !height) throw new Error('unreadable_video')
+  const name = file.name.replace(/\.[^.]+$/, '').trim().slice(0, 120) || 'Clip'
+  const intent = await post<{ id: string; bucket: string; video: Link; thumb: Link | null }>('/api/clips/sign', {
+    projectId, name, folder: folder.trim().slice(0, 80), duration: Math.round(duration * 100) / 100, width, height, contentType, size: file.size, ...(thumb ? { thumbType: 'image/jpeg' } : {}),
+  })
+  await send(intent.bucket, intent.video, file, contentType)
+  if (thumb && intent.thumb) await send(intent.bucket, intent.thumb, thumb, 'image/jpeg').catch(() => undefined)
+  await post('/api/clips/complete', { id: intent.id })
+}
+
+function audioLength(file: File): Promise<number | undefined> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file)
+    const audio = new Audio()
+    const end = (v?: number) => { URL.revokeObjectURL(url); resolve(v && Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : undefined) }
+    audio.onloadedmetadata = () => end(audio.duration)
+    audio.onerror = () => end()
+    audio.src = url
+  })
+}
+
+export async function uploadMusic(file: File, projectId: string) {
+  if (file.size > MUSIC_LIMIT) throw new Error('file_too_large')
+  const contentType = musicType(file.name, file.type)
+  if (!contentType) throw new Error('invalid_media_type')
+  const duration = await audioLength(file)
+  const name = file.name.replace(/\.[^.]+$/, '').trim().slice(0, 120) || 'Track'
+  const intent = await post<{ id: string; bucket: string } & Link>('/api/music/sign', { projectId, name, contentType, size: file.size, ...(duration ? { duration } : {}) })
+  await send(intent.bucket, intent, file, contentType)
+  await post('/api/music/complete', { id: intent.id })
+}

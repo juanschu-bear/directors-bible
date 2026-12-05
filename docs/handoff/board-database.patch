@@ -1,0 +1,13 @@
+--- a/app/[lang]/page.tsx
++++ b/app/[lang]/page.tsx
+@@ -1,7 +1,9 @@
+ import { getDictionary, getLocale } from './dictionaries'
+-import { shots, totalDuration, formatSeconds } from '@/lib/shots'
++import { listShots, formatSeconds } from '@/lib/shots'
+ 
+ export default async function BoardPage() {
++  const shots = await listShots()
++  const totalDuration = shots.reduce((sum, shot) => sum + shot.dur, 0)
+   const lang = await getLocale()
+   const dict = await getDictionary()
+   const t = dict.board

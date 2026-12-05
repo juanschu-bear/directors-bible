@@ -9,9 +9,12 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "app/.well-known/workflow/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Deno code, deployed to Supabase, not part of the web app:
+    "supabase/functions/**",
   ]),
 ]);
 

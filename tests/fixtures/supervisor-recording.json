@@ -1,0 +1,23 @@
+{
+  "recordedAt": "2026-11-28T23:50:12.350Z",
+  "source": "Live Anthropic vision call with synthetic solid-color image; no user media",
+  "request": {
+    "system": "Return only JSON {\"verdict\":\"pass|fix\",\"checks\":[{\"ruleId\":\"composition\",\"result\":\"pass|fail|unclear\",\"note\":\"reason\"}],\"promptFix\":\"one sentence\"}. Do not guess unseen content.",
+    "prompt": "Check this synthetic image. The required shot is an eye-level close-up of a chair. If the requested object is not visible, say unclear and verdict fix.",
+    "images": [
+      {
+        "base64": "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAIAAABMXPacAAAACXBIWXMAAAPoAAAD6AG1e1JrAAABv0lEQVR4nO3VSREDQRADwcU4aIyl0BqGHp0RQlC6vveL3g7Ch/6bRpABMaDLLdSAGNA8hhrQHIQJ6qZ8QAxoHkMNaA7CBHVTPiAGNI+hBjQHYYK6KR8QA5rHUAOagzBB3ZQPiAHNY6gBzUGYoG7KB8SA5jHUgOYgTFA35QNiQPMYakBzECaom/IBMaB5DDWgOQgT1E35gBjQPIYa0ByECeqmfEAMaB5DDWgOwgR1Uz4gBjSPoQY0B2GCuikfEAOax1ADmoMwQd2UD4gBzWOoAc1BmKBuygfEgOYx1IDmIExQN+UDYkDzGGpAcxAmqJvyATGgeQw1oDkIE9RN+YAY0DyGGtAchAnqpnxADGgeQw1oDsIEdVM+IAY0j6EGNAdhgropHxADmsdQA5qDMEHdlA+IAc1jqAHNQZigbsoHxIDmMdSA5iBMUDflA2JA8xhqQHMQJqib8gExoHkMNaA5CBPUTfmAGNA8hhrQHIQJ6qZ8QAxoHkMNaA7CBHVTPiAGNI+hBjQHYYK6KR8QA5rHUAOagzBB3ZQPiAHNY6gBzUGYoG7KB8SA5jHUgOYgTFA35QNiQPMYakBzECaoOYuJ/sqcBTjd2tlUAAAAAElFTkSuQmCC",
+        "mime": "image/png"
+      }
+    ],
+    "maxTokens": 1000
+  },
+  "result": {
+    "text": "{\"verdict\":\"fix\",\"checks\":[{\"ruleId\":\"composition\",\"result\":\"unclear\",\"note\":\"The image shows only a flat, uniform blue-gray field with no visible chair, no discernible camera angle, and no framing cues. An eye-level close-up of a chair cannot be confirmed.\"}],\"promptFix\":\"Specify a clearly visible chair as the main subject, framed as a close-up from eye level, with its shape, seat, and legs identifiable against a distinct background.\"}",
+    "model": "claude-sonnet-5-5",
+    "usage": {
+      "input_tokens": 164,
+      "output_tokens": 160
+    }
+  }
+}

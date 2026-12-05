@@ -1,0 +1,7 @@
+import {listBlocks,listMediaExports} from '@/lib/video'
+import {configureBlock,splitBlock,mergeBlocks,reorderBlocks,decideTry,createFinalCut} from '@/lib/video-actions'
+import {generateVoiceScript} from '@/lib/voice-actions'
+import {apiError} from '@/lib/http'
+export const maxDuration=300
+export async function GET(request:Request){try{const p=new URL(request.url).searchParams;return Response.json(p.get('view')==='exports'?await listMediaExports(p.get('projectId')??undefined):await listBlocks(p.get('projectId')??undefined),{headers:{'Cache-Control':'no-store'}})}catch(e){return apiError(e)}}
+export async function POST(request:Request){try{if(request.headers.get('origin')!==new URL(request.url).origin)return Response.json({error:'invalid_origin'},{status:403});const {action,...p}=await request.json();switch(action){case 'configure':return Response.json(await configureBlock(p.blockId,p.config));case 'split':await splitBlock(p.projectId,p.blockId,p.afterShot);break;case 'merge':await mergeBlocks(p.projectId,p.firstId,p.secondId);break;case 'reorder':await reorderBlocks(p.projectId,p.blockIds);break;case 'decide':return Response.json(await decideTry(p.tryId,p.decision));case 'finalCut':return Response.json(await createFinalCut(p.projectId),{status:202});case 'voice':return Response.json(await generateVoiceScript(p.projectId));default:return Response.json({error:'invalid_action'},{status:400})}return Response.json({ok:true})}catch(e){return apiError(e)}}
