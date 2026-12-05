@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { STATIONS, MENU_PATH, locate, standing, labelText, type FilmCounts } from '../lib/menu'
+import { STATIONS, MENU_PATH, locate, standing, labelText, initialsOf, type FilmCounts } from '../lib/menu'
 import de from '../app/[lang]/dictionaries/de.json'
 import en from '../app/[lang]/dictionaries/en.json'
 import es from '../app/[lang]/dictionaries/es.json'
@@ -86,4 +86,13 @@ test('all 3 languages name every page, every station and every sentence of the r
     assert.deepEqual(Object.keys(d.rail), sentences)
     for (const k of sentences) assert.ok((d.rail as Record<string, string>)[k], k)
   }
+})
+
+test('the round sign shows the initials of the name, or of the mail address without one', () => {
+  assert.equal(initialsOf('Juan Schubert', 'juanschu@example.com'), 'JS')
+  assert.equal(initialsOf('  Ana María de la Cruz ', 'x@example.com'), 'AC')
+  assert.equal(initialsOf('Björk', 'x@example.com'), 'BJ')
+  assert.equal(initialsOf('', 'juanschu@example.com'), 'JU')
+  assert.equal(initialsOf('', 'juan.schubert@example.com'), 'JS')
+  assert.equal(initialsOf('', ''), '')
 })

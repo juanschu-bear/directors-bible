@@ -779,7 +779,11 @@
     "select": "Auswählen",
     "newProject": "Neues Projekt",
     "pTitle": "Titel",
-    "pCreate": "Projekt anlegen"
+    "pCreate": "Projekt anlegen",
+    "name": "Dein Name",
+    "nameHint": "Steht als Kürzel im Kreis oben rechts.",
+    "nameSave": "Namen speichern",
+    "nameSaved": "Dein Name ist gespeichert."
   },
   "write": {
     "title": "Schreiben",
@@ -1129,9 +1133,19 @@
         "flagOk": "Bild {n} passt",
         "flagBad": "Bild {n} fällt auf",
         "play": "Film läuft einmal durch",
-        "deliver": "Fassung liegt in der Galerie"
+        "deliver": "Fassung liegt in der Galerie",
+        "gapCut": "Pause {n} herausgeschnitten",
+        "trim": "Bild {n} gekürzt",
+        "trimBeat": "Bild {n} auf den Takt gelegt",
+        "mixPoint": "Lautstärke gesetzt"
       }
-    }
+    },
+    "paces": [
+      "Echtzeit",
+      "Schnell",
+      "Turbo"
+    ],
+    "realTime": "Echte Schnittzeit {x} von {y}"
   },
   "material": {
     "title": "Material",
@@ -1542,7 +1556,7 @@
     "cutFilm": "Film schneiden",
     "meta": "{n} Shots · {s}",
     "noShots": "Noch keine Shots",
-    "allStations": "Alle Stationen",
+    "menu": "Menü",
     "close": "Schließen",
     "allProjects": "Alle Projekte",
     "switchTo": "Wechseln zu",
