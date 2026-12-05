@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pickIdeas, creditSummary, needsOf, heroOf, START_TARGET, RUNNING } from '../lib/start-shared'
+import { pickIdeas, creditSummary, needsOf, heroOf, START_TARGET, RUNNING, awaitsDecision } from '../lib/start-shared'
 import type { StartFilm } from '../lib/start-shared'
 
 const idea = (title: string) => ({ title, concept: 'So geht es weiter.', hook: 'Erster Satz', mind: '', figures: [], resolution: '', world: '' })
@@ -50,4 +50,13 @@ test('the start page only sends you to pages of a film', () => {
 test('a job counts as running in every state the production page treats as active', () => {
   for (const st of ['queued', 'running', 'submitting', 'executing', 'polling', 'checking', 'retry_ready']) assert.ok((RUNNING as readonly string[]).includes(st), st)
   for (const st of ['complete', 'failed', 'needs_juan', 'quoted', 'cancelled']) assert.ok(!(RUNNING as readonly string[]).includes(st), st)
+})
+
+test('a job waits for a decision only while nobody settled it and its shot has no approved image', () => {
+  const ok = new Set(['s1'])
+  assert.equal(awaitsDecision({ status: 'needs_juan', settled_at: null, shot_id: 's2' }, ok), true)
+  assert.equal(awaitsDecision({ status: 'needs_juan', settled_at: null, shot_id: 's1' }, ok), false)
+  assert.equal(awaitsDecision({ status: 'needs_juan', settled_at: '2026-12-05T10:00:00Z', shot_id: 's2' }, ok), false)
+  assert.equal(awaitsDecision({ status: 'needs_juan', settled_at: null, shot_id: null }, ok), true)
+  assert.equal(awaitsDecision({ status: 'complete', settled_at: null, shot_id: 's2' }, ok), false)
 })

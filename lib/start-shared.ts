@@ -27,6 +27,14 @@ export type StartData = { /** When the page was read, so times read like "2 minu
 
 /** Job states in which a picture or clip is still being made: the same list the production page treats as active. */
 export const RUNNING = ['queued', 'running', 'submitting', 'executing', 'polling', 'checking', 'retry_ready'] as const
+/**
+ * A job still waits for a decision when it needs one, nobody settled it, and its shot has no approved image yet:
+ * an approved image makes an older failed attempt history, whatever its state says.
+ */
+export function awaitsDecision(j: { status: string; settled_at: string | null; shot_id: string | null }, approvedShots: Set<string>) {
+  return j.status === 'needs_juan' && !j.settled_at && !(j.shot_id && approvedShots.has(j.shot_id))
+}
+
 /** A live cut that has said nothing for this long is taken as left behind, not as running. */
 export const CUT_QUIET_MS = 2 * 60 * 60 * 1000
 
