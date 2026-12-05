@@ -1632,6 +1632,7 @@
     "ideasText": "When you work out an idea, it becomes a film and moves up to “What you produce”.",
     "ideasNone": "No open ideas yet. Share a video in Inspiration and they'll show up here.",
     "develop": "Work out as a film",
-    "from": "from “{t}”"
+    "from": "from “{t}”",
+    "allFilms": "All films"
   }
 }
