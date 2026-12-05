@@ -22,8 +22,6 @@ const HOUSE = <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"
 export function FilmRail({ lang, stations, labels, foot }: Props & { foot: ReactNode }) {
   const pathname = usePathname()
   const at = locate(pathname, lang)
-  // The start page stands above all films, so no film's way is shown there.
-  if (isStart(pathname, lang)) return null
   const href = (item: MenuItem) => `/${lang}${MENU_PATH[item]}`
   const onHome = at.item === 'board'
   // On a page outside the stations, the card shows where the film stands.
@@ -78,7 +76,6 @@ export function FilmRail({ lang, stations, labels, foot }: Props & { foot: React
 export function StationTabs({ lang, stations, next }: Pick<Props, 'lang' | 'stations'> & { next: { item: MenuItem; label: string } | null }) {
   const pathname = usePathname()
   const at = locate(pathname, lang)
-  if (isStart(pathname, lang)) return null
   const s = stations.find((x) => x.key === at.station)
   if (!s) return null
   return (
@@ -89,11 +86,6 @@ export function StationTabs({ lang, stations, next }: Pick<Props, 'lang' | 'stat
       </div>
     </div>
   )
-}
-
-/** Inside a film the header shows the film with its projects; the start page stands above all films and shows none. */
-export function FilmOrStart({ lang, start, children }: { lang: string; start: ReactNode; children: ReactNode }) {
-  return isStart(usePathname(), lang) ? start : children
 }
 
 /** The way back to the start page, always in the header: a house with its name, marked while you are there. */
