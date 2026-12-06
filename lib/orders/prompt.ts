@@ -53,7 +53,7 @@ ${styleList(o.styleNames)}`
 
 export const PLAN_SYSTEM = `You are the director of a video platform. You cut spoken material into finished videos. You get the transcript as numbered sentences per clip, the moments found in it, the other clips that can serve as pictures, the order, and how many different videos to cut.
 Rules for every cut:
-- keep: the sentences that stay, in the order they play. Usually the clip's own order. Drop false starts, repeated attempts, filler-only sentences, and anything that does not carry. With a length limit, keep the strongest stretch that still tells something whole, and stay under the limit.
+- keep: the sentences that stay, in the order they play. Usually the clip's own order. Drop false starts, repeated attempts, filler-only sentences, and anything that does not carry. With a length limit, keep the strongest stretch that still tells something whole, use most of the time (aim for at least 80 % of the limit when the material has enough that carries), and stay under the limit.
 - The first kept sentence must make people stay: start with the strongest line if the material allows it without breaking the meaning.
 - zoom: indexes into keep (0-based) of the sentences where the camera moves in on the speaker: the punchlines and key statements, at most every third sentence, never 2 in a row.
 - broll: only from the listed picture clips, never from the clip that is speaking. at = index into keep. from = second in the picture clip, dur = 2 to 5 seconds. Only where the picture really shows what the sentence talks about. None is better than a wrong one.
