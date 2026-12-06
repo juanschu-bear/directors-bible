@@ -227,3 +227,15 @@ export function frameAt(frames: OrderFrames, clipId: string, t: number) {
   return best.path
 }
 
+
+/**
+ * How a clip fills a version of another shape. A version wider than the clip (a vertical clip in 16:9) shows the whole picture
+ * over a blurred copy of itself; filling it would cut a thin band out of the face. A version narrower than the clip is framed as
+ * the director chose. Clips of about the same shape simply fill the frame.
+ */
+export function fitFor(clip: { width: number; height: number }, out: { width: number; height: number }, crop?: { mode: 'cover' | 'frame'; x: number }): { fit: 'cover' | 'frame'; x: number } {
+  const clipAr = clip.width / Math.max(1, clip.height), outAr = out.width / Math.max(1, out.height)
+  if (outAr > clipAr + 0.1) return { fit: 'frame', x: 0.5 }
+  if (outAr < clipAr - 0.1 && crop) return { fit: crop.mode, x: crop.x }
+  return { fit: 'cover', x: 0.5 }
+}

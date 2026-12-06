@@ -20,7 +20,7 @@ import { createSeriesFor, startSeriesFor } from '../series/data'
 import { orderRenderScript } from './render-script'
 import { orderFramesScript } from './frames-script'
 import { jsonOf, PLAN_SYSTEM } from './prompt'
-import { cleanTitle, cutParts, cutPlanSchema, frameAt, groupsOf, outputsOf, partsLength, sentences, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderFrames, type OrderOutput, type OrderSpec } from './shared'
+import { cleanTitle, cutParts, cutPlanSchema, fitFor, frameAt, groupsOf, outputsOf, partsLength, sentences, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderFrames, type OrderOutput, type OrderSpec } from './shared'
 
 /**
  * The director in the cloud. It waits until the clips are read, plans the cut with the model, renders every version on its own,
@@ -365,11 +365,7 @@ export async function renderOutput(orderId: string, index: number) {
     feed.push({ step: 'check', kind: 'busy', data: { text: L(`${out.title} wird geschnitten`, `Cutting ${out.title}`, `Cortando ${out.title}`) } })
     const { width, height } = FORMATS[out.format]
     // A version narrower than its material is framed as the director chose; everything else fills the frame from the middle.
-    const fits = clips.map((c, i) => {
-      const crop = g.crop.find((x) => x.clip === i)
-      const narrower = width / height < Number(c.width) / Number(c.height) - 0.1
-      return narrower && crop ? { fit: crop.mode, x: crop.x } : { fit: 'cover' as const, x: 0.5 }
-    })
+    const fits = clips.map((c, i) => fitFor({ width: Number(c.width), height: Number(c.height) }, { width, height }, g.crop.find((x) => x.clip === i)))
     const words = wordsOnTimeline(g.parts.map((p) => ({ from: p.from, to: p.to, words: reads.find((r) => r.clip_id === g.sources[p.source])?.words ?? [] })))
     const duration = partsLength(g.parts)
     const ass = out.style ? buildAss({ width, height, duration, words, style: out.style, title: g.title }) : ''

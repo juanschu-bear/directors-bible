@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildAss, CAPTION_STYLES } from '../lib/series/captions'
-import { cleanTitle, cutParts, frameAt, outputsOf, partsLength, sentences, toSpec, understoodSchema, videoCount, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
+import { cleanTitle, cutParts, fitFor, frameAt, outputsOf, partsLength, sentences, toSpec, understoodSchema, videoCount, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
 import { jsonOf } from '../lib/orders/prompt'
 import type { Word } from '../lib/moments/shared'
 
@@ -144,4 +144,16 @@ test('every piece finds the picture of its moment', () => {
   assert.equal(frameAt(frames, 'c1', 8), 'b')
   assert.equal(frameAt(frames, 'c1', 30), 'c')
   assert.equal(frameAt(frames, 'nope', 2), null)
+})
+
+test('a vertical clip in a landscape version keeps the whole picture instead of a zoomed band', () => {
+  const tall = { width: 1080, height: 1920 }, wide = { width: 1920, height: 1080 }
+  assert.deepEqual(fitFor(tall, wide), { fit: 'frame', x: 0.5 })
+  assert.deepEqual(fitFor(tall, wide, { mode: 'cover', x: 0.3 }), { fit: 'frame', x: 0.5 })
+  // Same shape: fills the frame.
+  assert.deepEqual(fitFor(tall, { width: 1080, height: 1920 }), { fit: 'cover', x: 0.5 })
+  // Narrower: the director's framing.
+  assert.deepEqual(fitFor(wide, { width: 1080, height: 1920 }, { mode: 'cover', x: 0.7 }), { fit: 'cover', x: 0.7 })
+  assert.deepEqual(fitFor(wide, { width: 1080, height: 1080 }, { mode: 'frame', x: 0.5 }), { fit: 'frame', x: 0.5 })
+  assert.deepEqual(fitFor(wide, { width: 1080, height: 1920 }), { fit: 'cover', x: 0.5 })
 })
