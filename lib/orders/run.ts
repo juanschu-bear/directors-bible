@@ -19,7 +19,7 @@ import { FORMATS } from '../series/plan'
 import { createSeriesFor, startSeriesFor } from '../series/data'
 import { orderRenderScript } from './render-script'
 import { jsonOf, PLAN_SYSTEM } from './prompt'
-import { cleanTitle, cutParts, cutPlanSchema, outputsOf, partsLength, sentences, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderOutput, type OrderSpec } from './shared'
+import { cleanTitle, cutParts, cutPlanSchema, groupsOf, outputsOf, partsLength, sentences, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderOutput, type OrderSpec } from './shared'
 
 /**
  * The director in the cloud. It waits until the clips are read, plans the cut with the model, renders every version on its own,
@@ -30,7 +30,7 @@ const DICT = { de, en, es }
 const READ_SILENT_MS = 15 * 60 * 1000
 const L = (d: string, e: string, s: string): Txt => ({ de: d, en: e, es: s })
 
-export type OrderGroup = { clips: number[]; sources: string[]; title: string; parts: CutPart[]; crop: CutPlan['crop'] }
+export type OrderGroup = { clips: number[]; video?: number; sources: string[]; title: string; parts: CutPart[]; crop: CutPlan['crop'] }
 export type OrderPlan = { groups: OrderGroup[] }
 type Row = { id: string; user_id: string; project_id: string; status: string; stage: string; wish: string; lang: Lang; clip_ids: string[]; spec: OrderSpec; plan: OrderPlan | null; outputs: OrderOutput[]; cut_session_id: string | null; series_id: string | null; error: string | null }
 type Clip = { id: string; name: string; duration: number; width: number; height: number; file_path: string; thumbnail_path: string | null; content_type: string; byte_size: number }
@@ -110,9 +110,9 @@ export async function planOrder(orderId: string, provider: AIProvider = new Anth
       // Material with a reading first: the director knows what is in it.
       pictures = pictures.sort((a, b) => Number(!!pictureReads.find((r) => r.clip_id === b.id)?.summary) - Number(!!pictureReads.find((r) => r.clip_id === a.id)?.summary)).slice(0, 14)
     }
-    const groups = o.spec.group === 'together' && clips.length > 1 ? [clips.map((_, i) => i)] : clips.map((_, i) => [i])
+    const groups = groupsOf(o.spec, clips.length)
     const planned: OrderGroup[] = []
-    for (const g of groups) planned.push(await planGroup(o, g.map((i) => clips[i]), reads, pictures, pictureReads, provider, g))
+    for (const g of groups) planned.push(...(await planGroup(o, g.map((i) => clips[i]), reads, pictures, pictureReads, provider, g)))
     const styleNames = DICT[o.lang].series.styleNames as Record<string, string>
     const outputs = outputsOf(o.spec, clips.map((c) => c.name), o.lang, styleNames)
     const session = await beginCut(o.user_id, o.project_id, o.spec.summary || clips[0]?.name || 'Director')
@@ -133,22 +133,29 @@ async function thumbBase64(path: string | null) {
   return Buffer.from(await f.data.arrayBuffer()).toString('base64')
 }
 
-/** The model plans 1 version of a group of clips. If its answer cannot be read, the cut keeps every sentence in order: never nothing. */
-async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip[], pictureReads: Read[], provider: AIProvider, group: number[]): Promise<OrderGroup> {
+/**
+ * The model plans the videos of a group of clips: 1 cut per video, each with its own sentences. If its answer cannot be read,
+ * the sentences are shared out in order, so every video still gets its own part of the material: never nothing.
+ */
+async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip[], pictureReads: Read[], provider: AIProvider, group: number[]): Promise<OrderGroup[]> {
   const all = [...speaking, ...pictures]
+  const n = Math.max(1, o.spec.videos ?? 1)
   const cutClips: CutClip[] = all.map((c) => {
     const r = [...reads, ...pictureReads].find((x) => x.clip_id === c.id)
     const words = speaking.includes(c) && Array.isArray(r?.words) ? r!.words : []
     return { duration: Number(c.duration), words, sentences: sentences(words), video: true }
   })
   const maxS = o.spec.length === 'full' ? null : o.spec.length
-  const fallback: CutPlan = { title: '', keep: cutClips.flatMap((c, i) => (i < speaking.length ? c.sentences.map((_, s) => ({ clip: i, s })) : [])), zoom: [], broll: [], crop: [] }
-  let plan = fallback
+  const every = cutClips.flatMap((c, i) => (i < speaking.length ? c.sentences.map((_, s) => ({ clip: i, s })) : []))
+  // Fallback: the sentences in order, cut into n equal stretches.
+  const fallbacks: CutPlan[] = Array.from({ length: n }, (_, v) => ({ title: '', keep: every.slice(Math.floor((every.length * v) / n), Math.floor((every.length * (v + 1)) / n)), zoom: [], broll: [], crop: [] }))
+  const plans: CutPlan[] = [...fallbacks]
   const hasWords = cutClips.slice(0, speaking.length).some((c) => c.sentences.length)
   if (hasWords) {
     const prompt = [
+      `Videos to cut: ${n}.`,
       `Order: ${o.spec.summary || o.wish}`,
-      `Length limit: ${maxS ? `${maxS} s` : 'none, keep everything that carries'}. Pauses out: ${o.spec.pauses}. Move in on the speaker: ${o.spec.zoom}. Pictures over the speaker: ${o.spec.broll && pictures.length > 0}. Captions: ${o.spec.captions.length > 0}.`,
+      `Length limit per video: ${maxS ? `${maxS} s` : 'none, keep everything that carries'}. Pauses out: ${o.spec.pauses}. Move in on the speaker: ${o.spec.zoom}. Pictures over the speaker: ${o.spec.broll && pictures.length > 0}. Captions: ${o.spec.captions.length > 0}.`,
       ...speaking.map((c, i) => {
         const r = reads.find((x) => x.clip_id === c.id)
         const moments = (r?.moments ?? []).map((m) => `  ${m.kind} ${m.from.toFixed(1)}-${m.to.toFixed(1)}: ${m.title}`).join('\n')
@@ -159,25 +166,36 @@ async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip
     ].join('\n\n')
     const images = (await Promise.all(speaking.map((c) => thumbBase64(c.thumbnail_path)))).filter((b): b is string => !!b).map((base64) => ({ base64, mime: 'image/jpeg' as const }))
     try {
-      const result = await provider.stream({ system: PLAN_SYSTEM, prompt, images, maxTokens: 6000 }, () => {})
-      const read = cutPlanSchema.safeParse(jsonOf(result.text))
-      if (read.success && read.data.keep.some((k) => k.clip < speaking.length && cutClips[k.clip]?.sentences[k.s])) plan = { ...read.data, keep: read.data.keep.filter((k) => k.clip < speaking.length) }
+      const result = await provider.stream({ system: PLAN_SYSTEM, prompt, images, maxTokens: Math.min(16000, 3000 + 2500 * n) }, () => {})
+      const answer = jsonOf(result.text) as { cuts?: unknown[] }
+      const cuts = Array.isArray(answer?.cuts) ? answer.cuts : [answer]
+      const usable = (k: { clip: number; s: number }) => k.clip < speaking.length && !!cutClips[k.clip]?.sentences[k.s]
+      for (let v = 0; v < n; v++) {
+        const read = cutPlanSchema.safeParse(cuts[v])
+        if (read.success && read.data.keep.some(usable)) plans[v] = { ...read.data, keep: read.data.keep.filter((k) => k.clip < speaking.length) }
+      }
+      // The framing belongs to the clip, not to 1 video: a video without its own takes the first one given.
+      const crop = plans.find((p) => p.crop.length)?.crop ?? []
+      for (const p of plans) if (!p.crop.length) p.crop = crop
     } catch (e) { console.error('order plan answer unreadable', e instanceof Error ? e.message : 'unknown') }
   }
-  let parts = cutParts(plan, cutClips, { pauses: o.spec.pauses, zoom: o.spec.zoom, broll: o.spec.broll, maxS })
-  // Material without speech is not cut by sentences: the clips stay whole, one after the other, as long as the order allows in all.
-  if (!parts.length) parts = wholeParts(speaking.map((c) => Number(c.duration)), maxS)
-  if (!parts.length) throw new Error('nothing_to_cut')
-  // Only the clips the film really uses are downloaded for it.
-  const used = [...new Set(parts.flatMap((p) => [p.source, ...(p.cover ? [p.cover.source] : [])]))].sort((a, b) => a - b)
-  const map = new Map(used.map((u, i) => [u, i]))
-  return {
-    clips: group,
-    sources: used.map((u) => all[u].id),
-    title: o.spec.captions.length ? plan.title.slice(0, 70) : '',
-    parts: parts.map((p) => ({ ...p, source: map.get(p.source)!, ...(p.cover ? { cover: { ...p.cover, source: map.get(p.cover.source)! } } : {}) })),
-    crop: plan.crop.filter((c) => map.has(c.clip)).map((c) => ({ ...c, clip: map.get(c.clip)! })),
-  }
+  return plans.map((plan, v) => {
+    let parts = plan.keep.length ? cutParts(plan, cutClips, { pauses: o.spec.pauses, zoom: o.spec.zoom, broll: o.spec.broll, maxS }) : []
+    // Material without speech is not cut by sentences: each video plays its own window of the material, as long as the order allows.
+    if (!parts.length) parts = wholeParts(speaking.map((c) => Number(c.duration)), maxS, v, n)
+    if (!parts.length) throw new Error('nothing_to_cut')
+    // Only the clips the film really uses are downloaded for it.
+    const used = [...new Set(parts.flatMap((p) => [p.source, ...(p.cover ? [p.cover.source] : [])]))].sort((a, b) => a - b)
+    const map = new Map(used.map((u, i) => [u, i]))
+    return {
+      clips: group,
+      video: v,
+      sources: used.map((u) => all[u].id),
+      title: o.spec.captions.length ? plan.title.slice(0, 70) : '',
+      parts: parts.map((p) => ({ ...p, source: map.get(p.source)!, ...(p.cover ? { cover: { ...p.cover, source: map.get(p.cover.source)! } } : {}) })),
+      crop: plan.crop.filter((c) => map.has(c.clip)).map((c) => ({ ...c, clip: map.get(c.clip)! })),
+    }
+  })
 }
 
 /** Tells the cutting table what the director did while planning: the material, the voice, which sentences stay, which pauses go, the timeline. */
@@ -242,7 +260,7 @@ export async function renderOutput(orderId: string, index: number) {
   await mark({ status: 'rendering' })
   const session = o.cut_session_id
   try {
-    const g = o.plan.groups.find((x) => x.clips.join('+') === out.clips.join('+'))
+    const g = o.plan.groups.find((x) => x.clips.join('+') === out.clips.join('+') && (x.video ?? 0) === (out.video ?? 0))
     if (!g) throw new Error('plan_missing')
     if (session) await cutEvents(o.user_id, session, [{ step: 'check', kind: 'busy', data: { text: { de: `${out.title} wird geschnitten`, en: `Cutting ${out.title}`, es: `Cortando ${out.title}` } } }])
     const clips = await clipsOf(o.user_id, g.sources)

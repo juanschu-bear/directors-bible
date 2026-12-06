@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildAss, CAPTION_STYLES } from '../lib/series/captions'
-import { cleanTitle, cutParts, outputsOf, partsLength, sentences, toSpec, understoodSchema, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
+import { cleanTitle, cutParts, outputsOf, partsLength, sentences, toSpec, understoodSchema, videoCount, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
 import { jsonOf } from '../lib/orders/prompt'
 import type { Word } from '../lib/moments/shared'
 
@@ -61,13 +61,41 @@ test('the model reading becomes a valid spec, whatever it gets wrong', () => {
   assert.equal(toSpec(understoodSchema.parse({}), { musicIds: [], clips: 2 }).formats[0], '9:16')
 })
 
-test('every version gets a clear name and the order never makes more than 12', () => {
+test('every version gets a clear name and the order never makes more than 24', () => {
   const spec = toSpec(understoodSchema.parse({ formats: ['9:16', '16:9'], captions: ['glow', 'quote'] }), { musicIds: [], clips: 2 })
   const outs = outputsOf(spec, ['Gespräch im Studio', 'Konzert'], 'de', { glow: 'Leuchtwort', quote: 'Zitat' })
   assert.equal(outs.length, 8)
   assert.equal(outs[0].title, 'Gespräch im Studio, Hoch 9:16, Leuchtwort')
   assert.equal(outputsOf({ ...spec, group: 'together' }, ['A', 'B'], 'es', {})[0].title, 'A y más, Vertical 9:16, glow')
-  assert.equal(outputsOf({ ...spec, formats: ['9:16', '16:9', '1:1'], captions: ['glow', 'quote', 'pop'] }, ['A', 'B'], 'en').length, 12)
+  assert.equal(outputsOf({ ...spec, formats: ['9:16', '16:9', '1:1'], captions: ['glow', 'quote', 'pop'] }, ['A', 'B'], 'en').length, 18)
+  assert.equal(outputsOf({ ...spec, videos: 2, formats: ['9:16', '16:9', '1:1'], captions: ['glow', 'quote', 'pop'] }, ['A', 'B'], 'en').length, 24)
+})
+
+test('4 videos in 2 formats are 4 different videos and 8 files, with the number in the name', () => {
+  const spec = toSpec(understoodSchema.parse({ videos: 4, formats: ['9:16', '16:9'], captions: ['glow'] }), { musicIds: [], clips: 1 })
+  assert.equal(spec.videos, 4)
+  const outs = outputsOf(spec, ['Gespräch im Studio'], 'de')
+  assert.equal(outs.length, 8)
+  assert.equal(videoCount(spec, 1), 4)
+  assert.deepEqual(outs.slice(0, 3).map((o) => o.title), ['Gespräch im Studio, Video 1, Hoch 9:16', 'Gespräch im Studio, Video 1, Quer 16:9', 'Gespräch im Studio, Video 2, Hoch 9:16'])
+  assert.equal(new Set(outs.map((o) => o.key)).size, 8)
+  // Every clip on its own: the number counts per clip.
+  const each = { ...spec, videos: 2, formats: ['9:16'] as const }
+  assert.equal(videoCount({ ...each, formats: ['9:16'] }, 3), 6)
+  // 1 video keeps the name without a number; a wish without a number is 1 video; nonsense is held in bounds.
+  assert.equal(outputsOf({ ...spec, videos: 1 }, ['A'], 'en')[0].title, 'A, Vertical 9:16')
+  assert.equal(toSpec(understoodSchema.parse({}), { musicIds: [], clips: 1 }).videos, 1)
+  assert.equal(toSpec(understoodSchema.parse({ videos: 99 }), { musicIds: [], clips: 1 }).videos, 12)
+})
+
+test('several videos from material without speech each show their own window', () => {
+  const a = wholeParts([60], null, 0, 3), b = wholeParts([60], null, 1, 3), c = wholeParts([60], 15, 2, 3)
+  assert.deepEqual(a, [{ source: 0, from: 0, to: 20 }])
+  assert.deepEqual(b, [{ source: 0, from: 20, to: 40 }])
+  assert.deepEqual(c, [{ source: 0, from: 40, to: 55 }])
+  // Across 2 clips the window runs over the seam.
+  assert.deepEqual(wholeParts([10, 10], null, 1, 2), [{ source: 1, from: 0, to: 10 }])
+  assert.deepEqual(wholeParts([10, 10], null, 0, 4).concat(wholeParts([10, 10], null, 1, 4)).map((p) => [p.source, p.from, p.to]), [[0, 0, 5], [0, 5, 10]])
 })
 
 test('a file name becomes a clean title', () => {

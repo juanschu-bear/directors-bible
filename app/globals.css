@@ -2251,3 +2251,18 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
 .os-pick-clip .os-pick svg{width:14px;height:14px}
 .os-pick-ft{padding:16px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end}
 @media (max-width:760px){.os-pick-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px}.os-said .os-edit{position:static;display:inline-block;margin-top:10px;padding:0}}
+
+/* Anzahl Videos: 1 big number between minus and plus, the number pops when it changes. */
+.os-numrow{display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+.os-num{display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--bg);border:1px solid color-mix(in oklab,var(--brass) 40%,var(--line));box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 24px -18px var(--brass)}
+.os-num button{width:40px;height:40px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:var(--surface2);transition:transform .14s cubic-bezier(.23,1,.32,1),background .16s}
+.os-num button:hover:not(:disabled){background:color-mix(in oklab,var(--brass) 22%,var(--surface2))}
+.os-num button:active:not(:disabled){transform:scale(.92)}
+.os-num button:disabled{opacity:.35;cursor:not-allowed}
+.os-num button svg{width:15px;height:15px}
+.os-num output{display:inline-flex;align-items:baseline;gap:7px;min-width:104px;justify-content:center;padding:0 6px}
+.os-num output b{font-family:var(--display);font-size:1.7rem;font-weight:700;line-height:1;color:var(--brassink);font-variant-numeric:tabular-nums;animation:osNumPop .22s cubic-bezier(.23,1,.32,1)}
+.os-num output span{font-weight:600;color:var(--muted);font-size:.92rem}
+.os-numnote{color:var(--muted);font-size:.84rem}
+@keyframes osNumPop{from{transform:scale(.82);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.os-num output b{animation:none}}

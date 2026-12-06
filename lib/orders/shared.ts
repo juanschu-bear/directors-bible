@@ -11,8 +11,10 @@ export const TARGETS = ['cut', 'series', 'gallery'] as const
 export type Target = (typeof TARGETS)[number]
 export const ORDER_FORMATS = Object.keys(FORMATS) as Format[]
 export const LENGTHS = ['full', 60, 30, 15] as const
-/** More versions than this in 1 order would be a series. */
-export const MAX_OUTPUTS = 12
+/** More files than this in 1 order would be a series. */
+export const MAX_OUTPUTS = 24
+/** Different videos the director cuts in 1 order (per clip when every clip is cut on its own). */
+export const MAX_VIDEOS = 12
 export type Lang = 'de' | 'en' | 'es'
 
 export const orderSpec = z.object({
@@ -22,6 +24,8 @@ export const orderSpec = z.object({
   length: z.union([z.literal('full'), z.number().int().min(10).max(180)]),
   /** Several clips: every clip on its own, or the best of all of them in 1 film. */
   group: z.enum(['each', 'together']),
+  /** How many different videos: each its own moments and its own first line. Formats and styles are versions of every video. */
+  videos: z.number().int().min(1).max(MAX_VIDEOS).default(1),
   /** No style means no captions. More than 1 style means 1 version per style. */
   captions: z.array(z.enum(CAPTION_STYLES)).max(3),
   pauses: z.boolean(),
@@ -37,7 +41,7 @@ export const orderSpec = z.object({
 }).strict()
 export type OrderSpec = z.infer<typeof orderSpec>
 
-export const DEFAULT_SPEC: OrderSpec = { target: 'cut', formats: ['9:16'], length: 'full', group: 'each', captions: ['glow'], pauses: true, zoom: true, broll: false, behind: false, musicId: null, count: 8, summary: '', suggestions: [] }
+export const DEFAULT_SPEC: OrderSpec = { target: 'cut', formats: ['9:16'], length: 'full', group: 'each', videos: 1, captions: ['glow'], pauses: true, zoom: true, broll: false, behind: false, musicId: null, count: 8, summary: '', suggestions: [] }
 
 /** What the model gives back when it reads the wish. Loose on purpose: anything missing falls back to the defaults, anything unknown is dropped. */
 export const understoodSchema = z.object({
@@ -45,6 +49,7 @@ export const understoodSchema = z.object({
   formats: z.array(z.string()).catch([]),
   length: z.union([z.literal('full'), z.number()]).catch('full'),
   group: z.enum(['each', 'together']).catch('each'),
+  videos: z.number().catch(1),
   captions: z.array(z.string()).catch([]),
   pauses: z.boolean().catch(true),
   zoom: z.boolean().catch(true),
@@ -68,6 +73,7 @@ export function toSpec(raw: z.infer<typeof understoodSchema>, ctx: { musicIds: s
     formats: formats.length ? formats : ['9:16'],
     length,
     group: ctx.clips > 1 ? raw.group : 'each',
+    videos: Math.max(1, Math.min(MAX_VIDEOS, Math.round(raw.videos) || 1)),
     captions,
     pauses: raw.pauses, zoom: raw.zoom, broll: raw.broll, behind: raw.behind,
     musicId: raw.music && ctx.musicIds.includes(raw.music) ? raw.music : null,
@@ -84,17 +90,24 @@ const FORMAT_NAMES: Record<Lang, Record<Format, string>> = {
 }
 export const formatName = (f: Format, lang: Lang) => FORMAT_NAMES[lang][f]
 
-export type OrderOutput = { key: string; clips: number[]; format: Format; style: CaptionStyle | null; title: string; status: 'queued' | 'rendering' | 'ready' | 'failed'; variantId: string | null; duration: number | null; error: string | null }
+export type OrderOutput = { key: string; clips: number[]; video?: number; format: Format; style: CaptionStyle | null; title: string; status: 'queued' | 'rendering' | 'ready' | 'failed'; variantId: string | null; duration: number | null; error: string | null }
 
-/** Every version an order makes, with the name it carries in the gallery: the clip's name and the format, and the style when there are several. */
+const VIDEO_WORD: Record<Lang, string> = { de: 'Video', en: 'Video', es: 'Video' }
+/** The groups of clips the director cuts: every clip on its own, or all of them in 1 film. */
+export const groupsOf = (spec: OrderSpec, clips: number) => (spec.group === 'together' && clips > 1 ? [Array.from({ length: clips }, (_, i) => i)] : Array.from({ length: clips }, (_, i) => [i]))
+/** How many different videos an order makes, before formats and styles. */
+export const videoCount = (spec: OrderSpec, clips: number) => (spec.target === 'cut' ? Math.min(groupsOf(spec, clips).length * (spec.videos ?? 1), MAX_OUTPUTS) : spec.target === 'series' ? spec.count : clips)
+
+/** Every file an order makes, with the name it carries in the gallery: the clip's name, the number of the video when there are several, the format, and the style when there are several. */
 export function outputsOf(spec: OrderSpec, clipNames: string[], lang: Lang, styleNames: Partial<Record<CaptionStyle, string>> = {}): OrderOutput[] {
-  const groups = spec.group === 'together' && clipNames.length > 1 ? [clipNames.map((_, i) => i)] : clipNames.map((_, i) => [i])
+  const groups = groupsOf(spec, clipNames.length)
   const styles: (CaptionStyle | null)[] = spec.captions.length ? spec.captions : [null]
+  const n = Math.max(1, spec.videos ?? 1)
   const out: OrderOutput[] = []
-  for (const g of groups) for (const f of spec.formats) for (const s of styles) {
+  for (const g of groups) for (let v = 0; v < n; v++) for (const f of spec.formats) for (const s of styles) {
     const name = g.length > 1 ? clipNames[g[0]] + (lang === 'de' ? ' und mehr' : lang === 'es' ? ' y más' : ' and more') : clipNames[g[0]]
-    const title = [name, formatName(f, lang), styles.length > 1 && s ? styleNames[s] ?? s : null].filter(Boolean).join(', ')
-    out.push({ key: `${g.join('+')}|${f}|${s ?? 'none'}`, clips: g, format: f, style: s, title: title.slice(0, 120), status: 'queued', variantId: null, duration: null, error: null })
+    const title = [name, n > 1 ? `${VIDEO_WORD[lang]} ${v + 1}` : null, formatName(f, lang), styles.length > 1 && s ? styleNames[s] ?? s : null].filter(Boolean).join(', ')
+    out.push({ key: `${g.join('+')}|${v}|${f}|${s ?? 'none'}`, clips: g, video: v, format: f, style: s, title: title.slice(0, 120), status: 'queued', variantId: null, duration: null, error: null })
   }
   return out.slice(0, MAX_OUTPUTS)
 }
@@ -177,14 +190,22 @@ export function cutParts(plan: CutPlan, clips: CutClip[], o: { pauses: boolean; 
 /** How long a film of these parts runs. */
 export const partsLength = (parts: { from: number; to: number }[]) => Math.round(parts.reduce((n, p) => n + p.to - p.from, 0) * 100) / 100
 
-/** Clips cut whole, one after the other, until the length the order allows is used up: for material without speech, or when no planned stretch fits. */
-export function wholeParts(durations: number[], maxS: number | null): CutPart[] {
+/**
+ * Material without speech, or no planned stretch that fits: the clips play whole, one after the other, as long as the order allows in all.
+ * With several videos, the material is split into equal windows and video i plays window i, so no 2 videos show the same thing.
+ */
+export function wholeParts(durations: number[], maxS: number | null, video = 0, videos = 1): CutPart[] {
+  const total = durations.reduce((a, b) => a + b, 0)
+  const start = (total * video) / videos
+  let left = Math.min(maxS ?? Infinity, (total * (video + 1)) / videos - start)
   const out: CutPart[] = []
-  let left = maxS ?? Infinity
+  let at = 0
   for (const [i, d] of durations.entries()) {
-    if (left < 0.5) break
-    const len = Math.min(d, left)
-    if (len > 0) { out.push({ source: i, from: 0, to: r3(len) }); left -= len }
+    const from = Math.max(0, start - at)
+    at += d
+    if (from >= d || left < 0.5) continue
+    const len = Math.min(d - from, left)
+    if (len > 0) { out.push({ source: i, from: r3(from), to: r3(from + len) }); left -= len }
   }
   return out
 }

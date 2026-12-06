@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { BrandMark } from './BrandMark'
 import { uploadClip } from '@/lib/gallery-client'
 import { CAPTION_STYLES, type CaptionStyle } from '@/lib/series/captions'
-import { outputsOf, type Lang, type OrderSpec } from '@/lib/orders/shared'
+import { groupsOf, MAX_OUTPUTS, MAX_VIDEOS, outputsOf, videoCount, type Lang, type OrderSpec } from '@/lib/orders/shared'
 import type { OrderView } from '@/lib/orders/data'
 import type de from '@/app/[lang]/dictionaries/de.json'
 
@@ -21,6 +21,7 @@ const fill = (s: string, x: Record<string, string | number>) => Object.entries(x
 const keep = { get: () => { try { return localStorage.getItem(KEY) } catch { return null } }, set: (id: string | null) => { try { if (id) localStorage.setItem(KEY, id); else localStorage.removeItem(KEY) } catch { /* private mode */ } } }
 
 const I = {
+  minus: <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M3 8h10" /></svg>,
   plus: <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M8 3v10M3 8h10" /></svg>,
   x: <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 4l8 8M12 4l-8 8" /></svg>,
   mic: <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" /><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2" /></svg>,
@@ -165,6 +166,17 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
   const chip = (label: ReactNode, on: boolean, onClick: () => void, o: { disabled?: boolean; extra?: ReactNode } = {}) => (
     <button type="button" className={`os-chip${on ? ' on' : ''}`} aria-pressed={on} onClick={onClick} disabled={o.disabled}>{on && I.check}{label}{o.extra}</button>
   )
+  const stepper = (value: number, min: number, max: number, set: (n: number) => void) => (
+    <div className="os-num" role="group" aria-label={t.rows.videos}>
+      <button type="button" aria-label={t.fewer} disabled={value <= min} onClick={() => set(Math.max(min, value - 1))}>{I.minus}</button>
+      <output aria-live="polite"><b key={value}>{value}</b><span>{value === 1 ? t.videoWord1 : t.videoWord}</span></output>
+      <button type="button" aria-label={t.more} disabled={value >= max} onClick={() => set(Math.min(max, value + 1))}>{I.plus}</button>
+    </div>
+  )
+  const perVideo = spec ? spec.formats.length * Math.max(1, spec.captions.length) * groupsOf(spec, order?.clips.length ?? 1).length : 1
+  const maxVideos = Math.max(1, Math.min(MAX_VIDEOS, Math.floor(MAX_OUTPUTS / perVideo)))
+  // More formats or styles leave room for fewer videos: the number follows down, never silently up.
+  useEffect(() => { if (spec && (spec.videos ?? 1) > maxVideos) setSpec((x) => (x ? { ...x, videos: maxVideos } : x)) }, [maxVideos, spec])
   const stepIndex = step === 'what' ? 0 : step === 'understood' ? 1 : 2
 
   const sheet = (
@@ -223,12 +235,17 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
             <div className="os-said"><small>{I.spark}{t.said}</small><p>{spec.summary || order.wish}</p>{touched && <em className="os-changed">{t.changed}</em>}<button type="button" className="os-edit" onClick={() => setStep('what')}>{t.editWish}</button></div>
             <div className="os-rows">
               <div className="os-row" style={v({ '--c': 'var(--coral)' })}><b>{t.rows.target}</b><div className="os-chips">{(['cut', 'series', 'gallery'] as const).map((x) => chip(t.targets[x], spec.target === x, () => edit({ target: x, ...(x === 'series' ? { formats: [spec.formats[0]], captions: spec.captions.length ? spec.captions : [spec.suggestions[0]?.style ?? 'glow'] } : {}) })))}</div></div>
+              {spec.target !== 'gallery' && <div className="os-row" style={v({ '--c': 'var(--brass)' })}><b>{spec.target === 'cut' && spec.group === 'each' && order.clips.length > 1 ? t.rows.videosEach : t.rows.videos}</b><div className="os-numrow">
+                {spec.target === 'series'
+                  ? stepper(spec.count, 1, 30, (n) => edit({ count: n }))
+                  : stepper(spec.videos ?? 1, 1, maxVideos, (n) => edit({ videos: n }))}
+                {spec.target === 'cut' && (spec.videos ?? 1) >= maxVideos && maxVideos < MAX_VIDEOS && <small className="os-numnote">{t.maxNote}</small>}
+              </div></div>}
               {spec.target !== 'gallery' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{spec.target === 'series' ? t.rows.format : t.rows.formats}</b><div className="os-chips">{(['9:16', '16:9', '1:1'] as const).map((f) => chip(f === '9:16' ? (lang === 'de' ? 'Hoch 9:16' : lang === 'es' ? 'Vertical 9:16' : 'Vertical 9:16') : f === '16:9' ? (lang === 'de' ? 'Quer 16:9' : lang === 'es' ? 'Horizontal 16:9' : 'Landscape 16:9') : (lang === 'de' ? 'Quadrat 1:1' : lang === 'es' ? 'Cuadrado 1:1' : 'Square 1:1'), spec.formats.includes(f), () => {
                 if (spec.target === 'series') return edit({ formats: [f] })
                 const next = spec.formats.includes(f) ? spec.formats.filter((x) => x !== f) : [...spec.formats, f]
                 if (next.length) edit({ formats: next })
               }))}</div></div>}
-              {spec.target === 'series' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.count}</b><div className="os-chips">{[5, 8, 12, 20].map((n) => chip(String(n), spec.count === n, () => edit({ count: n })))}</div></div>}
               {spec.target !== 'gallery' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.length}</b><div className="os-chips">{(spec.target === 'series' ? [60, 30, 15] as const : ['full', 60, 30, 15] as const).map((l) => chip(t.lengths[String(l) as keyof typeof t.lengths], spec.length === l, () => edit({ length: l })))}</div></div>}
               {spec.target === 'cut' && order.clips.length > 1 && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.group}</b><div className="os-chips">{(['each', 'together'] as const).map((g) => chip(t.groups[g], spec.group === g, () => edit({ group: g })))}</div></div>}
               {spec.target !== 'gallery' && <div className="os-row" style={v({ '--c': 'var(--teal)' })}><b>{t.rows.captions}</b><div>
@@ -258,7 +275,7 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
             </div>
           </div>
           <footer className="os-ft">
-            {error ? <span className="os-note os-err" role="alert">{say(error)}</span> : <span className="os-sum"><b>{spec.target === 'series' ? fill(t.sumSeries, { n: spec.count }) : spec.target === 'gallery' ? fill(t.sumGallery, { n: order.clips.length }) : preview.length === 1 ? t.sum1 : fill(t.sum, { n: preview.length })}</b><span>{t.free}</span></span>}
+            {error ? <span className="os-note os-err" role="alert">{say(error)}</span> : <span className="os-sum"><b>{(() => { const n = videoCount(spec, order.clips.length); return n === 1 ? t.sum1 : fill(spec.target === 'series' ? t.sumSeries : spec.target === 'gallery' ? t.sumGallery : t.sum, { n }) })()}</b><span>{spec.target === 'cut' && preview.length > videoCount(spec, order.clips.length) ? `${fill(t.sumFiles, { n: preview.length })}, ` : ''}{t.free}</span></span>}
             <button type="button" className="btn ghost" onClick={() => setStep('what')}>{t.back}</button>
             <button type="button" className="btn primary os-go" onClick={go} disabled={!!busy}>{busy === 'start' ? <><i className="os-spin" />{t.starting}</> : <>{t.go}{I.go}</>}</button>
           </footer>
