@@ -6,7 +6,7 @@ import { z } from 'zod'
  */
 export const MOMENT_KINDS = ['hook', 'punch', 'number', 'contrast', 'question', 'story', 'peak', 'visual'] as const
 export type MomentKind = (typeof MOMENT_KINDS)[number]
-export type Moment = { id: string; from: number; to: number; kind: MomentKind; title: string; line: string; strength: 1 | 2 | 3; why: string }
+export type Moment = { id: string; from: number; to: number; kind: MomentKind; title: string; line: string; strength: 1 | 2 | 3; why: string; /** The headline put on screen above a clip made from this moment, in the language spoken in the material. */ board?: string }
 export type Word = { w: string; t: number; e: number }
 export type Measures = { duration: number; width: number; height: number; hasAudio: boolean; cuts: number[]; motion: number[]; loudness: number[]; silences: { from: number; to: number }[]; beats: number[]; tempo: number | null }
 export type ReadingStatus = 'queued' | 'reading' | 'ready' | 'failed'
@@ -68,6 +68,7 @@ const answer = z.object({
     line: z.string().max(400).default(''),
     strength: z.number().int().min(1).max(3),
     why: z.string().max(240).default(''),
+    board: z.string().max(60).default(''),
   })).max(60),
 })
 
@@ -83,8 +84,8 @@ export function readMoments(text: string, words: Word[], duration: number, id: (
     const len = to - from
     if (len < MOMENT_MIN_S || len > (m.kind === 'hook' ? HOOK_MAX_S : MOMENT_MAX_S)) continue
     const twin = kept.find((k) => k.kind === m.kind && Math.min(k.to, to) - Math.max(k.from, from) > 0.6 * Math.min(k.to - k.from, len))
-    if (twin) { if (m.strength > twin.strength) Object.assign(twin, { from, to, title: m.title, line: m.line, strength: m.strength, why: m.why }); continue }
-    kept.push({ id: id(), from, to, kind: m.kind, title: m.title.trim(), line: m.line.trim(), strength: m.strength as 1 | 2 | 3, why: m.why.trim() })
+    if (twin) { if (m.strength > twin.strength) Object.assign(twin, { from, to, title: m.title, line: m.line, strength: m.strength, why: m.why, board: m.board.trim() }); continue }
+    kept.push({ id: id(), from, to, kind: m.kind, title: m.title.trim(), line: m.line.trim(), strength: m.strength as 1 | 2 | 3, why: m.why.trim(), board: m.board.trim() })
   }
   const best = [...kept].sort((a, b) => b.strength - a.strength || a.from - b.from).slice(0, MAX_MOMENTS)
   return { summary: parsed.data.summary.trim(), language: parsed.data.language.trim(), moments: best.sort((a, b) => a.from - b.from) }

@@ -1701,5 +1701,89 @@
     "cut": "Schnitt im Bild",
     "list": "Gefundene Momente",
     "range": "{a} bis {b}"
+  },
+  "series": {
+    "nav": "Serien",
+    "title": "Serienfertigung",
+    "lead": "Aus den Momenten deiner Clips entstehen viele fertige Clips auf einmal: geschnitten, im Format, mit Untertiteln und Musik. Du siehst zuerst den Plan, geschnitten wird erst auf deinen Knopfdruck.",
+    "new": "Neue Serie",
+    "name": "Name der Serie",
+    "nameDefault": "Serie vom {d}",
+    "material": "Woraus geschnitten wird",
+    "allRead": "Alle gelesenen Clips",
+    "noneRead": "Noch kein Clip ist gelesen. Lies deine Clips im Material, dann erscheinen sie hier.",
+    "toMaterial": "Zum Material",
+    "clipMoments": "{n} Momente",
+    "clipHooks": "{n} Einstiege",
+    "notRead": "noch nicht gelesen",
+    "count": "Wie viele Clips",
+    "length": "Länge pro Clip",
+    "lengths": {
+      "15-30": "15 bis 30 s",
+      "20-40": "20 bis 40 s",
+      "30-60": "30 bis 60 s"
+    },
+    "format": "Format",
+    "formats": {
+      "9:16": "Hochformat 9:16",
+      "1:1": "Quadrat 1:1",
+      "16:9": "Querformat 16:9"
+    },
+    "fit": "Bildausschnitt",
+    "fits": {
+      "cover": "Bild füllen",
+      "frame": "Ganzes Bild mit weichem Rand"
+    },
+    "styles": "Untertitel",
+    "styleNames": {
+      "headline": "Schlagzeile",
+      "board": "Tafel",
+      "cinema": "Kino",
+      "single": "Ein Wort"
+    },
+    "styleNotes": {
+      "headline": "Schmale Großschrift, das wichtigste Wort größer",
+      "board": "Satzteile auf dunkler Tafel",
+      "cinema": "Ruhige Zeile unten",
+      "single": "1 Wort nach dem anderen"
+    },
+    "music": "Musik",
+    "noMusic": "Ohne Musik",
+    "gain": "Musik unter Sprache",
+    "gains": {
+      "0.2": "leise",
+      "0.35": "mittel",
+      "0.5": "deutlich"
+    },
+    "plan": "Serie planen",
+    "planNote": "Planen kostet nichts. Du kannst danach einzelne Clips rausnehmen.",
+    "past": "Deine Serien",
+    "none": "Noch keine Serie.",
+    "made": "{a} von {n} fertig",
+    "failedN": "{n} fehlgeschlagen",
+    "planned": "Geplant",
+    "rendering": "Wird geschnitten",
+    "done": "Fertig",
+    "back": "Alle Serien",
+    "cut": "{n} Clips schneiden",
+    "cut1": "1 Clip schneiden",
+    "cutNote": "Geschnitten wird in der Cloud, auch bei zugeklapptem Laptop. Es fallen keine Credits an, nur Rechenzeit.",
+    "drop": "Rausnehmen",
+    "keep": "Wieder rein",
+    "dropped": "Rausgenommen",
+    "queued": "Wartet",
+    "itemRendering": "Wird geschnitten",
+    "ready": "Fertig",
+    "failed": "Fehlgeschlagen",
+    "retry": "Neu schneiden",
+    "toGallery": "In der Galerie",
+    "again": "Neuer Stil von Clip {n}",
+    "montage": "Montage",
+    "jump": "Sprung",
+    "parts": "Aus {n} Stellen",
+    "nothing": "In den gewählten Clips gibt es keine Momente, aus denen Clips dieser Länge entstehen. Wähle mehr Clips oder eine andere Länge.",
+    "progress": "{a} von {n} Clips fertig",
+    "error": "Das hat nicht geklappt. Versuch es gleich noch einmal.",
+    "range": "{a} bis {b}"
   }
 }

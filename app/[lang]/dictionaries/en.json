@@ -1701,5 +1701,89 @@
     "cut": "Cut in the picture",
     "list": "Moments found",
     "range": "{a} to {b}"
+  },
+  "series": {
+    "nav": "Series",
+    "title": "Series production",
+    "lead": "The moments of your clips become many finished clips at once: cut, in format, with captions and music. You see the plan first; cutting only starts when you press the button.",
+    "new": "New series",
+    "name": "Name of the series",
+    "nameDefault": "Series of {d}",
+    "material": "What it's cut from",
+    "allRead": "All read clips",
+    "noneRead": "No clip has been read yet. Read your clips in the material, then they show up here.",
+    "toMaterial": "To the material",
+    "clipMoments": "{n} moments",
+    "clipHooks": "{n} hooks",
+    "notRead": "not read yet",
+    "count": "How many clips",
+    "length": "Length per clip",
+    "lengths": {
+      "15-30": "15 to 30 s",
+      "20-40": "20 to 40 s",
+      "30-60": "30 to 60 s"
+    },
+    "format": "Format",
+    "formats": {
+      "9:16": "Portrait 9:16",
+      "1:1": "Square 1:1",
+      "16:9": "Landscape 16:9"
+    },
+    "fit": "Framing",
+    "fits": {
+      "cover": "Fill the frame",
+      "frame": "Whole picture with a soft border"
+    },
+    "styles": "Captions",
+    "styleNames": {
+      "headline": "Headline",
+      "board": "Board",
+      "cinema": "Cinema",
+      "single": "One word"
+    },
+    "styleNotes": {
+      "headline": "Narrow capitals, the key word bigger",
+      "board": "Phrases on a dark board",
+      "cinema": "Calm line at the bottom",
+      "single": "1 word after another"
+    },
+    "music": "Music",
+    "noMusic": "No music",
+    "gain": "Music under speech",
+    "gains": {
+      "0.2": "quiet",
+      "0.35": "medium",
+      "0.5": "present"
+    },
+    "plan": "Plan the series",
+    "planNote": "Planning costs nothing. You can take single clips out afterwards.",
+    "past": "Your series",
+    "none": "No series yet.",
+    "made": "{a} of {n} done",
+    "failedN": "{n} failed",
+    "planned": "Planned",
+    "rendering": "Cutting",
+    "done": "Done",
+    "back": "All series",
+    "cut": "Cut {n} clips",
+    "cut1": "Cut 1 clip",
+    "cutNote": "Cutting runs in the cloud, even with your laptop closed. No credits, only compute time.",
+    "drop": "Take out",
+    "keep": "Put back",
+    "dropped": "Taken out",
+    "queued": "Waiting",
+    "itemRendering": "Cutting",
+    "ready": "Done",
+    "failed": "Failed",
+    "retry": "Cut again",
+    "toGallery": "In the gallery",
+    "again": "New style of clip {n}",
+    "montage": "Montage",
+    "jump": "Jump",
+    "parts": "From {n} stretches",
+    "nothing": "The chosen clips have no moments that make clips of this length. Choose more clips or another length.",
+    "progress": "{a} of {n} clips done",
+    "error": "That didn't work. Try again in a moment.",
+    "range": "{a} to {b}"
   }
 }

@@ -1701,5 +1701,89 @@
     "cut": "Corte en la imagen",
     "list": "Momentos encontrados",
     "range": "{a} a {b}"
+  },
+  "series": {
+    "nav": "Series",
+    "title": "Producción en serie",
+    "lead": "Los momentos de tus clips se convierten en muchos clips terminados a la vez: cortados, en formato, con subtítulos y música. Primero ves el plan; se corta solo cuando tú lo pides.",
+    "new": "Nueva serie",
+    "name": "Nombre de la serie",
+    "nameDefault": "Serie del {d}",
+    "material": "De dónde se corta",
+    "allRead": "Todos los clips leídos",
+    "noneRead": "Todavía no hay ningún clip leído. Lee tus clips en el material y aparecerán aquí.",
+    "toMaterial": "Al material",
+    "clipMoments": "{n} momentos",
+    "clipHooks": "{n} ganchos",
+    "notRead": "sin leer",
+    "count": "Cuántos clips",
+    "length": "Duración por clip",
+    "lengths": {
+      "15-30": "15 a 30 s",
+      "20-40": "20 a 40 s",
+      "30-60": "30 a 60 s"
+    },
+    "format": "Formato",
+    "formats": {
+      "9:16": "Vertical 9:16",
+      "1:1": "Cuadrado 1:1",
+      "16:9": "Horizontal 16:9"
+    },
+    "fit": "Encuadre",
+    "fits": {
+      "cover": "Llenar la imagen",
+      "frame": "Imagen completa con borde suave"
+    },
+    "styles": "Subtítulos",
+    "styleNames": {
+      "headline": "Titular",
+      "board": "Pizarra",
+      "cinema": "Cine",
+      "single": "Una palabra"
+    },
+    "styleNotes": {
+      "headline": "Mayúsculas estrechas, la palabra clave más grande",
+      "board": "Frases sobre una pizarra oscura",
+      "cinema": "Línea tranquila abajo",
+      "single": "1 palabra tras otra"
+    },
+    "music": "Música",
+    "noMusic": "Sin música",
+    "gain": "Música bajo la voz",
+    "gains": {
+      "0.2": "suave",
+      "0.35": "media",
+      "0.5": "presente"
+    },
+    "plan": "Planear la serie",
+    "planNote": "Planear no cuesta nada. Después puedes quitar clips sueltos.",
+    "past": "Tus series",
+    "none": "Todavía no hay series.",
+    "made": "{a} de {n} listos",
+    "failedN": "{n} fallaron",
+    "planned": "Planeada",
+    "rendering": "Cortando",
+    "done": "Lista",
+    "back": "Todas las series",
+    "cut": "Cortar {n} clips",
+    "cut1": "Cortar 1 clip",
+    "cutNote": "Se corta en la nube, aunque cierres el portátil. No gasta créditos, solo tiempo de cómputo.",
+    "drop": "Quitar",
+    "keep": "Volver a poner",
+    "dropped": "Quitado",
+    "queued": "En espera",
+    "itemRendering": "Cortando",
+    "ready": "Listo",
+    "failed": "Falló",
+    "retry": "Cortar de nuevo",
+    "toGallery": "En la galería",
+    "again": "Nuevo estilo del clip {n}",
+    "montage": "Montaje",
+    "jump": "Salto",
+    "parts": "De {n} tramos",
+    "nothing": "Los clips elegidos no tienen momentos que den clips de esta duración. Elige más clips u otra duración.",
+    "progress": "{a} de {n} clips listos",
+    "error": "No funcionó. Inténtalo de nuevo en un momento.",
+    "range": "{a} a {b}"
   }
 }
