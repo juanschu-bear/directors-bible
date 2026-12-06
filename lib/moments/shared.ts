@@ -58,19 +58,29 @@ export function snap(from: number, to: number, words: Word[], duration: number) 
   return { from: Math.round(a * 100) / 100, to: Math.round(b * 100) / 100 }
 }
 
+// Text that runs too long is cut to size; it never throws away the whole answer.
+const cut = (n: number) => z.string().default('').transform((x) => x.trim().slice(0, n))
 const answer = z.object({
-  summary: z.string().max(600).default(''),
-  language: z.string().max(12).default(''),
+  summary: cut(600),
+  language: cut(12),
   moments: z.array(z.object({
     from: z.number().finite(), to: z.number().finite(),
     kind: z.enum(MOMENT_KINDS),
-    title: z.string().min(1).max(90),
-    line: z.string().max(400).default(''),
+    title: z.string().trim().min(1).transform((x) => x.slice(0, 90)),
+    line: z.string().default(''),
     strength: z.number().int().min(1).max(3),
-    why: z.string().max(240).default(''),
-    board: z.string().max(60).default(''),
-  })).max(60),
+    why: cut(240),
+    board: cut(60),
+  })).transform((a) => a.slice(0, 60)),
 })
+
+/** The spoken words of a stretch, taken from the transcript itself: exact, and short enough to show. */
+export function spokenLine(words: Word[], from: number, to: number, max = 400) {
+  const text = words.filter((w) => w.t >= from - 0.05 && w.e <= to + 0.05).map((w) => w.w).join(' ').replace(/\s+/g, ' ').trim()
+  if (text.length <= max) return text
+  const head = text.slice(0, max - 1)
+  return `${head.slice(0, Math.max(head.lastIndexOf(' '), max / 2))}…`
+}
 
 /** The model's answer as moments: read from the first JSON object in the text, put onto word edges, too short or too long ones dropped, overlapping twins of the same kind merged away, strongest first in time order. */
 export function readMoments(text: string, words: Word[], duration: number, id: () => string = () => crypto.randomUUID()): { summary: string; language: string; moments: Moment[] } {
@@ -84,8 +94,10 @@ export function readMoments(text: string, words: Word[], duration: number, id: (
     const len = to - from
     if (len < MOMENT_MIN_S || len > (m.kind === 'hook' ? HOOK_MAX_S : MOMENT_MAX_S)) continue
     const twin = kept.find((k) => k.kind === m.kind && Math.min(k.to, to) - Math.max(k.from, from) > 0.6 * Math.min(k.to - k.from, len))
-    if (twin) { if (m.strength > twin.strength) Object.assign(twin, { from, to, title: m.title, line: m.line, strength: m.strength, why: m.why, board: m.board.trim() }); continue }
-    kept.push({ id: id(), from, to, kind: m.kind, title: m.title.trim(), line: m.line.trim(), strength: m.strength as 1 | 2 | 3, why: m.why.trim(), board: m.board.trim() })
+    // With speech the line comes from the transcript, so it is exact however long the moment is.
+    const line = words.length ? spokenLine(words, from, to) : m.line.trim().slice(0, 400)
+    if (twin) { if (m.strength > twin.strength) Object.assign(twin, { from, to, title: m.title, line, strength: m.strength, why: m.why, board: m.board }); continue }
+    kept.push({ id: id(), from, to, kind: m.kind, title: m.title, line, strength: m.strength as 1 | 2 | 3, why: m.why, board: m.board })
   }
   const best = [...kept].sort((a, b) => b.strength - a.strength || a.from - b.from).slice(0, MAX_MOMENTS)
   return { summary: parsed.data.summary.trim(), language: parsed.data.language.trim(), moments: best.sort((a, b) => a.from - b.from) }

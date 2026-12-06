@@ -24,7 +24,7 @@ Rules:
 - strength 3: carries a clip alone, would stop the scroll. 2: strong. 1: usable. Be strict, most material has few 3s.
 - Judge against the film maker's own best first lines and voice rules: what fits their voice and what has worked for them counts more than what is merely correct.
 - Without speech, moments come only from the frames, the movement and the sound. Never invent spoken words.
-- line: the exact words from the transcript, unchanged, in the language they were spoken. Empty for moments without speech.
+- line: the first words spoken in the moment, at most 12, unchanged, in the language they were spoken. Empty for moments without speech. The full text is taken from the transcript, so never copy whole passages.
 - title: at most 8 words that name the moment. why: 1 short sentence on why it works as a clip. summary: 1 or 2 plain sentences on what the material is about.
 - board: the 3 to 6 words put on screen as the headline of a clip that starts with this moment. It makes people stay without giving the answer away. Write it in the language spoken in the material (without speech, in the language of the title).
 - In title, why and summary: never the words "avatar", "AI avatar" or "artificial"; say "Extended Expert". No dashes, write numbers as digits.
