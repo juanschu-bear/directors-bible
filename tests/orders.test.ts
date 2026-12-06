@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildAss, CAPTION_STYLES } from '../lib/series/captions'
-import { cleanTitle, cutParts, fitFor, fitSpec, frameAt, lengthsOf, maxVideosFor, MAX_OUTPUTS, outputsOf, partsLength, sentences, shorterPlan, toSpec, understoodSchema, videoCount, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
+import { cleanTitle, readLength, cutParts, fitFor, fitSpec, frameAt, lengthsOf, maxVideosFor, MAX_OUTPUTS, outputsOf, partsLength, sentences, shorterPlan, toSpec, understoodSchema, videoCount, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
 import { jsonOf } from '../lib/orders/prompt'
 import type { Word } from '../lib/moments/shared'
 
@@ -227,4 +227,11 @@ test('with pauses kept, a shorter version is measured with its gaps and never lo
   assert.equal(short.keep[0].s, 0)
   assert.ok(parts.length > 0 && partsLength(parts) <= 15)
   assert.equal(partsLength(parts), partsLength(cutParts(short, [c], { ...opts, maxS: null })))
+})
+
+test('lengths are understood however the model writes them', () => {
+  assert.deepEqual([60, '60', '60 s', '30 Sekunden', '1 min', 'full', 'Ganzes Video', 'kurz', null].map(readLength), [60, 60, 60, 30, 60, 'full', 'full', null, null])
+  const spec = toSpec(understoodSchema.parse({ length: 'full', lengths: ['60 s', '30 s'] }), { musicIds: [], clips: 1 })
+  assert.deepEqual(lengthsOf(spec), [60, 30])
+  assert.equal(toSpec(understoodSchema.parse({ length: '45' }), { musicIds: [], clips: 1 }).length, 45)
 })

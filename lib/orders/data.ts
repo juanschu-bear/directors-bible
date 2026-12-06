@@ -71,7 +71,10 @@ export async function understandOrder(userId: string, input: unknown, provider: 
       }),
       maxTokens: 1200,
     }, () => {})
-    spec = toSpec(understoodSchema.parse(jsonOf(result.text)), { musicIds: tracks.map((t) => t.id), clips: ordered.length })
+    const answer = jsonOf(result.text) as Record<string, unknown> | null
+    // Only the length fields, no words of the wish: shows in the logs whether the model wrote the lengths the way the parser expects.
+    console.info('order understood lengths', JSON.stringify({ length: answer?.length ?? null, lengths: answer?.lengths ?? null }).slice(0, 200))
+    spec = toSpec(understoodSchema.parse(answer), { musicIds: tracks.map((t) => t.id), clips: ordered.length })
   }
   const { data: row, error: ie } = await db().from('orders').insert({ user_id: userId, project_id: v.projectId, wish: v.wish, lang: v.lang, clip_ids: ordered.map((c) => c.id), spec }).select('id').single()
   if (ie) throw ie
