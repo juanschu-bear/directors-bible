@@ -164,26 +164,30 @@ export const cutPlanSchema = z.object({
 export type CutPlan = z.infer<typeof cutPlanSchema>
 
 /**
- * A shorter version of the same video: the first sentence always stays (it holds people), then the most important ones
- * as long as they fit, played in the order of the long version. Zooms and covering pictures move with their sentences.
+ * A shorter version of the same video: the opening stays when it fits (it holds people), then the most important sentences as long as
+ * the finished cut still fits, played in the order of the long version. Each candidate is measured as the real cut, with the pauses the
+ * order keeps, so the version never runs over and loses a whole stretch. Zooms and covering pictures move with their sentences.
  */
-export function shorterPlan(plan: CutPlan, clips: CutClip[], maxS: number): CutPlan {
-  const lenOf = (i: number) => { const k = plan.keep[i], s = clips[k.clip]?.sentences[k.s]; return s ? s.to - s.from + 0.25 : Infinity }
+export function shorterPlan(plan: CutPlan, clips: CutClip[], maxS: number, o: { pauses: boolean; zoom: boolean; broll: boolean }): CutPlan {
   const valid = (i: number) => Number.isInteger(i) && i >= 0 && i < plan.keep.length
   const order = [...new Set([0, ...(plan.rank ?? []).filter(valid), ...plan.keep.map((_, i) => i)])].filter(valid)
-  const chosen: number[] = []
-  let total = 0
-  for (const i of order) { const len = lenOf(i); if (total + len <= maxS || !chosen.length) { chosen.push(i); total += len } }
-  chosen.sort((a, b) => a - b)
-  const map = new Map(chosen.map((old, i) => [old, i]))
-  return {
-    title: plan.title,
-    keep: chosen.map((i) => plan.keep[i]),
-    zoom: plan.zoom.filter((z) => map.has(z)).map((z) => map.get(z)!),
-    broll: plan.broll.filter((b) => map.has(b.at)).map((b) => ({ ...b, at: map.get(b.at)! })),
-    crop: plan.crop,
-    rank: (plan.rank ?? []).filter((r) => map.has(r)).map((r) => map.get(r)!),
+  const build = (picked: number[]): CutPlan => {
+    const chosen = [...picked].sort((a, b) => a - b)
+    const map = new Map(chosen.map((old, i) => [old, i]))
+    return {
+      title: plan.title,
+      keep: chosen.map((i) => plan.keep[i]),
+      zoom: plan.zoom.filter((z) => map.has(z)).map((z) => map.get(z)!),
+      broll: plan.broll.filter((b) => map.has(b.at)).map((b) => ({ ...b, at: map.get(b.at)! })),
+      crop: plan.crop,
+      rank: (plan.rank ?? []).filter((r) => map.has(r)).map((r) => map.get(r)!),
+    }
   }
+  const fits = (picked: number[]) => partsLength(cutParts(build(picked), clips, { ...o, maxS: null })) <= maxS
+  const picked: number[] = []
+  for (const i of order) if (fits([...picked, i])) picked.push(i)
+  // Not even 1 sentence fits: the opening goes in and the cut decides, as before.
+  return build(picked.length ? picked : [order[0] ?? 0])
 }
 
 export type CutClip = { duration: number; words: Word[]; sentences: Sentence[]; video: boolean }

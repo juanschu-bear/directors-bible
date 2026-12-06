@@ -235,7 +235,7 @@ async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip
   return plans.flatMap((full, v) => lengths.map((length) => {
     const limit = length === 'full' ? null : length
     // A shorter length keeps the opening and the sentences the director ranked highest, in the order of the long version.
-    const plan = limit !== null && limit !== maxS && full.keep.length ? shorterPlan(full, cutClips, limit) : full
+    const plan = limit !== null && limit !== maxS && full.keep.length ? shorterPlan(full, cutClips, limit, { pauses: o.spec.pauses, zoom: o.spec.zoom, broll: o.spec.broll }) : full
     let parts = plan.keep.length ? cutParts(plan, cutClips, { pauses: o.spec.pauses, zoom: o.spec.zoom, broll: o.spec.broll, maxS: limit }) : []
     // Material without speech is not cut by sentences: each video plays its own window of the material, as long as the order allows.
     if (!parts.length) parts = wholeParts(speaking.map((c) => Number(c.duration)), limit, v, n)

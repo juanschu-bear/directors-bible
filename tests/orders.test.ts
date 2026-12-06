@@ -201,7 +201,8 @@ test('a shorter length keeps the opening and the highest ranked sentences, in th
   const c = clip(ws, 26)
   assert.equal(c.sentences.length, 8)
   const long: CutPlan = { title: 'T', keep: [0, 1, 2, 3, 4, 5, 6, 7].map((s) => ({ clip: 0, s })), zoom: [3, 6], broll: [{ at: 5, clip: 1, from: 1, dur: 2 }, { at: 2, clip: 1, from: 4, dur: 2 }], crop: [], rank: [5, 2, 7, 0, 1, 3, 4, 6] }
-  const short = shorterPlan(long, [c], 7)
+  const opts = { pauses: true, zoom: true, broll: true }
+  const short = shorterPlan(long, [c], 7, opts)
   // 2.25 s per sentence: the opening plus sentences 5 and 2 fit into 7 s, sentence 7 would not.
   assert.deepEqual(short.keep.map((k) => k.s), [0, 2, 5])
   assert.deepEqual(short.zoom, [])
@@ -210,5 +211,20 @@ test('a shorter length keeps the opening and the highest ranked sentences, in th
   const parts = cutParts(short, [c, clip([], 10)], { pauses: true, zoom: true, broll: true, maxS: 7 })
   assert.ok(partsLength(parts) <= 7)
   // Without a ranking the earliest sentences fill the time.
-  assert.deepEqual(shorterPlan({ ...long, rank: undefined }, [c], 5).keep.map((k) => k.s), [0, 1])
+  assert.deepEqual(shorterPlan({ ...long, rank: undefined }, [c], 5, opts).keep.map((k) => k.s), [0, 1])
+})
+
+test('with pauses kept, a shorter version is measured with its gaps and never loses its story', () => {
+  // 7 sentences of 1.8 s with 0.6 s between them: kept together they run longer than the sum of the sentences.
+  const ws: Word[] = []
+  for (let k = 0; k < 7; k++) ws.push(w(`Satz${k}`, k * 2.4, k * 2.4 + 0.9), w('fin.', k * 2.4 + 0.9, k * 2.4 + 1.8))
+  const c = clip(ws, 18)
+  const long: CutPlan = { title: '', keep: [0, 1, 2, 3, 4, 5, 6].map((s) => ({ clip: 0, s })), zoom: [], broll: [], crop: [], rank: [0, 1, 2, 3, 4, 5, 6] }
+  const opts = { pauses: false, zoom: false, broll: false }
+  const short = shorterPlan(long, [c], 15, opts)
+  const parts = cutParts(short, [c], { ...opts, maxS: 15 })
+  assert.ok(short.keep.length < 7)
+  assert.equal(short.keep[0].s, 0)
+  assert.ok(parts.length > 0 && partsLength(parts) <= 15)
+  assert.equal(partsLength(parts), partsLength(cutParts(short, [c], { ...opts, maxS: null })))
 })
