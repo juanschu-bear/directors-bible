@@ -1130,6 +1130,8 @@
         "clips": "{n} Clips im Filmlager",
         "placePic": "Bild {n} auf den Tisch gelegt",
         "cutPart": "Stück {n} von {of} geschnitten",
+        "burnCaps": "Untertitel bis {x} eingebrannt",
+        "burnPic": "Bild und Ton bis {x} fertig",
         "clear": "Nächstes Video auf den Tisch gelegt",
         "placeCard": "Texttafel gesetzt",
         "placeSound": "Ton im Bild gelegt",

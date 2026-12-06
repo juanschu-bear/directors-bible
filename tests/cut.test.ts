@@ -103,3 +103,14 @@ test('the next video of an order clears the timeline and keeps the material and 
   assert.equal(s.clips.length, 1)
   assert.equal(s.sentences.length, 1)
 })
+
+test('the last pass of a render walks the captions director along the film second by second', () => {
+  const ev = (seq: number, kind: string, data: Record<string, unknown>, step: CutEvent['step'] = 'timeline'): CutEvent => ({ seq, step, kind, data, t: seq })
+  const room = foldRoom([ev(1, 'timeline', { duration: 20 }), ev(2, 'burn', { t: 5, caps: true }, 'check'), ev(3, 'burn', { t: 10, caps: true }, 'check')])
+  assert.equal(room.head, 10)
+  assert.equal(room.last, 'caps')
+  const caps = room.crew.find((p) => p.role === 'caps')!
+  assert.equal(caps.at.lane, 'caps')
+  assert.equal(caps.at.x, 0.5)
+  assert.equal(foldRoom([ev(1, 'timeline', { duration: 20 }), ev(2, 'burn', { t: 4 }, 'check')]).last, 'check')
+})

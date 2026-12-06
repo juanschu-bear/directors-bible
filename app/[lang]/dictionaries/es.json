@@ -1130,6 +1130,8 @@
         "clips": "{n} clips en el almacén",
         "placePic": "Imagen {n} puesta en la mesa",
         "cutPart": "Trozo {n} de {of} cortado",
+        "burnCaps": "Subtítulos grabados hasta {x}",
+        "burnPic": "Imagen y sonido listos hasta {x}",
         "clear": "Siguiente video en la mesa",
         "placeCard": "Cartel de texto puesto",
         "placeSound": "Sonido de imagen puesto",

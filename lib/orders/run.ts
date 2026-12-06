@@ -387,7 +387,7 @@ export async function renderOutput(orderId: string, index: number) {
     const result = JSON.parse((await runMediaScript(orderRenderScript, {
       sources: await Promise.all(clips.map((c) => signed(c.file_path))), parts: g.parts, width, height, fits, ass, fonts: captionFonts, music, speech: words.length > 0,
       upload: up.data.signedUrl, thumbUpload: upThumb.data.signedUrl, thumbAt: 1.2, frameUploads: frames.map((f) => f.url),
-    }, { vcpus: 4, onLine: (line) => { if (line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null }
+    }, { vcpus: 4, onLine: (line) => { if (line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null }
     const subtitles = !out.style ? 'none' : ['cinema', 'quote', 'quiet', 'type', 'board'].includes(out.style) ? 'sentences' : 'words'
     const { error: ve } = await db().from('variants').insert({
       id: variantId, user_id: o.user_id, project_id: o.project_id, title: out.title, hook: g.title.slice(0, 80), format: formatOf(width, height), duration: result.duration, width, height, subtitles,
@@ -411,11 +411,12 @@ export async function renderOutput(orderId: string, index: number) {
   }
 }
 
-type RenderLine = { k: 'loaded' | 'part' | 'joined' | 'finish' | 'mixed' | 'uploaded'; i?: number; caps?: boolean; music?: boolean }
+type RenderLine = { k: 'loaded' | 'part' | 'joined' | 'finish' | 'burn' | 'mixed' | 'uploaded'; i?: number; t?: number; caps?: boolean; music?: boolean }
 /** Every line the render prints while it works goes onto the table: each piece the moment it is cut, then the captions, the sound, the upload. */
-function reportRender(feed: Feed, m: RenderLine, title: string, pieces: number) {
+function reportRender(feed: Feed, m: RenderLine, title: string, pieces: number, caps: boolean) {
   if (m.k === 'loaded') feed.push({ step: 'check', kind: 'log', data: { text: L(`Material für ${title} geladen`, `Material for ${title} loaded`, `Material para ${title} cargado`) } })
   else if (m.k === 'part' && typeof m.i === 'number') feed.push({ step: 'check', kind: 'cut_part', data: { index: m.i } })
+  else if (m.k === 'burn' && typeof m.t === 'number') feed.push({ step: 'check', kind: 'burn', data: { t: m.t, caps } })
   else if (m.k === 'joined') feed.push({ step: 'check', kind: 'log', data: { text: L(`${pieces} Stücke aneinandergesetzt`, `${pieces} pieces joined`, `${pieces} trozos unidos`) } })
   else if (m.k === 'finish') {
     if (m.caps) feed.push({ step: 'check', kind: 'busy', data: { text: L('Untertitel werden eingebrannt', 'Burning in the captions', 'Grabando los subtítulos') } })

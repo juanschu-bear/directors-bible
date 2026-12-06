@@ -3,12 +3,14 @@
 // covered by a picture from other material where planned while the voice goes on, captions burned in, music under the voice, loudness for social feeds.
 // Then it leaves a few pictures of the finished film for the cutting table and measures the loudness it ended at.
 export const orderRenderScript=String.raw`
-const fs=require('node:fs');const {pipeline}=require('node:stream/promises');const {execFileSync,spawnSync}=require('node:child_process');
+const fs=require('node:fs');const {pipeline}=require('node:stream/promises');const {execFileSync,spawnSync,spawn}=require('node:child_process');
 (async()=>{
  const p=JSON.parse(fs.readFileSync('input.json','utf8'));
  const ff=process.env.FFMPEG_PATH||require('ffmpeg-static');
  const say=(o)=>process.stdout.write('@@'+JSON.stringify(o)+'\n');
  const run=(args,t=240000)=>execFileSync(ff,['-hide_banner','-loglevel','error',...args],{stdio:'pipe',timeout:t,maxBuffer:16*1024*1024});
+ // The last pass reports how far it is, about every second of film, so the table can follow the captions and the sound going in.
+ const runLive=(args,onT,t=480000)=>new Promise((ok,bad)=>{const c=spawn(ff,['-hide_banner','-loglevel','error','-nostats','-progress','pipe:1',...args]);let buf='',last=-1;const k=setTimeout(()=>c.kill('SIGKILL'),t);c.stdout.setEncoding('utf8');c.stdout.on('data',(d)=>{buf+=d;let i;while((i=buf.indexOf('\n'))>=0){const l=buf.slice(0,i);buf=buf.slice(i+1);const m=/^out_time_(?:us|ms)=(\d+)/.exec(l);if(m){const s=Number(m[1])/1e6;if(s-last>=1){last=s;onT(s)}}}});c.stderr.resume();c.on('error',bad);c.on('close',(code)=>{clearTimeout(k);code===0?ok():bad(Error('ffmpeg_failed'))})});
  fs.mkdirSync('fonts',{recursive:true});
  for(const [name,data] of Object.entries(p.fonts))fs.writeFileSync('fonts/'+name,Buffer.from(data,'base64'));
  fs.writeFileSync('subs.ass',p.ass);
@@ -51,7 +53,7 @@ const fs=require('node:fs');const {pipeline}=require('node:stream/promises');con
  const vchain=p.ass?'[0:v]subtitles=subs.ass:fontsdir=fonts[v]':'[0:v]null[v]';
  args.push('-filter_complex',vchain+';'+audio,'-map','[v]','-map','[a]','-t',D.toFixed(3),'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart','-y','clip.mp4');
  say({k:'finish',caps:!!p.ass,music:!!p.music});
- run(args,480000);
+ await runLive(args,(sec)=>say({k:'burn',t:Math.round(sec*10)/10}));
  say({k:'mixed'});
  run(['-ss',String(Math.min(p.thumbAt||1,Math.max(0,D-0.1))),'-i','clip.mp4','-frames:v','1','-vf','scale=540:-2','-q:v','3','-y','thumb.jpg']);
  const put=async(url,file,type)=>{const r=await fetch(url,{method:'PUT',headers:{'Content-Type':type},body:fs.createReadStream(file),duplex:'half'});if(!r.ok)throw Error('upload_failed')};

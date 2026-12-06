@@ -1130,6 +1130,8 @@
         "clips": "{n} clips in the film store",
         "placePic": "Picture {n} laid on the table",
         "cutPart": "Piece {n} of {of} cut",
+        "burnCaps": "Captions burned in up to {x}",
+        "burnPic": "Picture and sound done up to {x}",
         "clear": "Next video on the table",
         "placeCard": "Text card set",
         "placeSound": "Sound in the picture laid",
