@@ -11,7 +11,10 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 type Link = { path: string; token: string }
 async function send(bucket: string, link: Link, body: Blob, contentType: string) {
   const sent = await createClient().storage.from(bucket).uploadToSignedUrl(link.path, link.token, body, { contentType, cacheControl: '3600' })
-  if (sent.error) { console.error('storage_upload_failed', sent.error.message); throw new Error('storage_upload_failed') }
+  if (sent.error) {
+    console.error('storage_upload_failed', sent.error.message)
+    throw new Error(/maximum allowed size|too large|payload/i.test(sent.error.message) ? 'storage_too_large' : 'storage_upload_failed')
+  }
 }
 
 /** Reads length and size from the film itself and takes 1 frame as its preview image. */

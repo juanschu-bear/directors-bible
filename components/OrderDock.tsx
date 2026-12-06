@@ -13,7 +13,7 @@ import type de from '@/app/[lang]/dictionaries/de.json'
 
 type T = typeof de.order
 type Names = Record<string, string>
-type Item = { key: string; name: string; thumb: string | null; state: 'up' | 'ok' | 'fail'; clipId: string | null }
+type Item = { key: string; name: string; thumb: string | null; state: 'up' | 'ok' | 'fail'; clipId: string | null; file: File; why?: string }
 type Picked = { id: string; name: string; folder: string; duration: number; thumb: string | null }
 type Step = 'what' | 'understood' | 'running' | 'done' | 'failed'
 const KEY = 'dos-order'
@@ -96,18 +96,26 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
   const addFiles = (files: FileList | File[]) => {
     for (const f of Array.from(files).filter((x) => x.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(x.name))) {
       const key = crypto.randomUUID()
-      setItems((list) => [...list, { key, name: f.name.replace(/\.[^.]+$/, ''), thumb: null, state: 'up', clipId: null }])
+      setItems((list) => [...list, { key, name: f.name.replace(/\.[^.]+$/, ''), thumb: null, state: 'up', clipId: null, file: f }])
       // A frame of the video as its picture, taken right in the browser.
       const url = URL.createObjectURL(f), video = document.createElement('video')
       video.muted = true; video.preload = 'metadata'; video.src = url
       video.onloadeddata = () => { video.currentTime = Math.min(1, (video.duration || 2) / 3) }
       video.onseeked = () => { const c = document.createElement('canvas'); c.width = 480; c.height = Math.round((480 * video.videoHeight) / Math.max(1, video.videoWidth)); c.getContext('2d')?.drawImage(video, 0, 0, c.width, c.height); const thumb = c.toDataURL('image/jpeg', 0.7); setItems((list) => list.map((x) => (x.key === key ? { ...x, thumb } : x))); URL.revokeObjectURL(url) }
-      uploadClip(f, projectId, t.folder).then((clipId) => setItems((list) => list.map((x) => (x.key === key ? { ...x, state: 'ok', clipId } : x)))).catch(() => setItems((list) => list.map((x) => (x.key === key ? { ...x, state: 'fail' } : x))))
+      send(key, f)
     }
   }
+  // The reason travels with the clip, so the tile can say why it didn't arrive.
+  const send = (key: string, f: File) => {
+    setItems((list) => list.map((x) => (x.key === key ? { ...x, state: 'up', why: undefined } : x)))
+    uploadClip(f, projectId, t.folder).then((clipId) => setItems((list) => list.map((x) => (x.key === key ? { ...x, state: 'ok', clipId } : x)))).catch((e: Error) => setItems((list) => list.map((x) => (x.key === key ? { ...x, state: 'fail', why: e.message } : x))))
+  }
+  const gb = (n: number) => { const big = n >= 1024 ** 3; return `${new Intl.NumberFormat(lang, { maximumFractionDigits: big ? 1 : 0 }).format(n / 1024 ** (big ? 3 : 2))} ${big ? 'GB' : 'MB'}` }
+  const whyOf = (x: Item) => x.why === 'file_too_large' ? fill(t.tooBig, { size: gb(x.file.size) }) : x.why === 'storage_too_large' ? t.storageTooBig : x.why === 'unreadable_video' ? t.unreadable : x.why === 'storage_upload_failed' ? t.broke : t.uploadFailed
   const clipIds = [...items.filter((x) => x.state === 'ok' && x.clipId).map((x) => x.clipId!), ...picked.map((p) => p.id)]
   const uploading = items.some((x) => x.state === 'up')
-  const material = [...items.map((x) => ({ key: x.key, name: x.name, thumb: x.thumb, state: x.state })), ...picked.map((p) => ({ key: p.id, name: p.name, thumb: p.thumb, state: 'picked' as const }))]
+  const material = [...items.map((x) => ({ key: x.key, name: x.name, thumb: x.thumb, state: x.state, why: x.state === 'fail' ? whyOf(x) : '', again: x.state === 'fail' && x.why !== 'file_too_large' && x.why !== 'unreadable_video' ? () => send(x.key, x.file) : null })), ...picked.map((p) => ({ key: p.id, name: p.name, thumb: p.thumb, state: 'picked' as const, why: '', again: null }))]
+  const stuck = !clipIds.length && !uploading && items.some((x) => x.state === 'fail')
 
   async function voice() {
     if (rec) { recorder.current?.stop(); return }
@@ -220,9 +228,9 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
               ) : (
                 <div className={`os-pile n${Math.min(material.length, 4)}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files) }}>
                   {material.slice(0, 4).map((m) => (
-                    <div key={m.key} className="os-drop" style={v({ '--img': m.thumb ? `url(${JSON.stringify(m.thumb)})` : 'none' })}>
+                    <div key={m.key} className={`os-drop${m.state === 'fail' ? ' fail' : ''}`} style={v({ '--img': m.thumb ? `url(${JSON.stringify(m.thumb)})` : 'none' })}>
                       <span className={`os-tag ${m.state}`}>{m.state === 'ok' || m.state === 'picked' ? I.check : m.state === 'fail' ? I.fail : <i className="os-spin" />}{m.state === 'ok' ? t.uploaded : m.state === 'picked' ? t.fromLibrary : m.state === 'fail' ? t.uploadFailed : t.uploading}</span>
-                      <div className="os-meta"><b>{m.name}</b></div>
+                      <div className="os-meta"><b>{m.name}</b>{m.again && <button type="button" className="os-again" onClick={m.again}>{I.up}{t.againShort}</button>}{m.why && <span className="os-why">{m.why}</span>}</div>
                       <button type="button" className="os-rm" aria-label={t.remove} onClick={() => { setItems((l) => l.filter((x) => x.key !== m.key)); setPicked((l) => l.filter((x) => x.id !== m.key)) }}>{I.x}</button>
                     </div>
                   ))}
@@ -245,7 +253,7 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
             </div>
           </div></div>
           <footer className="os-ft">
-            {error ? <span className="os-note os-err" role="alert">{say(error)}</span> : <span className="os-note">{t.note}</span>}
+            {error ? <span className="os-note os-err" role="alert">{say(error)}</span> : stuck ? <span className="os-note os-err" role="alert">{t.stuck}</span> : <span className="os-note">{t.note}</span>}
             <button type="button" className="btn primary os-go" onClick={understand} disabled={!clipIds.length || uploading || !!busy}>{busy === 'understand' ? <><i className="os-spin" />{t.understanding}</> : <>{t.understand}{I.go}</>}</button>
           </footer>
         </>}
