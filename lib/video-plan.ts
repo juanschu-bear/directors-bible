@@ -19,11 +19,15 @@ export function blockPlan(shots:PlanShot[],form:'continuous'|'timestamped'){
  return {cuts,duration:time,prompt}
 }
 /** A shot that names no action gets no clip: the model would fill its seconds with waiting, and the check would fail the clip anyway. An action that is only standing, sitting, looking or waiting, with nothing following it, counts as none. */
-const IDLE_VERB=/^(?:stand|sit|wait|look|watch|gaze|stare|remain|linger|rest|pause|breathe)(?:s|es|ing)?\b(?! up| down)/i
+const IDLE_VERB=/^(?:stand|sit|wait|look|watch|gaze|stare|remain|linger|rest|pause|breathe)(?:s|es|ing)?(?:\s+(?:still|there|quietly|calmly|silently|motionless|ahead|away|on|in|at|by|to|toward|towards|into|out|beside|near|behind|under|over|against|for|with|around|through|across)\b|[.!]?$)/i
+// What may stand before the verb: a subject, nothing else. Once a word that is no subject appears, the action has begun and the idle words that follow are objects ("winds her watch", "rests the glass").
+const SUBJECT=/^(?:is|are|he|she|they|it|the|a|an|his|her|their|its|old|young|little|tall|man|woman|boy|girl|father|mother|son|daughter|child|guest|guests|host|waiter|waitress|driver|[A-Z][\w'-]*)[,.]?$/
 export function hasAction(shot:{action:string}){
  const a=shot.action.trim().replace(/\s+/g,' ');if(a.length<4)return false
  if(/\b(?:and|then|before|until|while)\b|[,;]/.test(a))return true
- const words=a.split(' ');return !words.slice(0,5).some((_,i)=>IDLE_VERB.test(words.slice(i).join(' ')))
+ const words=a.split(' ')
+ for(let i=0;i<Math.min(words.length,5);i++){if(IDLE_VERB.test(words.slice(i).join(' ')))return false;if(!SUBJECT.test(words[i]))return true}
+ return true
 }
 export function shotsWithoutAction<T extends {no:number;action:string}>(shots:T[]){return shots.filter(s=>!hasAction(s))}
 export type EditSegment={shot:number;tryId:string;path:string;sourceIn:number;duration:number;timelineIn:number}

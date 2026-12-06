@@ -8,7 +8,7 @@ test('cut offsets and both prompt forms preserve film order',()=>{const shots=[1
 test('a shot without an action gets no clip, standing or looking alone is no action',()=>{
  const mk=(action:string,no=1)=>({no,action})
  assert.equal(hasAction(mk('')),false);assert.equal(hasAction(mk('Marcus sits still.')),false);assert.equal(hasAction(mk('She looks at the sea.')),false);assert.equal(hasAction(mk('is standing at the window')),false);assert.equal(hasAction(mk('The old man waits.')),false)
- assert.equal(hasAction(mk('Turns')),true);assert.equal(hasAction(mk('Stands up')),true);assert.equal(hasAction(mk('Hands him the envelope.')),true);assert.equal(hasAction(mk('She looks up and grabs the glass.')),true);assert.equal(hasAction(mk('Rises, knocks over the chair, reaches for the letter.')),true)
+ assert.equal(hasAction(mk('Turns')),true);assert.equal(hasAction(mk('Stands up')),true);assert.equal(hasAction(mk('Hands him the envelope.')),true);assert.equal(hasAction(mk('She looks up and grabs the glass.')),true);assert.equal(hasAction(mk('Rises, knocks over the chair, reaches for the letter.')),true);assert.equal(hasAction(mk('She winds her watch.')),true);assert.equal(hasAction(mk('He pauses the video.')),true);assert.equal(hasAction(mk('She rests the glass on the table.')),true);assert.equal(hasAction(mk('Sits down heavily.')),true);assert.equal(hasAction(mk('He stares ahead.')),false);assert.equal(hasAction(mk('Lingers')),false)
  assert.deepEqual(shotsWithoutAction([mk('Turns',1),mk('',2),mk('waits',3)]).map(s=>s.no),[2,3])
 })
 test('the clip prompt demands an action in every part and no idle camera drift',()=>{
