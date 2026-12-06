@@ -100,7 +100,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
               </div>
               <div className="wrap">
                 {/* Narrow screens get the projects, the guide and the settings inside the list of stations. */}
-                <FilmRail lang={lang} stations={stations} labels={railLabels} foot={<><Link className="theme" href={`/${lang}/guide`}>{dict.nav.guide}</Link>{tools}</>} />
+                <FilmRail lang={lang} stations={stations} labels={railLabels} next={next} foot={<><Link className="theme" href={`/${lang}/guide`}>{dict.nav.guide}</Link>{tools}</>} />
               </div>
             </header>
             <StationTabs lang={lang} stations={stations} next={next} />
