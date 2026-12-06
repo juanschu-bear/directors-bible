@@ -7,7 +7,7 @@ import { MENU_PATH, isStart, locate, type MenuItem, type StationKey } from '@/li
 
 export type RailStation = { key: StationKey; tone: string; name: string; status: string; done: boolean; /** The film stands here: the first station that is not finished. */ current: boolean; items: { item: MenuItem; label: string }[] }
 export type RailLabels = { home: string; start: string; startHint: string; homeHint: string; stations: string; menu: string; close: string; done: string; here: string }
-type Props = { lang: string; stations: RailStation[]; labels: RailLabels }
+type Props = { lang: string; stations: RailStation[]; labels: RailLabels; /** The film's next step, shown in the station where the film stands while you work inside a station. */ next?: { item: MenuItem; label: string } | null }
 
 const HOME_TONE = 'c-slate'
 /** The film's overview is drawn as a film frame; the house belongs to the start page above all films. */
@@ -16,10 +16,10 @@ const HOUSE = <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"
 
 /**
  * The menu is the way of the film: the overview, then 4 stations that each say how far they are.
- * Wide screens show all of them in 1 rail. Narrow screens show 1 card with the station you are in, which opens the whole list.
+ * Wide screens show all of them in 1 rail, each station with all its pages beneath it. Narrow screens show 1 card with the station you are in, which opens the whole list.
  * Both are plain links and work without JavaScript; the page you are on is marked on the server render too.
  */
-export function FilmRail({ lang, stations, labels, foot }: Props & { foot: ReactNode }) {
+export function FilmRail({ lang, stations, labels, next, foot }: Props & { foot: ReactNode }) {
   const pathname = usePathname()
   const at = locate(pathname, lang)
   const href = (item: MenuItem) => `/${lang}${MENU_PATH[item]}`
@@ -32,11 +32,20 @@ export function FilmRail({ lang, stations, labels, foot }: Props & { foot: React
   const state = (s: RailStation, on: boolean) => (on ? 'now' : s.done ? 'done' : s.current ? 'cur' : 'open')
   return (
     <>
+      {/* Every page of every station stays in sight on every page, the start page included: nobody has to guess what lies behind a station. */}
       <nav className="rl" aria-label={labels.stations}>
-        <Link className={`rl-seg rl-home ${HOME_TONE}${onHome ? ' now' : ''}`} href={href('board')} aria-current={onHome ? 'page' : undefined}><span className="rl-dot" aria-hidden="true">{FILM}</span>{text(labels.home, labels.homeHint)}</Link>
+        <div className={`rl-col rl-home ${HOME_TONE}${onHome ? ' now' : ''}`}>
+          <Link className="rl-seg" href={href('board')} aria-current={onHome ? 'page' : undefined}><span className="rl-dot" aria-hidden="true">{FILM}</span>{text(labels.home, labels.homeHint)}</Link>
+        </div>
         {stations.map((s, i) => {
           const on = at.station === s.key
-          return <Link key={s.key} className={`rl-seg ${s.tone} ${state(s, on)}`} href={href(s.items[0].item)} aria-current={on ? 'true' : undefined}>{dot(s, i, on)}{text(s.name, s.status, s.done ? labels.done : s.current ? labels.here : undefined)}</Link>
+          return (
+            <div key={s.key} className={`rl-col ${s.tone} ${state(s, on)}`}>
+              <Link className="rl-seg" href={href(s.items[0].item)} aria-current={on ? 'true' : undefined}>{dot(s, i, on)}{text(s.name, s.status, s.done ? labels.done : s.current ? labels.here : undefined)}</Link>
+              <p className="rl-pages">{s.items.map((x) => <Link key={x.item} href={href(x.item)} aria-current={at.item === x.item ? 'page' : undefined}>{x.label}</Link>)}</p>
+              {next && s.current && at.station && next.item !== at.item && <Link className="rl-go" href={href(next.item)}>{next.label} <span aria-hidden="true">→</span></Link>}
+            </div>
+          )
         })}
       </nav>
       {/* Narrow screens: the 5 stops by name, each one a link, then the stop you are in with the button that opens everything. */}
@@ -74,7 +83,7 @@ export function FilmRail({ lang, stations, labels, foot }: Props & { foot: React
   )
 }
 
-/** The pages of the station you are in, and the film's next step. It stays at the top while the page scrolls. The overview has no pages of its own, so it has no such row. */
+/** The pages of the station you are in, and the film's next step, on narrow screens. It stays at the top while the page scrolls; wide screens have every page in the rail. The overview has no pages of its own, so it has no such row. */
 export function StationTabs({ lang, stations, next }: Pick<Props, 'lang' | 'stations'> & { next: { item: MenuItem; label: string } | null }) {
   const pathname = usePathname()
   const at = locate(pathname, lang)
