@@ -2301,6 +2301,8 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
 .os-num output b{font-family:var(--display);font-size:1.7rem;font-weight:700;line-height:1;color:var(--brassink);font-variant-numeric:tabular-nums;animation:osNumPop .22s cubic-bezier(.23,1,.32,1)}
 .os-num output span{font-weight:600;color:var(--muted);font-size:.92rem}
 .os-numnote{color:var(--muted);font-size:.84rem}
+.os-lennote{display:block;margin-top:9px}
+.os-style:disabled{opacity:.42;cursor:not-allowed}
 @keyframes osNumPop{from{transform:scale(.82);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.os-num output b{animation:none}}
 
@@ -2323,5 +2325,5 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
 .os-livebar :is(.go,.more,.x):active{transform:scale(.97)}
 @keyframes osBarIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes osBarPulse{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--teal) 60%,transparent)}80%,100%{box-shadow:0 0 0 9px transparent}}
-@media (max-width:760px){.os-livebar{left:16px;right:88px;transform:none;max-width:none;bottom:calc(22px + env(safe-area-inset-bottom));animation:none}.os-livebar .more{display:none}}
+@media (max-width:760px){.os-livebar{left:16px;right:16px;transform:none;max-width:none;bottom:calc(84px + env(safe-area-inset-bottom));animation:none}.os-livebar .more{display:none}}
 @media (prefers-reduced-motion:reduce){.os-livebar,.os-livebar .dot{animation:none}}

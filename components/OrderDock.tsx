@@ -9,7 +9,7 @@ import { uploadClip } from '@/lib/gallery-client'
 import { pickPlan, SHRINK_ABOVE, SOURCE_LIMIT, shrinkPlans, type ShrinkPlan } from '@/lib/shrink'
 import { addSample, blendSpeed, etaSeconds, spoken, type Sample } from '@/lib/eta'
 import { CAPTION_STYLES, type CaptionStyle } from '@/lib/series/captions'
-import { groupsOf, MAX_OUTPUTS, MAX_VIDEOS, outputsOf, videoCount, type Lang, type OrderSpec } from '@/lib/orders/shared'
+import { groupsOf, lengthsOf, MAX_OUTPUTS, MAX_VIDEOS, maxVideosFor, outputsOf, perVideo, sortLengths, videoCount, type Lang, type OrderLength, type OrderSpec } from '@/lib/orders/shared'
 import type { OrderView } from '@/lib/orders/data'
 import type de from '@/app/[lang]/dictionaries/de.json'
 
@@ -279,9 +279,26 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
       <button type="button" aria-label={t.more} disabled={value >= max} onClick={() => set(Math.min(max, value + 1))}>{I.plus}</button>
     </div>
   )
-  const perVideo = spec ? spec.formats.length * Math.max(1, spec.captions.length) * groupsOf(spec, order?.clips.length ?? 1).length : 1
-  const maxVideos = Math.max(1, Math.min(MAX_VIDEOS, Math.floor(MAX_OUTPUTS / perVideo)))
-  // More formats or styles leave room for fewer videos: the number follows down, never silently up.
+  const nClips = order?.clips.length ?? 1
+  const maxVideos = spec ? maxVideosFor(spec, nClips) : MAX_VIDEOS
+  /** A choice that would make even 1 video more than 120 files is not offered. */
+  const fits = (patch: Partial<OrderSpec>) => !spec || spec.target !== 'cut' || perVideo({ ...spec, ...patch }, nClips) <= MAX_OUTPUTS
+  const lens: OrderLength[] = spec ? lengthsOf(spec) : ['full']
+  const setLengths = (list: OrderLength[]) => { const sorted = sortLengths(list); edit({ length: sorted[0], lengths: sorted.length > 1 ? sorted : undefined }) }
+  /** The math behind the limit, in words: only what multiplies, e.g. "5 Videos × 2 Längen × 2 Formate × 3 Stile". */
+  const math = (() => {
+    if (!spec) return ''
+    const groups = groupsOf(spec, nClips).length, videos = spec.videos ?? 1, styles = Math.max(1, spec.captions.length)
+    const parts = [
+      groups > 1 ? fill(t.mathClips, { n: groups }) : null,
+      videos === 1 ? t.mathVideo1 : fill(t.mathVideos, { n: videos }),
+      lens.length > 1 ? fill(t.mathLengths, { n: lens.length }) : null,
+      spec.formats.length > 1 ? fill(t.mathFormats, { n: spec.formats.length }) : null,
+      styles > 1 ? fill(t.mathStyles, { n: styles }) : null,
+    ].filter(Boolean)
+    return parts.join(' × ')
+  })()
+  // More formats, lengths or styles leave room for fewer videos: the number follows down, never silently up.
   useEffect(() => { if (spec && (spec.videos ?? 1) > maxVideos) setSpec((x) => (x ? { ...x, videos: maxVideos } : x)) }, [maxVideos, spec])
   const stepIndex = step === 'what' ? 0 : step === 'understood' ? 1 : 2
 
@@ -381,21 +398,29 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
                 {spec.target === 'series'
                   ? stepper(spec.count, 1, 30, (n) => edit({ count: n }))
                   : stepper(spec.videos ?? 1, 1, maxVideos, (n) => edit({ videos: n }))}
-                {spec.target === 'cut' && (spec.videos ?? 1) >= maxVideos && maxVideos < MAX_VIDEOS && <small className="os-numnote">{t.maxNote}</small>}
+                {spec.target === 'cut' && (spec.videos ?? 1) >= maxVideos && maxVideos < MAX_VIDEOS && <small className="os-numnote">{fill(t.maxNote, { math, n: preview.length })}</small>}
               </div></div>}
               {spec.target !== 'gallery' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{spec.target === 'series' ? t.rows.format : t.rows.formats}</b><div className="os-chips">{(['9:16', '16:9', '1:1'] as const).map((f) => chip(f === '9:16' ? (lang === 'de' ? 'Hoch 9:16' : lang === 'es' ? 'Vertical 9:16' : 'Vertical 9:16') : f === '16:9' ? (lang === 'de' ? 'Quer 16:9' : lang === 'es' ? 'Horizontal 16:9' : 'Landscape 16:9') : (lang === 'de' ? 'Quadrat 1:1' : lang === 'es' ? 'Cuadrado 1:1' : 'Square 1:1'), spec.formats.includes(f), () => {
                 if (spec.target === 'series') return edit({ formats: [f] })
                 const next = spec.formats.includes(f) ? spec.formats.filter((x) => x !== f) : [...spec.formats, f]
                 if (next.length) edit({ formats: next })
-              }))}</div></div>}
-              {spec.target !== 'gallery' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.length}</b><div className="os-chips">{(spec.target === 'series' ? [60, 30, 15] as const : ['full', 60, 30, 15] as const).map((l) => chip(t.lengths[String(l) as keyof typeof t.lengths], spec.length === l, () => edit({ length: l })))}</div></div>}
+              }, { disabled: !spec.formats.includes(f) && !fits({ formats: [...spec.formats, f] }) }))}</div></div>}
+              {spec.target === 'series' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.length}</b><div className="os-chips">{([60, 30, 15] as const).map((l) => chip(t.lengths[String(l) as keyof typeof t.lengths], spec.length === l, () => edit({ length: l })))}</div></div>}
+              {spec.target === 'cut' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.lengths}</b><div>
+                <div className="os-chips">{(['full', 60, 30, 15] as const).map((l) => {
+                  const on = lens.includes(l)
+                  // Several lengths like several formats: every video comes in each, the last one stays.
+                  return chip(t.lengths[String(l) as keyof typeof t.lengths], on, () => { const next = on ? lens.filter((x) => x !== l) : [...lens, l]; if (next.length) setLengths(next) }, { disabled: !on && !fits({ lengths: sortLengths([...lens, l]) }) })
+                })}</div>
+                {lens.length > 1 && <small className="os-numnote os-lennote">{t.lengthsNote}</small>}
+              </div></div>}
               {spec.target === 'cut' && order.clips.length > 1 && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.group}</b><div className="os-chips">{(['each', 'together'] as const).map((g) => chip(t.groups[g], spec.group === g, () => edit({ group: g })))}</div></div>}
               {spec.target !== 'gallery' && <div className="os-row" style={v({ '--c': 'var(--teal)' })}><b>{t.rows.captions}</b><div>
                 <div className={`os-styles${shelf ? ' open' : ''}`}>
                   {(() => { const first = [...new Set<CaptionStyle>([...spec.suggestions.map((s) => s.style), ...spec.captions])]; return shelf ? [...new Set<CaptionStyle>([...first, ...CAPTION_STYLES])] : first.slice(0, 3) })().map((s) => {
                     const on = spec.captions.includes(s), why = spec.suggestions.find((x) => x.style === s)?.why
                     return (
-                      <button type="button" key={s} className={`os-style${on ? ' on' : ''}`} aria-pressed={on} onClick={() => edit({ captions: on ? (spec.target === 'series' && spec.captions.length === 1 ? spec.captions : spec.captions.filter((x) => x !== s)) : [...spec.captions, s].slice(-3) })}>
+                      <button type="button" key={s} className={`os-style${on ? ' on' : ''}`} aria-pressed={on} disabled={!on && spec.captions.length < 3 && !fits({ captions: [...spec.captions, s] })} onClick={() => edit({ captions: on ? (spec.target === 'series' && spec.captions.length === 1 ? spec.captions : spec.captions.filter((x) => x !== s)) : [...spec.captions, s].slice(-3) })}>
                         {on && <span className="os-pick">{I.check}</span>}<span className="im" style={v({ '--img': `url(/series/style-${s}.jpg)` })} /><span className="t"><b>{styleNames[s] ?? s}</b>{why && <span>{why}</span>}</span>
                       </button>
                     )
@@ -467,6 +492,8 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
 }
 
 /** The directors at work: a small cutting table with the clips' own pictures, and every step of the order ticked off as it happens. */
+/** Up to this many versions the progress lists each one; above it the list shows a count and only what is in work or failed. */
+const MANY = 10
 function Running({ order, t, lang, onClose }: { order: OrderView; t: T; lang: Lang; onClose: () => void }) {
   const read = order.clips.filter((c) => c.read === 'ready').length
   const stage = order.stage
@@ -481,7 +508,12 @@ function Running({ order, t, lang, onClose }: { order: OrderView; t: T; lang: La
         <ol className="os-prog">
           {order.spec.target !== 'gallery' && <li className={after('read') ? 'ok' : 'now'}>{icon(after('read') ? 'ok' : 'now')}{t.stRead}<small>{fill(t.stReadN, { a: read, b: order.clips.length })}</small></li>}
           {order.spec.target === 'cut' && <li className={after('plan') ? 'ok' : stage === 'plan' ? 'now' : undefined}>{icon(after('plan') ? 'ok' : stage === 'plan' ? 'now' : 'wait')}{t.stPlan}</li>}
-          {order.spec.target === 'cut' && outs.map((o) => <li key={o.key} className={o.status === 'ready' ? 'ok' : o.status === 'rendering' ? 'now' : o.status === 'failed' ? 'bad' : undefined}>{icon(o.status === 'ready' ? 'ok' : o.status === 'failed' ? 'fail' : o.status === 'rendering' ? 'now' : 'wait')}{o.title}<small>{o.status === 'ready' ? t.stReady : o.status === 'failed' ? t.stFailed : o.status === 'rendering' ? t.stRendering : t.stQueued}</small></li>)}
+          {order.spec.target === 'cut' && outs.length > MANY && (() => {
+            // Many versions: 1 line for the count, below it only the ones in work and the ones that failed, so the list stays readable.
+            const ready = outs.filter((o) => o.status === 'ready').length, busy = outs.filter((o) => o.status === 'rendering').length, waiting = outs.filter((o) => o.status === 'queued').length
+            return <li className={ready === outs.length ? 'ok' : busy ? 'now' : undefined}>{icon(ready === outs.length ? 'ok' : busy ? 'now' : 'wait')}{fill(t.stMany, { a: ready, b: outs.length })}<small>{fill(t.stManyNow, { n: busy, m: waiting })}</small></li>
+          })()}
+          {order.spec.target === 'cut' && outs.filter((o) => outs.length <= MANY || o.status === 'rendering' || o.status === 'failed').map((o) => <li key={o.key} className={o.status === 'ready' ? 'ok' : o.status === 'rendering' ? 'now' : o.status === 'failed' ? 'bad' : undefined}>{icon(o.status === 'ready' ? 'ok' : o.status === 'failed' ? 'fail' : o.status === 'rendering' ? 'now' : 'wait')}{o.title}<small>{o.status === 'ready' ? t.stReady : o.status === 'failed' ? t.stFailed : o.status === 'rendering' ? t.stRendering : t.stQueued}</small></li>)}
           {order.spec.target === 'series' && <li className={order.series && order.series.ready === order.series.total && order.series.total > 0 ? 'ok' : 'now'}>{icon('now')}{t.stSeries}{order.series && <small>{fill(t.stReadN, { a: order.series.ready, b: order.series.total })}</small>}</li>}
           {order.spec.target === 'gallery' && <li className="now">{icon('now')}{t.stGallery}</li>}
         </ol>

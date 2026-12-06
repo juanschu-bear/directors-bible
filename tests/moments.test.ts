@@ -94,5 +94,5 @@ test('text that runs too long is cut instead of losing the whole answer', () => 
   assert.equal(r.summary.length, 600)
   assert.equal(r.moments[0].title.length, 90)
   assert.equal(r.moments[0].why.length, 240)
-  assert.equal(r.moments[0].board.length, 60)
+  assert.equal(r.moments[0].board?.length, 60)
 })

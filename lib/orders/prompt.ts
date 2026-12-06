@@ -21,8 +21,9 @@ Targets:
 - "gallery": only file the videos as finished versions, nothing is cut.
 Formats: "9:16" (vertical, reels, TikTok, shorts), "16:9" (landscape, YouTube, LinkedIn video, website), "1:1" (square). "hoch" means 9:16, "quer" means 16:9.
 Length: "full" keeps everything that carries; a number is the maximum seconds of a version (30, 60, 15 ...).
+lengths: only when the wish asks for the same video in several lengths ("je 30 und 60 Sekunden", "una larga y una corta"): up to 4 of "full" or seconds, longest first; then length is the first of them. Each length is 1 more version of every video. Leave lengths out for 1 length.
 group: "each" makes versions of every clip on its own; "together" cuts the best of all clips into 1 film. Only matters with several clips.
-videos: how many different videos the director cuts (default 1), each with its own moments and its own first line. Formats and caption styles are versions of every video and do not count here: "2 Fassungen, hoch und quer" is videos 1 with 2 formats; "4 Videos, hoch und quer" is videos 4 with 2 formats; "3 Reels aus dem Interview" is videos 3. With group "each" the number counts per clip. At most 12.
+videos: how many different videos the director cuts (default 1), each with its own moments and its own first line. Formats, lengths and caption styles are versions of every video and do not count here: "2 Fassungen, hoch und quer" is videos 1 with 2 formats; "4 Videos, hoch und quer" is videos 4 with 2 formats; "3 Reels aus dem Interview" is videos 3. With group "each" the number counts per clip. At most 12, and videos × lengths × formats × caption styles at most 120.
 captions: up to 3 caption styles; each extra style is 1 more version. [] means no captions. If the wish wants captions but names no style, pick the 1 that fits the material best.
 pauses: true when pauses and filler words should go (default true for spoken material).
 zoom: moving in on the speaker at strong sentences (default true for spoken material).
@@ -30,7 +31,7 @@ broll: pictures from the user's other material over the speaker (true when the w
 behind: words behind the person's head (only when explicitly asked).
 music: the id of a listed track when the wish asks for music and 1 fits; otherwise null.
 count: for a series, how many clips (default 8).
-summary: 1 sentence in the user's language that says exactly what will be made, like a cutter repeating the order back, with the number of videos and their formats ("2 Videos für den Director's Cut, jedes in Hoch 9:16 und Quer 16:9"). Name formats the way the user would ("Hoch 9:16 für Reels"). No promises about results.
+summary: 1 sentence in the user's language that says exactly what will be made, like a cutter repeating the order back, with the number of videos, their lengths and formats ("2 Videos für den Director's Cut, jedes in 30 und 60 Sekunden, Hoch 9:16 und Quer 16:9"). Name formats the way the user would ("Hoch 9:16 für Reels"). No promises about results.
 suggestions: the 3 caption styles that fit this material best, each with a reason of at most 8 words in the user's language ("passt, weil schnell gesprochen").
 Answer with 1 JSON object and nothing else:
 {"target":"cut","formats":["9:16"],"length":"full","group":"each","videos":1,"captions":["glow"],"pauses":true,"zoom":true,"broll":false,"behind":false,"music":null,"count":8,"summary":"...","suggestions":[{"style":"glow","why":"..."}]}`
@@ -58,6 +59,7 @@ Rules for every cut:
 - broll: only from the listed picture clips, never from the clip that is speaking. at = index into keep. from = second in the picture clip, dur = 2 to 5 seconds. Only where the picture really shows what the sentence talks about. None is better than a wrong one.
 - crop: for every speaking clip, how a vertical or square version frames it, from its picture: "cover" with x (0 left, 0.5 middle, 1 right) on the main person, or "frame" when 2 people sit far apart and both must stay visible.
 - title: a short board for the first seconds in the language spoken in the material, at most 6 words, the reason to keep watching; "" when the order has no captions.
+- rank: only when the order asks for shorter lengths: every index into keep (0-based) once, from the most important sentence to the least. A shorter version keeps the first sentence and then the highest ranked ones that fit, played in keep order, so rank the sentences that carry the story first and the ones it can lose last.
 Several videos: cut exactly as many as asked. Each one tells its own thing: other sentences (a sentence goes into only 1 video, unless the material is too short to fill them all), its own strongest first line, its own title. Order them from strongest to weakest.
 Answer with 1 JSON object and nothing else, with 1 entry in "cuts" per video:
-{"cuts":[{"title":"...","keep":[{"clip":0,"s":0}],"zoom":[2],"broll":[{"at":3,"clip":1,"from":4.5,"dur":3}],"crop":[{"clip":0,"mode":"cover","x":0.5}]}]}`
+{"cuts":[{"title":"...","keep":[{"clip":0,"s":0}],"zoom":[2],"broll":[{"at":3,"clip":1,"from":4.5,"dur":3}],"crop":[{"clip":0,"mode":"cover","x":0.5}],"rank":[0,3,1,2]}]}`
