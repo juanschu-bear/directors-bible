@@ -6,7 +6,7 @@ import { signedMediaUrl } from './media'
 import { listHooks } from './hooks'
 import { formReach } from './hooks-shared'
 import { countFilm, standing } from './menu'
-import { CUT_QUIET_MS, RUNNING, creditSummary, heroOf, needsOf, pickIdeas, type Need, type Run, type StartData, type StartFilm } from './start-shared'
+import { CUT_QUIET_MS, RUNNING, awaitsDecision, creditSummary, heroOf, needsOf, pickIdeas, type Need, type Run, type StartData, type StartFilm } from './start-shared'
 
 const fail = (e: unknown) => { throw e }
 const by = <T, K>(rows: T[], key: (r: T) => K) => { const m = new Map<K, T[]>(); for (const r of rows) m.set(key(r), [...(m.get(key(r)) ?? []), r]); return m }
@@ -28,7 +28,7 @@ export async function loadStart(): Promise<StartData> {
     supabase.from('inspirations').select('id,project_id,title,status,created_at,ideas:analysis->ideas').is('archived_at', null).order('created_at', { ascending: false }).limit(100),
     supabase.from('variants').select('id,project_id,title,status,duration,format,subtitles,music_label,thumbnail_path,created_at').is('archived_at', null).neq('status', 'uploading').order('created_at', { ascending: false }).limit(300),
     supabase.from('media_exports').select('project_id').eq('kind', 'final_cut').eq('status', 'complete'),
-    supabase.from('production_jobs').select('id,project_id,kind,shot_id,status,created_at').in('status', [...RUNNING, 'needs_juan']).order('created_at', { ascending: false }).limit(200),
+    supabase.from('production_jobs').select('id,project_id,kind,shot_id,status,created_at,settled_at').in('status', [...RUNNING, 'needs_juan']).order('created_at', { ascending: false }).limit(200),
     db.from('cut_sessions').select('id,project_id,title,last_at,started_at').eq('status', 'live').is('archived_at', null).order('started_at', { ascending: false }).limit(20),
     supabase.from('credit_ledger').select('project_id,amount,status').gte('created_at', monthStart),
     db.from('knowledge_items').select('id,title,category').is('archived_at', null).order('created_at', { ascending: false }).limit(500),
@@ -70,10 +70,11 @@ export async function loadStart(): Promise<StartData> {
   // Only films that are not archived can be opened, so only they lead anywhere from here.
   const live = new Set(films.map((f) => f.id))
 
+  const approvedShots = new Set(allShots.filter((s) => s.stillStatus === 'frei').map((s) => s.id))
   // What waits for you, film by film. A shot whose picture is being made right now waits for nobody.
   const busy = new Set(jobRows.filter((j) => (RUNNING as readonly string[]).includes(j.status) && j.shot_id).map((j) => j.shot_id as string))
   const needs: Need[] = films.flatMap((f) => needsOf({ id: f.id, title: f.title, thumb: f.cover }, shotsOf.get(f.id) ?? [], busy,
-    jobRows.filter((j) => j.project_id === f.id && j.status === 'needs_juan').length,
+    jobRows.filter((j) => j.project_id === f.id && awaitsDecision(j, approvedShots)).length,
     (variantsOf.get(f.id) ?? []).filter((v) => v.status === 'new').length))
 
   // What is working right now.

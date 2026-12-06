@@ -7,7 +7,8 @@ import { listJobs, listModels, creditLedger } from '@/lib/production'
 import { listShots } from '@/lib/shots'
 import { PostButton } from '@/components/PostButton'
 import { AutoRefresh } from '@/components/AutoRefresh'
-import { saveLimit, savePrices, recover } from './actions'
+import { saveLimit, savePrices, recover, settle } from './actions'
+import { awaitsDecision } from '@/lib/start-shared'
 
 export const instant = false
 
@@ -34,23 +35,18 @@ export default async function ProductionPage() {
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const synced = models.map((m) => m.synced_at).sort().at(-1)
   const active = jobs.some((j) => ['queued', 'running', 'submitting', 'executing', 'polling', 'checking', 'retry_ready'].includes(j.status))
-  const jobChip = (s: string): [string, string] => s === 'complete' ? ['frei', dict.still.frei] : s === 'needs_juan' ? ['korrigieren', t.needsJuan] : s === 'failed' ? ['korrigieren', t.failed] : s === 'quoted' ? ['offen', s] : ['prompt', t.working]
+  const jobChip = (s: string, done = false): [string, string] => s === 'complete' ? ['frei', dict.still.frei] : s === 'needs_juan' ? (done ? ['frei', t.settle] : ['korrigieren', t.needsJuan]) : s === 'failed' ? ['korrigieren', t.failed] : s === 'quoted' ? ['offen', s] : ['prompt', t.working]
   const priced = models.filter((m) => m.spec.prices.length > 0).length
   const shotNo = (id: string | null) => shots.find((s) => s.id === id)?.no
+  // A failed attempt whose shot got an approved image anyway, or one marked done, is history: shown folded away, not as open work.
+  const approved = new Set(shots.filter((s) => s.stillStatus === 'frei').map((s) => s.id))
+  const settledJob = (j: (typeof jobs)[number]) => j.status === 'needs_juan' && !awaitsDecision(j, approved)
+  const openJobs = jobs.filter((j) => !settledJob(j)), settledJobs = jobs.filter(settledJob)
 
-  return (
-    <section className="screen" id="production">
-      <div className="wrap" style={{ paddingTop: 48 }}>
-        {active && <AutoRefresh seconds={8} />}
-        <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
-        <div className="shotgrid">
-          <div className="stack">
-            <article className="panel block">
-              <div className="top2"><h2>{t.jobs}</h2></div>
-              {jobs.length === 0 && <p className="note">{t.jobsNone}</p>}
-              <div className="panel rows" style={{ boxShadow: 'none' }}>
-                {jobs.map((j) => {
-                  const [cls, label] = jobChip(j.status)
+  const jobRows = (list: typeof jobs) => (
+    <>
+      {list.map((j) => {
+                  const [cls, label] = jobChip(j.status, settledJob(j))
                   const no = shotNo(j.shot_id)
                   return (
                     <div className="r" key={j.id}>
@@ -75,11 +71,34 @@ export default async function ProductionPage() {
                         </details>
                       )}
                       {j.error && <span className="note" style={{ gridColumn: '1 / -1', color: 'var(--coral)' }}>{t.errors[j.error as keyof typeof t.errors] ?? j.error}</span>}
+                      {j.status === 'needs_juan' && !settledJob(j) && <form action={settle.bind(null, j.id)} style={{ gridColumn: '1 / -1', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><SubmitButton className="btn ghost" style={{ fontSize: '.85rem' }}>{t.settle}</SubmitButton><span className="note">{t.settleHint}</span></form>}
+                      {j.settled_at && <span className="note" style={{ gridColumn: '1 / -1' }}>{t.settled.replace('{d}', df.format(new Date(j.settled_at)))}</span>}
                       {j.status === 'needs_juan' && j.error === 'submission_uncertain_do_not_retry' && <form action={recover.bind(null, j.id)} style={{ gridColumn: '1 / -1' }}><SubmitButton className="btn ghost" style={{ fontSize: '.85rem' }}>{t.recover}</SubmitButton></form>}
                     </div>
                   )
                 })}
+    </>
+  )
+
+  return (
+    <section className="screen" id="production">
+      <div className="wrap" style={{ paddingTop: 48 }}>
+        {active && <AutoRefresh seconds={8} />}
+        <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
+        <div className="shotgrid">
+          <div className="stack">
+            <article className="panel block">
+              <div className="top2"><h2>{t.jobs}</h2></div>
+              {jobs.length === 0 && <p className="note">{t.jobsNone}</p>}
+              <div className="panel rows" style={{ boxShadow: 'none' }}>
+                {jobRows(openJobs)}
               </div>
+              {settledJobs.length > 0 && (
+                <details style={{ marginTop: 12 }}>
+                  <summary className="note" style={{ cursor: 'pointer' }}>{t.showSettled.replace('{n}', String(settledJobs.length))}</summary>
+                  <div className="panel rows" style={{ boxShadow: 'none', marginTop: 8 }}>{jobRows(settledJobs)}</div>
+                </details>
+              )}
             </article>
             <details className="panel block">
               <summary style={{ cursor: 'pointer' }}><strong>{t.diag}</strong> <span className="note">{t.diagLead}</span></summary>

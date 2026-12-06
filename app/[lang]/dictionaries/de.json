@@ -901,7 +901,11 @@
     "ruleArtifacts": "Bildfehler",
     "ruleCuts": "Schnitte",
     "ruleFigures": "Figuren",
-    "ruleHeadcount": "Anzahl Personen"
+    "ruleHeadcount": "Anzahl Personen",
+    "settle": "Erledigt",
+    "settled": "Erledigt am {d}",
+    "settleHint": "Nimmt den Auftrag aus „Braucht dich“. Er bleibt hier sichtbar.",
+    "showSettled": "Erledigte zeigen ({n})"
   },
   "prompts": {
     "title": "Prompt-Bibliothek",
