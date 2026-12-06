@@ -1646,5 +1646,60 @@
     "develop": "Desarrollar como película",
     "from": "de «{t}»",
     "allFilms": "Todas las películas"
+  },
+  "moments": {
+    "back": "Volver al material",
+    "find": "Buscar momentos",
+    "again": "Leer de nuevo",
+    "reading": "Leyendo",
+    "queued": "En espera",
+    "failed": "La lectura no funcionó",
+    "open": "Ver momentos",
+    "count1": "1 momento",
+    "count": "{n} momentos",
+    "hooks1": "1 gancho",
+    "hooks": "{n} ganchos",
+    "none": "No se encontraron momentos.",
+    "findAll": "Leer todos los clips sin leer ({n})",
+    "findNote": "Cada clip cuesta 1 transcripción en tu cuenta de voz y 1 análisis. No se genera nada.",
+    "notRead": "Este clip todavía no se ha leído.",
+    "readingNote": "La plataforma está escuchando y mirando el clip. Según su duración tarda de 1 a 3 minutos, y la página se actualiza sola.",
+    "failedNote": "La lectura se interrumpió. Puedes iniciarla otra vez; tu material no cambia.",
+    "noVoice": "Sin una cuenta de voz conectada no hay transcripción. Aun así, el clip se midió y se miró.",
+    "noSpeech": "En este clip nadie habla. Los momentos salen de la imagen, el movimiento y el sonido.",
+    "tall": "Vertical",
+    "wide": "Horizontal",
+    "square": "Cuadrado",
+    "transcript": "Transcripción",
+    "transcriptNote": "Resaltados están los tramos de los que salió un momento.",
+    "play": "Reproducir",
+    "playing": "Reproduciendo",
+    "openAlone": "Abrir aparte",
+    "lanes": {
+      "moments": "Momentos",
+      "speech": "Voz",
+      "loud": "Volumen",
+      "picture": "Movimiento",
+      "beat": "Ritmo"
+    },
+    "kinds": {
+      "hook": "Gancho",
+      "punch": "Remate",
+      "number": "Cifra",
+      "contrast": "Contraste",
+      "question": "Pregunta",
+      "story": "Historia",
+      "peak": "Clímax",
+      "visual": "Imagen"
+    },
+    "strength": {
+      "1": "Bueno",
+      "2": "Fuerte",
+      "3": "Muy fuerte"
+    },
+    "tempo": "{n} golpes por minuto",
+    "cut": "Corte en la imagen",
+    "list": "Momentos encontrados",
+    "range": "{a} a {b}"
   }
 }

@@ -5,7 +5,10 @@ import { listProjects } from '@/lib/projects'
 import { GalleryUpload } from '@/components/GalleryUpload'
 import { SubmitButton } from '@/components/SubmitButton'
 import { VoiceStudio } from '@/components/VoiceStudio'
-import { newProject, pickProject, removeClip, removeMusic, removeTake, rename } from './actions'
+import { newProject, pickProject, readClip, readUnread, removeClip, removeMusic, removeTake, rename } from './actions'
+import { readingsOf } from '@/lib/moments/data'
+import { ClipMomentLine } from '@/components/MomentPage'
+import { AutoRefresh } from '@/components/AutoRefresh'
 
 export const instant = false
 // Speaking a long text takes a while.
@@ -21,6 +24,10 @@ export default async function MaterialPage() {
   if (!data) return <section className="screen" id="material"><div className="wrap"><div className="head" style={{ marginTop: 40 }}><div><h1>{t.title}</h1><p className="lead">{t.setup}</p></div></div></div></section>
   const [summary, clips, music, takes, projects] = data
   const studio = await studioOptions()
+  const readings = await readingsOf(summary.projectId)
+  const unread = clips.filter((c) => !readings.has(c.id)).length
+  const reading = [...readings.values()].some((r) => r.status === 'queued' || r.status === 'reading')
+  const m = dict.moments
   const up = { busy: g.upBusy, done: g.upDone, error: g.upErr, tooBig: g.tooBig, progress: g.upProgress }
   const clock = (s: number | null) => (s === null ? '' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`)
   const folders = [...new Set([...clips.map((c) => c.folder), ...takes.map((x) => x.folder)].filter(Boolean))].sort((a, b) => a.localeCompare(b, lang, { numeric: true }))
@@ -56,6 +63,13 @@ export default async function MaterialPage() {
 
         <div className="sectitle tint k-pic"><h2>{t.clips}</h2><p>{t.clipsNote.replace('{x}', summary.project)}</p></div>
         <GalleryUpload kind="clip" projectId={summary.projectId} primary={clips.length === 0} folders={folders} labels={{ ...up, choose: g.upClips, drop: t.drop, dropNow: g.dropNow, folder: t.folder, folderHint: t.folderHint }} />
+        {unread > 0 && (
+          <form action={readUnread.bind(null, summary.projectId)} className="mm-readall">
+            <SubmitButton className="btn ghost">{m.findAll.replace('{n}', String(unread))}</SubmitButton>
+            <p className="note">{m.findNote}</p>
+          </form>
+        )}
+        {reading && <AutoRefresh seconds={10} />}
 
         {groups.map((f) => (
           <details className="gl-clips mt-folder" key={f.name || '-'} open>
@@ -69,11 +83,12 @@ export default async function MaterialPage() {
               <ul className="mt-clips k-pic">
                 {f.clips.map((c) => (
                   <li key={c.id}>
-                    <span className="gl-clip" style={{ aspectRatio: `${c.width} / ${c.height}` }}>
+                    <Link className="gl-clip" href={`/${lang}/material/${c.id}`} style={{ aspectRatio: `${c.width} / ${c.height}` }} aria-label={`${c.name}: ${m.open}`}>
                       {c.thumbUrl && <img src={c.thumbUrl} alt="" loading="lazy" />}
                       <span className="gl-dur">{clock(c.duration)}</span>
-                    </span>
+                    </Link>
                     <b title={c.name}>{c.name}</b>
+                    <ClipMomentLine lang={lang} t={m} clip={{ id: c.id, duration: c.duration }} reading={readings.get(c.id) ?? null} read={readClip.bind(null, c.id)} />
                     <form action={removeClip.bind(null, c.id)}><SubmitButton className="gl-link">{g.remove}</SubmitButton></form>
                   </li>
                 ))}

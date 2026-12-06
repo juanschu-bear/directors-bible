@@ -1646,5 +1646,60 @@
     "develop": "Als Film ausarbeiten",
     "from": "aus „{t}“",
     "allFilms": "Alle Filme"
+  },
+  "moments": {
+    "back": "Zurück zum Material",
+    "find": "Momente finden",
+    "again": "Neu lesen",
+    "reading": "Wird gelesen",
+    "queued": "Steht an",
+    "failed": "Lesen hat nicht geklappt",
+    "open": "Momente ansehen",
+    "count1": "1 Moment",
+    "count": "{n} Momente",
+    "hooks1": "1 Einstieg",
+    "hooks": "{n} Einstiege",
+    "none": "Keine Momente gefunden.",
+    "findAll": "Alle ungelesenen Clips lesen ({n})",
+    "findNote": "Jeder Clip kostet 1 Abschrift über dein Stimmen-Konto und 1 Auswertung. Erzeugt wird dabei nichts.",
+    "notRead": "Dieser Clip ist noch nicht gelesen.",
+    "readingNote": "Die Plattform hört und sieht den Clip gerade durch. Je nach Länge dauert das 1 bis 3 Minuten, die Seite aktualisiert sich von selbst.",
+    "failedNote": "Das Lesen ist abgebrochen. Du kannst es noch einmal starten, an deinem Material ändert sich dabei nichts.",
+    "noVoice": "Ohne verbundenes Stimmen-Konto gibt es keine Abschrift. Gemessen und angeschaut wurde der Clip trotzdem.",
+    "noSpeech": "In diesem Clip wird nicht gesprochen. Die Momente kommen aus Bild, Bewegung und Ton.",
+    "tall": "Hochformat",
+    "wide": "Querformat",
+    "square": "Quadratisch",
+    "transcript": "Abschrift",
+    "transcriptNote": "Hervorgehoben sind die Stellen, aus denen ein Moment wurde.",
+    "play": "Abspielen",
+    "playing": "Läuft",
+    "openAlone": "Allein öffnen",
+    "lanes": {
+      "moments": "Momente",
+      "speech": "Sprache",
+      "loud": "Lautstärke",
+      "picture": "Bewegung",
+      "beat": "Takt"
+    },
+    "kinds": {
+      "hook": "Einstieg",
+      "punch": "Pointe",
+      "number": "Zahl",
+      "contrast": "Gegensatz",
+      "question": "Frage",
+      "story": "Geschichte",
+      "peak": "Höhepunkt",
+      "visual": "Bild"
+    },
+    "strength": {
+      "1": "Gut",
+      "2": "Stark",
+      "3": "Sehr stark"
+    },
+    "tempo": "{n} Schläge pro Minute",
+    "cut": "Schnitt im Bild",
+    "list": "Gefundene Momente",
+    "range": "{a} bis {b}"
   }
 }
