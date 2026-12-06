@@ -91,11 +91,12 @@ export async function toggleItem(itemId: string) {
   await db.from('series_items').update({ status: it.status === 'planned' ? 'dropped' : 'planned', updated_at: new Date().toISOString() }).eq('id', it.id).eq('status', it.status)
 }
 
-/** Cuts a failed item again. */
+/** Cuts a failed item again, or one whose render died without saying so (shown as failed after SILENT_AFTER_MS). */
 export async function retryItem(itemId: string) {
   const { userId } = await requireUser()
   const db = untyped(adminClient())
-  const { data: claimed, error } = await db.from('series_items').update({ status: 'queued', error: null, updated_at: new Date().toISOString() }).eq('id', z.uuid().parse(itemId)).eq('user_id', userId).eq('status', 'failed').select('series_id')
+  const silentSince = new Date(Date.now() - SILENT_AFTER_MS).toISOString()
+  const { data: claimed, error } = await db.from('series_items').update({ status: 'queued', error: null, updated_at: new Date().toISOString() }).eq('id', z.uuid().parse(itemId)).eq('user_id', userId).or(`status.eq.failed,and(status.eq.rendering,updated_at.lt.${silentSince})`).select('series_id')
   if (error) throw error
   if (!claimed?.length) return
   const seriesId = claimed[0].series_id as string
