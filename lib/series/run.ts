@@ -28,12 +28,12 @@ export async function queuedItems(seriesId: string) {
 
 /** Cuts 1 item of a series and lays the finished clip into the gallery. A failure stays on that item, the series goes on. */
 export async function renderItem(itemId: string) {
-  const { data: item, error } = await db().from('series_items').select('*').eq('id', itemId).single()
+  // Claims the item in 1 conditional update, so 2 workflows that reach the same item never both cut it.
+  const { data: claimed, error } = await db().from('series_items').update({ status: 'rendering', error: null, updated_at: new Date().toISOString() }).eq('id', itemId).eq('status', 'queued').select('*')
   if (error) throw error
-  const it = item as Item
-  if (it.status !== 'queued') return
+  if (!claimed || claimed.length !== 1) return
+  const it = claimed[0] as Item
   try {
-    await save(it.id, { status: 'rendering', error: null })
     const { data: series, error: se } = await db().from('series').select('id,project_id,settings').eq('id', it.series_id).eq('user_id', it.user_id).single()
     if (se) throw se
     const settings = series.settings as SeriesSettings
