@@ -186,10 +186,46 @@ export async function archiveMusic(id: string) {
 
 /* ---------- clips brought in from outside ---------- */
 
+/** An upload that never finished leaves a row and maybe a file. After 1 day nobody is still sending it. */
+const STALE_UPLOAD_MS = 24 * 60 * 60 * 1000
+async function dropUploads(db: Db, rows: { id: string; file_path: string; thumbnail_path: string | null }[]) {
+  if (!rows.length) return
+  const files = rows.flatMap((r) => [r.file_path, r.thumbnail_path].filter((x): x is string => !!x))
+  // A file that never arrived is simply not there; that is no reason to keep the row.
+  await db.storage.from(MEDIA_BUCKET).remove(files).catch(() => undefined)
+  const { error } = await db.from('source_clips').delete().in('id', rows.map((r) => r.id)).neq('status', 'ready')
+  if (error) throw error
+}
+/** Clears this person's uploads that were left unfinished, so nothing half-sent piles up. */
+async function sweepUploads(db: Db, userId: string) {
+  const { data, error } = await db.from('source_clips').select('id,file_path,thumbnail_path').eq('user_id', userId).neq('status', 'ready').lt('created_at', new Date(Date.now() - STALE_UPLOAD_MS).toISOString()).limit(50)
+  if (error) throw error
+  await dropUploads(db, data)
+}
+/** Removes an upload that was stopped or failed. A finished clip stays; this never touches it. */
+export async function discardClip(userId: string, id: string) {
+  const db = adminClient()
+  const { data, error } = await db.from('source_clips').select('id,file_path,thumbnail_path,status').eq('id', z.uuid().parse(id)).eq('user_id', userId).maybeSingle()
+  if (error) throw error
+  if (!data || data.status === 'ready') return { id, discarded: false }
+  await dropUploads(db, [data])
+  return { id, discarded: true }
+}
+/** A fresh key for an upload still running: signed links last 2 hours, a big file on slow internet takes longer. */
+export async function renewClipLink(userId: string, id: string) {
+  const db = adminClient()
+  const { data, error } = await db.from('source_clips').select('id,file_path,status').eq('id', z.uuid().parse(id)).eq('user_id', userId).maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('not_found')
+  if (data.status === 'ready') throw new Error('already_ready')
+  return { id, video: await uploadLink(db, data.file_path) }
+}
+
 export async function beginClip(userId: string, input: unknown) {
   const c = clipRequest.parse(input)
   const db = adminClient()
   await ownProject(db, userId, c.projectId)
+  await sweepUploads(db, userId).catch((e) => console.error('upload sweep failed', e instanceof Error ? e.message : 'unknown'))
   const id = crypto.randomUUID()
   const filePath = `${userId}/source-${id}.${videoTypes[c.contentType]}`
   const thumbPath = c.thumbType ? `${userId}/source-${id}-thumb.${thumbTypes[c.thumbType]}` : null
