@@ -3,20 +3,40 @@ import {Sandbox} from '@vercel/sandbox'
 import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {execFile} from 'node:child_process'
-import {promisify} from 'node:util'
+import {spawn} from 'node:child_process'
 import {framesScript} from './supervisor/frames-script'
 export type ClipFrames={duration:number;detectedCuts:number[];motion:number[];frames:{time:number;base64:string;mime:'image/jpeg'}[]}
-export async function runMediaScript(script:string,input:unknown):Promise<Buffer>{
+/** Splits a stream of text chunks into whole lines; a line that a chunk cuts in two waits for the rest. */
+function lineSplitter(onLine:(line:string)=>void){let rest='';return{push(chunk:string){rest+=chunk;let i;while((i=rest.indexOf('\n'))>=0){const line=rest.slice(0,i);rest=rest.slice(i+1);if(line)onLine(line)}},end(){if(rest)onLine(rest);rest=''}}}
+/**
+ * Runs a media script in isolated compute and gives back its result file. With onLine, every line the script prints is handed over
+ * the moment it is printed, so a long render can report each step while it works (the sandbox streams the output of a detached command).
+ */
+export async function runMediaScript(script:string,input:unknown,o:{vcpus?:2|4;onLine?:(line:string)=>void}={}):Promise<Buffer>{
  if(!process.env.VERCEL){
   const dir=await mkdtemp(join(tmpdir(),'directors-media-'))
-  try{await writeFile(join(dir,'worker.cjs'),script);await writeFile(join(dir,'input.json'),JSON.stringify(input),{mode:0o600});await promisify(execFile)('node',['worker.cjs'],{cwd:dir,env:{...process.env,FFMPEG_PATH:process.env.FFMPEG_PATH??'ffmpeg'},timeout:240000,maxBuffer:1024*1024});return await readFile(join(dir,'result.json'))}finally{await rm(dir,{recursive:true,force:true})}
+  try{
+   await writeFile(join(dir,'worker.cjs'),script);await writeFile(join(dir,'input.json'),JSON.stringify(input),{mode:0o600})
+   await new Promise<void>((resolve,reject)=>{
+    const child=spawn(process.execPath,[join(dir,'worker.cjs')],{cwd:dir,env:{...process.env,FFMPEG_PATH:process.env.FFMPEG_PATH??'ffmpeg'}})
+    const lines=lineSplitter((l)=>o.onLine?.(l)),timer=setTimeout(()=>child.kill('SIGKILL'),240000)
+    let err='';child.stdout.setEncoding('utf8');child.stdout.on('data',(c:string)=>lines.push(c));child.stderr.setEncoding('utf8');child.stderr.on('data',(c:string)=>{err=(err+c).slice(-4000)})
+    child.on('error',reject);child.on('close',(code)=>{clearTimeout(timer);lines.end();if(code===0)resolve();else{console.error('media script failed',err);reject(new Error('media_processing_failed'))}})
+   })
+   return await readFile(join(dir,'result.json'))
+  }finally{await rm(dir,{recursive:true,force:true})}
  }
- const sandbox=await Sandbox.create({image:'vercel/sandbox/node:22',timeout:300000,resources:{vcpus:2}})
+ const sandbox=await Sandbox.create({image:'vercel/sandbox/node:22',timeout:300000,resources:{vcpus:o.vcpus??2}})
  try{
   const install=await sandbox.runCommand('npm',['install','--no-audit','--no-fund','ffmpeg-static@5.3.0']);if(install.exitCode!==0)throw new Error('ffmpeg_install_failed')
   await sandbox.writeFiles([{path:'worker.cjs',content:Buffer.from(script)},{path:'input.json',content:Buffer.from(JSON.stringify(input))}])
-  const command=await sandbox.runCommand('node',['worker.cjs']);if(command.exitCode!==0)throw new Error('media_processing_failed')
+  if(o.onLine){
+   const command=await sandbox.runCommand({cmd:'node',args:['worker.cjs'],detached:true})
+   const lines=lineSplitter(o.onLine)
+   for await(const log of command.logs())if(log.stream==='stdout')lines.push(log.data)
+   lines.end()
+   if((await command.wait()).exitCode!==0)throw new Error('media_processing_failed')
+  }else{const command=await sandbox.runCommand('node',['worker.cjs']);if(command.exitCode!==0)throw new Error('media_processing_failed')}
   const result=await sandbox.readFileToBuffer({path:'result.json'});if(!result)throw new Error('media_output_missing');return result
  }finally{await sandbox.stop()}
 }

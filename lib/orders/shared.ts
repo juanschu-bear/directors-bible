@@ -1,0 +1,241 @@
+import { z } from 'zod'
+import type { Word } from '../moments/shared'
+import { CAPTION_STYLES, type CaptionStyle } from '../series/captions'
+import { FORMATS, type Format } from '../series/plan'
+
+/**
+ * Orders of the order window. Clips and a wish go in, the system writes down what it understood (the spec),
+ * the cloud director plans the cut and renders every version. Everything here is pure, so the browser, the workflow and the tests share it.
+ */
+export const TARGETS = ['cut', 'series', 'gallery'] as const
+export type Target = (typeof TARGETS)[number]
+export const ORDER_FORMATS = Object.keys(FORMATS) as Format[]
+export const LENGTHS = ['full', 60, 30, 15] as const
+/** More files than this in 1 order would be a series. */
+export const MAX_OUTPUTS = 24
+/** Different videos the director cuts in 1 order (per clip when every clip is cut on its own). */
+export const MAX_VIDEOS = 12
+export type Lang = 'de' | 'en' | 'es'
+
+export const orderSpec = z.object({
+  target: z.enum(TARGETS),
+  formats: z.array(z.enum(ORDER_FORMATS as [Format, ...Format[]])).min(1).max(3),
+  /** 'full' keeps everything that carries; a number is the longest a version may run, in seconds. */
+  length: z.union([z.literal('full'), z.number().int().min(10).max(180)]),
+  /** Several clips: every clip on its own, or the best of all of them in 1 film. */
+  group: z.enum(['each', 'together']),
+  /** How many different videos: each its own moments and its own first line. Formats and styles are versions of every video. */
+  videos: z.number().int().min(1).max(MAX_VIDEOS).default(1),
+  /** No style means no captions. More than 1 style means 1 version per style. */
+  captions: z.array(z.enum(CAPTION_STYLES)).max(3),
+  pauses: z.boolean(),
+  zoom: z.boolean(),
+  broll: z.boolean(),
+  /** Words behind the head need the person cut out frame by frame; the cloud does not do that yet. */
+  behind: z.boolean(),
+  musicId: z.uuid().nullable(),
+  /** For a series: how many clips. */
+  count: z.number().int().min(1).max(30),
+  summary: z.string().max(400),
+  suggestions: z.array(z.object({ style: z.enum(CAPTION_STYLES), why: z.string().max(90) })).max(4),
+}).strict()
+export type OrderSpec = z.infer<typeof orderSpec>
+
+export const DEFAULT_SPEC: OrderSpec = { target: 'cut', formats: ['9:16'], length: 'full', group: 'each', videos: 1, captions: ['glow'], pauses: true, zoom: true, broll: false, behind: false, musicId: null, count: 8, summary: '', suggestions: [] }
+
+/** What the model gives back when it reads the wish. Loose on purpose: anything missing falls back to the defaults, anything unknown is dropped. */
+export const understoodSchema = z.object({
+  target: z.enum(TARGETS).catch('cut'),
+  formats: z.array(z.string()).catch([]),
+  length: z.union([z.literal('full'), z.number()]).catch('full'),
+  group: z.enum(['each', 'together']).catch('each'),
+  videos: z.number().catch(1),
+  captions: z.array(z.string()).catch([]),
+  pauses: z.boolean().catch(true),
+  zoom: z.boolean().catch(true),
+  broll: z.boolean().catch(false),
+  behind: z.boolean().catch(false),
+  music: z.string().nullable().catch(null),
+  count: z.number().catch(8),
+  summary: z.string().catch(''),
+  suggestions: z.array(z.object({ style: z.string(), why: z.string() })).catch([]),
+})
+
+/** The model's reading of the wish, made into a spec that is always valid. */
+export function toSpec(raw: z.infer<typeof understoodSchema>, ctx: { musicIds: string[]; clips: number }): OrderSpec {
+  const styles = new Set<string>(CAPTION_STYLES)
+  const formats = [...new Set(raw.formats.filter((f): f is Format => (ORDER_FORMATS as string[]).includes(f)))].slice(0, 3)
+  const captions = [...new Set(raw.captions.filter((s): s is CaptionStyle => styles.has(s)))].slice(0, 3)
+  const suggestions = raw.suggestions.filter((s): s is { style: CaptionStyle; why: string } => styles.has(s.style)).slice(0, 4).map((s) => ({ style: s.style, why: s.why.slice(0, 90) }))
+  const length = raw.length === 'full' ? 'full' : Math.max(10, Math.min(180, Math.round(raw.length)))
+  return orderSpec.parse({
+    target: raw.target,
+    formats: formats.length ? formats : ['9:16'],
+    length,
+    group: ctx.clips > 1 ? raw.group : 'each',
+    videos: Math.max(1, Math.min(MAX_VIDEOS, Math.round(raw.videos) || 1)),
+    captions,
+    pauses: raw.pauses, zoom: raw.zoom, broll: raw.broll, behind: raw.behind,
+    musicId: raw.music && ctx.musicIds.includes(raw.music) ? raw.music : null,
+    count: Math.max(1, Math.min(30, Math.round(raw.count))),
+    summary: raw.summary.slice(0, 400),
+    suggestions,
+  })
+}
+
+const FORMAT_NAMES: Record<Lang, Record<Format, string>> = {
+  de: { '9:16': 'Hoch 9:16', '16:9': 'Quer 16:9', '1:1': 'Quadrat 1:1' },
+  en: { '9:16': 'Vertical 9:16', '16:9': 'Landscape 16:9', '1:1': 'Square 1:1' },
+  es: { '9:16': 'Vertical 9:16', '16:9': 'Horizontal 16:9', '1:1': 'Cuadrado 1:1' },
+}
+export const formatName = (f: Format, lang: Lang) => FORMAT_NAMES[lang][f]
+
+export type OrderOutput = { key: string; clips: number[]; video?: number; format: Format; style: CaptionStyle | null; title: string; status: 'queued' | 'rendering' | 'ready' | 'failed'; variantId: string | null; duration: number | null; error: string | null }
+
+const VIDEO_WORD: Record<Lang, string> = { de: 'Video', en: 'Video', es: 'Video' }
+/** The groups of clips the director cuts: every clip on its own, or all of them in 1 film. */
+export const groupsOf = (spec: OrderSpec, clips: number) => (spec.group === 'together' && clips > 1 ? [Array.from({ length: clips }, (_, i) => i)] : Array.from({ length: clips }, (_, i) => [i]))
+/** How many different videos an order makes, before formats and styles. */
+export const videoCount = (spec: OrderSpec, clips: number) => (spec.target === 'cut' ? Math.min(groupsOf(spec, clips).length * (spec.videos ?? 1), MAX_OUTPUTS) : spec.target === 'series' ? spec.count : clips)
+
+/** Every file an order makes, with the name it carries in the gallery: the clip's name, the number of the video when there are several, the format, and the style when there are several. */
+export function outputsOf(spec: OrderSpec, clipNames: string[], lang: Lang, styleNames: Partial<Record<CaptionStyle, string>> = {}): OrderOutput[] {
+  const groups = groupsOf(spec, clipNames.length)
+  const styles: (CaptionStyle | null)[] = spec.captions.length ? spec.captions : [null]
+  const n = Math.max(1, spec.videos ?? 1)
+  const out: OrderOutput[] = []
+  for (const g of groups) for (let v = 0; v < n; v++) for (const f of spec.formats) for (const s of styles) {
+    const name = g.length > 1 ? clipNames[g[0]] + (lang === 'de' ? ' und mehr' : lang === 'es' ? ' y más' : ' and more') : clipNames[g[0]]
+    const title = [name, n > 1 ? `${VIDEO_WORD[lang]} ${v + 1}` : null, formatName(f, lang), styles.length > 1 && s ? styleNames[s] ?? s : null].filter(Boolean).join(', ')
+    out.push({ key: `${g.join('+')}|${v}|${f}|${s ?? 'none'}`, clips: g, video: v, format: f, style: s, title: title.slice(0, 120), status: 'queued', variantId: null, duration: null, error: null })
+  }
+  return out.slice(0, MAX_OUTPUTS)
+}
+
+/** The transcript in sentences, as the director plans with them: a new sentence at an end mark, at a pause longer than 0.6 s, or after 14 words. */
+export type Sentence = { from: number; to: number; text: string; words: Word[] }
+export function sentences(words: Word[]): Sentence[] {
+  const out: Sentence[] = []
+  for (const w of words) {
+    const last = out.at(-1), prev = last?.words.at(-1)
+    if (last && prev && w.t - prev.e <= 0.6 && !/[.?!…]$/.test(prev.w) && last.words.length < 14) { last.words.push(w); last.to = w.e; last.text += ' ' + w.w } else out.push({ from: w.t, to: w.e, text: w.w, words: [w] })
+  }
+  return out
+}
+
+/** The plan the model writes for 1 version: which sentences stay in which order, where to move in on the speaker, where a picture from other material covers the speaker. */
+export const cutPlanSchema = z.object({
+  title: z.string().max(70).catch(''),
+  keep: z.array(z.object({ clip: z.number().int().min(0), s: z.number().int().min(0) })).min(1).max(400),
+  zoom: z.array(z.number().int().min(0)).max(200).catch([]),
+  broll: z.array(z.object({ at: z.number().int().min(0), clip: z.number().int().min(0), from: z.number().min(0), dur: z.number().min(1).max(6) })).max(20).catch([]),
+  crop: z.array(z.object({ clip: z.number().int().min(0), mode: z.enum(['cover', 'frame']), x: z.number().min(0).max(1) })).max(40).catch([]),
+})
+export type CutPlan = z.infer<typeof cutPlanSchema>
+
+export type CutClip = { duration: number; words: Word[]; sentences: Sentence[]; video: boolean }
+/** 1 stretch of the finished film: from where in which clip, how close, and maybe a covering picture from another clip with the voice going on underneath. */
+export type CutPart = { source: number; from: number; to: number; zoom?: number; cover?: { source: number; from: number } }
+const PAD_IN = 0.08, PAD_OUT = 0.15, ZOOM = 1.12
+const r3 = (n: number) => Math.round(n * 1000) / 1000
+const tidy = (p: CutPart): CutPart => ({ ...p, from: r3(p.from), to: r3(p.to), ...(p.cover ? { cover: { ...p.cover, from: r3(p.cover.from) } } : {}) })
+
+/**
+ * Turns the model's plan into exact parts of the film. The model only names sentences; every cut lands on a word boundary,
+ * pauses inside a sentence are taken out when the order asks for it, and the film never runs longer than the order allows.
+ */
+export function cutParts(plan: CutPlan, clips: CutClip[], o: { pauses: boolean; zoom: boolean; broll: boolean; maxS: number | null }): CutPart[] {
+  const keep = plan.keep.filter((k) => clips[k.clip]?.sentences[k.s])
+  const zoomed = new Set(o.zoom ? plan.zoom : [])
+  type Span = CutPart & { keep: number }
+  const spans: Span[] = []
+  keep.forEach((k, i) => {
+    const c = clips[k.clip], s = c.sentences[k.s]
+    const pieces: Word[][] = [[]]
+    for (const w of s.words) { const cur = pieces.at(-1)!, prev = cur.at(-1); if (o.pauses && prev && w.t - prev.e > 0.6) pieces.push([w]); else cur.push(w) }
+    for (const p of pieces) {
+      if (!p.length) continue
+      const from = Math.max(0, p[0].t - PAD_IN), to = Math.min(c.duration, p.at(-1)!.e + PAD_OUT)
+      const last = spans.at(-1)
+      // Without cutting pauses, sentences that follow each other in the clip stay 1 stretch with their natural pause.
+      const joins = last && last.source === k.clip && (o.pauses ? from - last.to < 0.2 : keep[i - 1]?.clip === k.clip && keep[i - 1]?.s === k.s - 1) && from >= last.from
+      if (joins && !!last.zoom === zoomed.has(i)) { last.to = Math.max(last.to, to); continue }
+      // Padding must never play a word twice: a stretch that follows its neighbour in the same clip starts where that one ends.
+      const start = last && last.source === k.clip && from < last.to && from >= last.from ? last.to : from
+      if (to - start > 0.05) spans.push({ source: k.clip, from: start, to, keep: i, ...(zoomed.has(i) ? { zoom: ZOOM } : {}) })
+    }
+  })
+  // The film stops at the last whole stretch that still fits.
+  let total = 0
+  const fitted = o.maxS === null ? spans : spans.filter((s) => (total += s.to - s.from) <= o.maxS! + 0.5)
+  const part = (s: Span): CutPart => ({ source: s.source, from: s.from, to: s.to, ...(s.zoom ? { zoom: s.zoom } : {}), ...(s.cover ? { cover: s.cover } : {}) })
+  if (!o.broll || !plan.broll.length) return fitted.map(part).map(tidy)
+  // A covering picture lies over the stretch of its sentence, from a moment in, for as long as the sentence lasts, never from the same clip.
+  const out: CutPart[] = []
+  const used = new Set<number>()
+  for (const s of fitted) {
+    const b = plan.broll.find((x, j) => !used.has(j) && x.at === s.keep && clips[x.clip]?.video && x.clip !== s.source && x.from + 1 <= clips[x.clip].duration)
+    const len = s.to - s.from
+    if (!b || len < 2) { out.push(part(s)); continue }
+    used.add(plan.broll.indexOf(b))
+    const start = Math.min(0.4, len / 4), dur = Math.min(b.dur, len - start - 0.2, clips[b.clip].duration - b.from)
+    const base = { source: s.source, ...(s.zoom ? { zoom: s.zoom } : {}) }
+    out.push({ ...base, from: s.from, to: s.from + start })
+    out.push({ source: s.source, from: s.from + start, to: s.from + start + dur, cover: { source: b.clip, from: b.from } })
+    if (s.from + start + dur < s.to - 0.05) out.push({ ...base, from: s.from + start + dur, to: s.to })
+  }
+  return out.map(tidy)
+}
+
+/** How long a film of these parts runs. */
+export const partsLength = (parts: { from: number; to: number }[]) => Math.round(parts.reduce((n, p) => n + p.to - p.from, 0) * 100) / 100
+
+/**
+ * Material without speech, or no planned stretch that fits: the clips play whole, one after the other, as long as the order allows in all.
+ * With several videos, the material is split into equal windows and video i plays window i, so no 2 videos show the same thing.
+ */
+export function wholeParts(durations: number[], maxS: number | null, video = 0, videos = 1): CutPart[] {
+  const total = durations.reduce((a, b) => a + b, 0)
+  const start = (total * video) / videos
+  let left = Math.min(maxS ?? Infinity, (total * (video + 1)) / videos - start)
+  const out: CutPart[] = []
+  let at = 0
+  for (const [i, d] of durations.entries()) {
+    const from = Math.max(0, start - at)
+    at += d
+    if (from >= d || left < 0.5) continue
+    const len = Math.min(d - from, left)
+    if (len > 0) { out.push({ source: i, from: r3(from), to: r3(from + len) }); left -= len }
+  }
+  return out
+}
+
+/** A gallery title from a file name: no long hex codes, no "merged", no underscores. */
+export function cleanTitle(name: string, fallback = 'Video') {
+  const t = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\b[0-9a-f]{8,}\b/gi, ' ').replace(/\bmerged\b/gi, ' ').replace(/\s+/g, ' ').trim()
+  return (t.length >= 3 ? t : fallback).slice(0, 120)
+}
+
+/** Pictures taken out of the clips while planning, with the second they show: the cutting table shows the real picture of every piece. */
+export type OrderFrames = Record<string, { t: number; path: string }[]>
+/** The picture of a clip closest before a second, so every piece on the timeline shows what is really in it at that moment. */
+export function frameAt(frames: OrderFrames, clipId: string, t: number) {
+  const list = frames[clipId] ?? []
+  if (!list.length) return null
+  let best = list[0]
+  for (const f of list) if (f.t <= t + 0.3) best = f
+  return best.path
+}
+
+
+/**
+ * How a clip fills a version of another shape. A version wider than the clip (a vertical clip in 16:9) shows the whole picture
+ * over a blurred copy of itself; filling it would cut a thin band out of the face. A version narrower than the clip is framed as
+ * the director chose. Clips of about the same shape simply fill the frame.
+ */
+export function fitFor(clip: { width: number; height: number }, out: { width: number; height: number }, crop?: { mode: 'cover' | 'frame'; x: number }): { fit: 'cover' | 'frame'; x: number } {
+  const clipAr = clip.width / Math.max(1, clip.height), outAr = out.width / Math.max(1, out.height)
+  if (outAr > clipAr + 0.1) return { fit: 'frame', x: 0.5 }
+  if (outAr < clipAr - 0.1 && crop) return { fit: crop.mode, x: crop.x }
+  return { fit: 'cover', x: 0.5 }
+}
