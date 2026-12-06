@@ -1646,5 +1646,60 @@
     "develop": "Work out as a film",
     "from": "from “{t}”",
     "allFilms": "All films"
+  },
+  "moments": {
+    "back": "Back to material",
+    "find": "Find moments",
+    "again": "Read again",
+    "reading": "Reading",
+    "queued": "Waiting",
+    "failed": "Reading didn't work",
+    "open": "See moments",
+    "count1": "1 moment",
+    "count": "{n} moments",
+    "hooks1": "1 hook",
+    "hooks": "{n} hooks",
+    "none": "No moments found.",
+    "findAll": "Read all unread clips ({n})",
+    "findNote": "Each clip costs 1 transcript on your voice account and 1 analysis. Nothing gets generated.",
+    "notRead": "This clip hasn't been read yet.",
+    "readingNote": "The platform is listening to and watching this clip. Depending on its length that takes 1 to 3 minutes, and the page updates by itself.",
+    "failedNote": "Reading stopped. You can start it again; your material stays as it is.",
+    "noVoice": "Without a connected voice account there's no transcript. The clip was still measured and watched.",
+    "noSpeech": "Nobody speaks in this clip. The moments come from picture, movement and sound.",
+    "tall": "Portrait",
+    "wide": "Landscape",
+    "square": "Square",
+    "transcript": "Transcript",
+    "transcriptNote": "Highlighted are the stretches a moment was made from.",
+    "play": "Play",
+    "playing": "Playing",
+    "openAlone": "Open on its own",
+    "lanes": {
+      "moments": "Moments",
+      "speech": "Speech",
+      "loud": "Loudness",
+      "picture": "Movement",
+      "beat": "Beat"
+    },
+    "kinds": {
+      "hook": "Hook",
+      "punch": "Punchline",
+      "number": "Number",
+      "contrast": "Contrast",
+      "question": "Question",
+      "story": "Story",
+      "peak": "Peak",
+      "visual": "Visual"
+    },
+    "strength": {
+      "1": "Good",
+      "2": "Strong",
+      "3": "Very strong"
+    },
+    "tempo": "{n} beats per minute",
+    "cut": "Cut in the picture",
+    "list": "Moments found",
+    "range": "{a} to {b}"
   }
 }
