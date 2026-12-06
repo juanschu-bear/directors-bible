@@ -6,7 +6,7 @@ import { createProject, selectProject } from '@/lib/project-actions'
 import { ElevenError } from '@/lib/elevenlabs/client'
 import { requireUser } from '@/lib/auth'
 import { startReading, startUnread } from '@/lib/moments/data'
-import { getLocale } from '../dictionaries'
+import { actionLocale } from '../locale'
 
 const done = () => revalidatePath('/[lang]', 'layout')
 
@@ -34,6 +34,6 @@ export async function speak(input: { projectId: string; voiceId: string; voiceNa
 }
 
 /** Reads 1 clip, or reads it again: transcript, measurements, moments. */
-export async function readClip(id: string) { const { userId } = await requireUser(); await startReading(userId, id, await getLocale()); done() }
+export async function readClip(id: string, lang: string) { const { userId } = await requireUser(); await startReading(userId, id, actionLocale(lang)); done() }
 /** Reads every clip of the project that was never read. */
-export async function readUnread(projectId: string) { const { userId } = await requireUser(); await startUnread(userId, projectId, await getLocale()); done() }
+export async function readUnread(projectId: string, lang: string) { const { userId } = await requireUser(); await startUnread(userId, projectId, actionLocale(lang)); done() }
