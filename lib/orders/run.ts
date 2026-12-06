@@ -19,7 +19,7 @@ import { FORMATS } from '../series/plan'
 import { createSeriesFor, startSeriesFor } from '../series/data'
 import { orderRenderScript } from './render-script'
 import { jsonOf, PLAN_SYSTEM } from './prompt'
-import { cleanTitle, cutParts, cutPlanSchema, outputsOf, partsLength, sentences, type CutClip, type CutPart, type CutPlan, type Lang, type OrderOutput, type OrderSpec } from './shared'
+import { cleanTitle, cutParts, cutPlanSchema, outputsOf, partsLength, sentences, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderOutput, type OrderSpec } from './shared'
 
 /**
  * The director in the cloud. It waits until the clips are read, plans the cut with the model, renders every version on its own,
@@ -165,8 +165,8 @@ async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip
     } catch (e) { console.error('order plan answer unreadable', e instanceof Error ? e.message : 'unknown') }
   }
   let parts = cutParts(plan, cutClips, { pauses: o.spec.pauses, zoom: o.spec.zoom, broll: o.spec.broll, maxS })
-  // Material without speech is not cut by sentences: it stays whole, or as long as the order allows.
-  if (!parts.length) parts = speaking.map((c, i) => ({ source: i, from: 0, to: Math.min(Number(c.duration), maxS ?? Number(c.duration)) }))
+  // Material without speech is not cut by sentences: the clips stay whole, one after the other, as long as the order allows in all.
+  if (!parts.length) parts = wholeParts(speaking.map((c) => Number(c.duration)), maxS)
   if (!parts.length) throw new Error('nothing_to_cut')
   // Only the clips the film really uses are downloaded for it.
   const used = [...new Set(parts.flatMap((p) => [p.source, ...(p.cover ? [p.cover.source] : [])]))].sort((a, b) => a - b)
@@ -338,6 +338,11 @@ export async function finishOrder(orderId: string) {
   if (o.status !== 'running') return
   const first = o.outputs.find((x) => x.variantId)?.variantId ?? null
   if (o.spec.target === 'cut' && !o.outputs.some((x) => x.status === 'ready')) { await failOrder(orderId, o.outputs[0]?.error ?? 'render_failed'); return }
+  // A series counts as done once nothing of it runs any more, even if every clip of it failed; the order only succeeds when at least 1 clip is ready.
+  if (o.spec.target === 'series' && o.series_id) {
+    const { count } = await db().from('series_items').select('id', { count: 'exact', head: true }).eq('series_id', o.series_id).eq('status', 'ready')
+    if (!count) { await failOrder(orderId, 'render_failed'); return }
+  }
   await save(orderId, { status: 'done', stage: 'done', ...(o.spec.target === 'series' ? { outputs: o.outputs.map((x) => ({ ...x, status: 'ready' })) } : {}) })
   if (o.cut_session_id) await endCut(o.user_id, o.cut_session_id, 'done', first)
 }

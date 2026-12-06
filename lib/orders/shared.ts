@@ -177,6 +177,18 @@ export function cutParts(plan: CutPlan, clips: CutClip[], o: { pauses: boolean; 
 /** How long a film of these parts runs. */
 export const partsLength = (parts: { from: number; to: number }[]) => Math.round(parts.reduce((n, p) => n + p.to - p.from, 0) * 100) / 100
 
+/** Clips cut whole, one after the other, until the length the order allows is used up: for material without speech, or when no planned stretch fits. */
+export function wholeParts(durations: number[], maxS: number | null): CutPart[] {
+  const out: CutPart[] = []
+  let left = maxS ?? Infinity
+  for (const [i, d] of durations.entries()) {
+    if (left < 0.5) break
+    const len = Math.min(d, left)
+    if (len > 0) { out.push({ source: i, from: 0, to: r3(len) }); left -= len }
+  }
+  return out
+}
+
 /** A gallery title from a file name: no long hex codes, no "merged", no underscores. */
 export function cleanTitle(name: string, fallback = 'Video') {
   const t = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\b[0-9a-f]{8,}\b/gi, ' ').replace(/\bmerged\b/gi, ' ').replace(/\s+/g, ' ').trim()

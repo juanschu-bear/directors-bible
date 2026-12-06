@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildAss, CAPTION_STYLES } from '../lib/series/captions'
-import { cleanTitle, cutParts, outputsOf, partsLength, sentences, toSpec, understoodSchema, type CutClip, type CutPlan } from '../lib/orders/shared'
+import { cleanTitle, cutParts, outputsOf, partsLength, sentences, toSpec, understoodSchema, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
 import { jsonOf } from '../lib/orders/prompt'
 import type { Word } from '../lib/moments/shared'
 
@@ -98,4 +98,13 @@ test('neighbouring stretches never overlap, even when only 1 of them moves in', 
   const tight: Word[] = [w('Uno', 0, 0.5), w('dos.', 0.55, 1), w('Tres', 1.1, 1.5), w('cuatro.', 1.55, 2), w('Cinco', 2.05, 2.5), w('seis.', 2.55, 3), w('Siete.', 3.05, 3.5)]
   const parts = cutParts(plan, [clip(tight, 4)], { pauses: true, zoom: true, broll: false, maxS: null })
   for (let i = 1; i < parts.length; i++) assert.ok(parts[i].from >= parts[i - 1].to - 1e-9, `${parts[i - 1].to} > ${parts[i].from}`)
+})
+
+test('clips without speech share the length the order allows', () => {
+  const parts = wholeParts([30, 30, 30], 15)
+  assert.equal(partsLength(parts), 15)
+  assert.deepEqual(parts, [{ source: 0, from: 0, to: 15 }])
+  const two = wholeParts([10, 30, 30], 25)
+  assert.deepEqual(two.map((p) => [p.source, p.to]), [[0, 10], [1, 15]])
+  assert.equal(partsLength(wholeParts([4, 6], null)), 10)
 })

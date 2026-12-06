@@ -222,7 +222,7 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
           <div className="os-bd">
             <div className="os-said"><small>{I.spark}{t.said}</small><p>{spec.summary || order.wish}</p>{touched && <em className="os-changed">{t.changed}</em>}<button type="button" className="os-edit" onClick={() => setStep('what')}>{t.editWish}</button></div>
             <div className="os-rows">
-              <div className="os-row" style={v({ '--c': 'var(--coral)' })}><b>{t.rows.target}</b><div className="os-chips">{(['cut', 'series', 'gallery'] as const).map((x) => chip(t.targets[x], spec.target === x, () => edit({ target: x, ...(x === 'series' ? { formats: [spec.formats[0]] } : {}) })))}</div></div>
+              <div className="os-row" style={v({ '--c': 'var(--coral)' })}><b>{t.rows.target}</b><div className="os-chips">{(['cut', 'series', 'gallery'] as const).map((x) => chip(t.targets[x], spec.target === x, () => edit({ target: x, ...(x === 'series' ? { formats: [spec.formats[0]], captions: spec.captions.length ? spec.captions : [spec.suggestions[0]?.style ?? 'glow'] } : {}) })))}</div></div>
               {spec.target !== 'gallery' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{spec.target === 'series' ? t.rows.format : t.rows.formats}</b><div className="os-chips">{(['9:16', '16:9', '1:1'] as const).map((f) => chip(f === '9:16' ? (lang === 'de' ? 'Hoch 9:16' : lang === 'es' ? 'Vertical 9:16' : 'Vertical 9:16') : f === '16:9' ? (lang === 'de' ? 'Quer 16:9' : lang === 'es' ? 'Horizontal 16:9' : 'Landscape 16:9') : (lang === 'de' ? 'Quadrat 1:1' : lang === 'es' ? 'Cuadrado 1:1' : 'Square 1:1'), spec.formats.includes(f), () => {
                 if (spec.target === 'series') return edit({ formats: [f] })
                 const next = spec.formats.includes(f) ? spec.formats.filter((x) => x !== f) : [...spec.formats, f]
@@ -236,14 +236,14 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
                   {(() => { const first = [...new Set<CaptionStyle>([...spec.suggestions.map((s) => s.style), ...spec.captions])]; return shelf ? [...new Set<CaptionStyle>([...first, ...CAPTION_STYLES])] : first.slice(0, 3) })().map((s) => {
                     const on = spec.captions.includes(s), why = spec.suggestions.find((x) => x.style === s)?.why
                     return (
-                      <button type="button" key={s} className={`os-style${on ? ' on' : ''}`} aria-pressed={on} onClick={() => edit({ captions: on ? spec.captions.filter((x) => x !== s) : [...spec.captions, s].slice(-3) })}>
+                      <button type="button" key={s} className={`os-style${on ? ' on' : ''}`} aria-pressed={on} onClick={() => edit({ captions: on ? (spec.target === 'series' && spec.captions.length === 1 ? spec.captions : spec.captions.filter((x) => x !== s)) : [...spec.captions, s].slice(-3) })}>
                         {on && <span className="os-pick">{I.check}</span>}<span className="im" style={v({ '--img': `url(/series/style-${s}.jpg)` })} /><span className="t"><b>{styleNames[s] ?? s}</b>{why && <span>{why}</span>}</span>
                       </button>
                     )
                   })}
                   {!shelf && <button type="button" className="os-style more" onClick={() => setShelf(true)}><span className="mini">{(['marker', 'number', 'type', 'headline'] as const).map((k) => <i key={k} style={v({ '--img': `url(/series/style-${k}.jpg)` })} />)}</span><span className="t"><b>{t.toolbox}</b><span>{t.toolboxHint}</span></span></button>}
                 </div>
-                <div className="os-chips" style={{ marginTop: 10 }}>{chip(t.noCaptions, spec.captions.length === 0, () => edit({ captions: [] }))}{shelf && <button type="button" className="os-chip" onClick={() => setShelf(false)}>{t.toolboxLess}</button>}</div>
+                <div className="os-chips" style={{ marginTop: 10 }}>{spec.target !== 'series' && chip(t.noCaptions, spec.captions.length === 0, () => edit({ captions: [] }))}{shelf && <button type="button" className="os-chip" onClick={() => setShelf(false)}>{t.toolboxLess}</button>}</div>
               </div></div>}
               {spec.target === 'cut' && <div className="os-row" style={v({ '--c': 'var(--brass)' })}><b>{t.rows.picture}</b><div className="os-chips">
                 {chip(t.pictures.pauses, spec.pauses, () => edit({ pauses: !spec.pauses }))}
