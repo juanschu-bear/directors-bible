@@ -1,5 +1,7 @@
 import { createClient } from './supabase/client'
+import { supabaseConfig } from './supabase/config'
 import { CLIP_LIMIT } from './direct-upload-validation'
+import { SOURCE_LIMIT } from './shrink'
 import { MUSIC_LIMIT, musicType } from './variants-validation'
 
 async function post<T>(url: string, body: unknown): Promise<T> {
@@ -15,6 +17,33 @@ async function send(bucket: string, link: Link, body: Blob, contentType: string)
     console.error('storage_upload_failed', sent.error.message)
     throw new Error(/maximum allowed size|too large|payload/i.test(sent.error.message) ? 'storage_too_large' : 'storage_upload_failed')
   }
+}
+const tooLarge = (m: string) => /maximum allowed size|too large|payload|413/i.test(m)
+/**
+ * Big files go up in 6 MB pieces (the storage's resumable upload). A dropped connection retries the piece
+ * instead of starting over, and every piece reports progress.
+ */
+async function sendInPieces(bucket: string, link: Link, body: File, contentType: string, onProgress?: (p: number) => void, signal?: AbortSignal) {
+  const { Upload } = await import('tus-js-client')
+  const { url, key } = supabaseConfig()
+  const host = new URL(url)
+  const endpoint = host.hostname.endsWith('.supabase.co') ? `https://${host.hostname.replace('.supabase.co', '.storage.supabase.co')}/storage/v1/upload/resumable` : `${url}/storage/v1/upload/resumable`
+  await new Promise<void>((resolve, reject) => {
+    const upload = new Upload(body, {
+      endpoint,
+      headers: { apikey: key, 'x-signature': link.token },
+      metadata: { bucketName: bucket, objectName: link.path, contentType, cacheControl: '3600' },
+      chunkSize: 6 * 1024 * 1024,
+      uploadDataDuringCreation: true,
+      removeFingerprintOnSuccess: true,
+      retryDelays: [0, 2000, 5000, 10000, 20000, 30000],
+      onProgress: (sent, total) => onProgress?.(total ? sent / total : 0),
+      onSuccess: () => resolve(),
+      onError: (e) => { console.error('storage_upload_failed', e.message); reject(new Error(tooLarge(e.message) ? 'storage_too_large' : 'storage_upload_failed')) },
+    })
+    signal?.addEventListener('abort', () => { void upload.abort(true); reject(new Error('aborted')) }, { once: true })
+    upload.start()
+  })
 }
 
 /** Reads length and size from the film itself and takes 1 frame as its preview image. */
@@ -56,8 +85,8 @@ export async function uploadVariant(file: File, projectId: string) {
 }
 
 /** A clip brought in from outside: it keeps its file name, so numbered files stay in order. */
-export async function uploadClip(file: File, projectId: string, folder = '') {
-  if (file.size > CLIP_LIMIT) throw new Error('file_too_large')
+export async function uploadClip(file: File, projectId: string, folder = '', onProgress?: (p: number) => void, signal?: AbortSignal) {
+  if (file.size > SOURCE_LIMIT) throw new Error('file_too_large')
   const contentType = file.type === 'video/quicktime' ? 'video/quicktime' : 'video/mp4'
   const { duration, width, height, thumb } = await inspect(file)
   if (!duration || !width || !height) throw new Error('unreadable_video')
@@ -65,7 +94,8 @@ export async function uploadClip(file: File, projectId: string, folder = '') {
   const intent = await post<{ id: string; bucket: string; video: Link; thumb: Link | null }>('/api/clips/sign', {
     projectId, name, folder: folder.trim().slice(0, 80), duration: Math.round(duration * 100) / 100, width, height, contentType, size: file.size, ...(thumb ? { thumbType: 'image/jpeg' } : {}),
   })
-  await send(intent.bucket, intent.video, file, contentType)
+  if (file.size > 6 * 1024 * 1024) await sendInPieces(intent.bucket, intent.video, file, contentType, onProgress, signal)
+  else { await send(intent.bucket, intent.video, file, contentType); onProgress?.(1) }
   if (thumb && intent.thumb) await send(intent.bucket, intent.thumb, thumb, 'image/jpeg').catch(() => undefined)
   await post('/api/clips/complete', { id: intent.id })
   return intent.id
