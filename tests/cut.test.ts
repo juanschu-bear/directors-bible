@@ -68,3 +68,49 @@ test('a fine cut: pauses go 1 by 1, a picture is trimmed, the level grows point 
  assert.ok(room.trail.length>0&&room.trail.every(w=>w.from.lane!==w.at.lane||w.from.x!==w.at.x));assert.equal(room.trail.at(-1)?.seq,13)
  const many=Array.from({length:40},(_,i)=>ev(i+1,'timeline','place',{lane:'voice',at:i,dur:1},i));assert.equal(foldRoom([ev(0,'timeline','timeline',{duration:40},0),...many]).trail.length,14)
 })
+
+test('a piece being cut shows its picture and moves the cutter and the playhead to it', () => {
+  const ev = (seq: number, kind: string, data: Record<string, unknown>, step: CutEvent['step'] = 'timeline'): CutEvent => ({ seq, step, kind, data, t: seq })
+  const events = [
+    ev(1, 'timeline', { duration: 10 }),
+    ev(2, 'place', { lane: 'pic', at: 0, dur: 4, frame: 'a.jpg', clip: 'c1' }),
+    ev(3, 'place', { lane: 'pic', at: 4, dur: 6, frame: 'b.jpg', clip: 'c1' }),
+    ev(4, 'frame', { frame: 'x.jpg' }, 'check'),
+    ev(5, 'cut_part', { index: 1 }, 'check'),
+  ]
+  const room = foldRoom(events)
+  assert.equal(room.state.monitor.frame, 'b.jpg')
+  assert.equal(room.head, 4)
+  assert.equal(room.last, 'cut')
+  // An index that does not exist changes nothing but the step.
+  assert.equal(applyCut(room.state, ev(6, 'cut_part', { index: 9 }, 'check')).monitor.frame, 'b.jpg')
+})
+
+test('the next video of an order clears the timeline and keeps the material and the voice', () => {
+  const ev = (seq: number, kind: string, data: Record<string, unknown>, step: CutEvent['step'] = 'timeline'): CutEvent => ({ seq, step, kind, data, t: seq })
+  const s = foldCut([
+    ev(1, 'clips', { items: [{ key: 'c1', frame: 'c.jpg' }] }, 'material'),
+    ev(2, 'sentences', { items: [{ t: 0.5, text: 'Hola.' }] }, 'listen'),
+    ev(3, 'place', { lane: 'pic', at: 0, dur: 4, frame: 'a.jpg' }),
+    ev(4, 'caption', { at: 0.5, text: 'Hola.' }),
+    ev(5, 'deliver', { variantId: 'v1', title: 'A', duration: 4, format: '9:16', frame: null }, 'deliver'),
+    ev(6, 'clear', { duration: 7 }),
+  ])
+  assert.equal(s.pic.length, 0)
+  assert.equal(s.caps.length, 0)
+  assert.equal(s.delivered, null)
+  assert.equal(s.duration, 7)
+  assert.equal(s.clips.length, 1)
+  assert.equal(s.sentences.length, 1)
+})
+
+test('the last pass of a render walks the captions director along the film second by second', () => {
+  const ev = (seq: number, kind: string, data: Record<string, unknown>, step: CutEvent['step'] = 'timeline'): CutEvent => ({ seq, step, kind, data, t: seq })
+  const room = foldRoom([ev(1, 'timeline', { duration: 20 }), ev(2, 'burn', { t: 5, caps: true }, 'check'), ev(3, 'burn', { t: 10, caps: true }, 'check')])
+  assert.equal(room.head, 10)
+  assert.equal(room.last, 'caps')
+  const caps = room.crew.find((p) => p.role === 'caps')!
+  assert.equal(caps.at.lane, 'caps')
+  assert.equal(caps.at.x, 0.5)
+  assert.equal(foldRoom([ev(1, 'timeline', { duration: 20 }), ev(2, 'burn', { t: 4 }, 'check')]).last, 'check')
+})

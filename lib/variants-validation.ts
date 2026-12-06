@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { CLIP_LIMIT } from './direct-upload-validation'
+import { SOURCE_LIMIT } from './shrink'
 
 export const MUSIC_LIMIT = 50 * 1024 * 1024
 export const THUMB_LIMIT = 2 * 1024 * 1024
@@ -59,7 +60,7 @@ export const clipRequest = z.object({
   width: z.number().int().positive().max(8192),
   height: z.number().int().positive().max(8192),
   contentType: z.enum(Object.keys(videoTypes) as [keyof typeof videoTypes, ...Array<keyof typeof videoTypes>]),
-  size: z.number().int().positive().max(CLIP_LIMIT),
+  size: z.number().int().positive().max(SOURCE_LIMIT),
   thumbType: z.enum(Object.keys(thumbTypes) as [keyof typeof thumbTypes, ...Array<keyof typeof thumbTypes>]).optional(),
 }).strict()
 

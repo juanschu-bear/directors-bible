@@ -40,6 +40,7 @@ const len = (v: unknown) => (Array.isArray(v) ? v.length : 0)
 /** A spot for work that has no place in time: the same event always lands on the same spot, and 2 events in a row never on the same one. */
 const scatter = (seq: number) => .08 + ((seq * 0.6180339887) % 1) * .84
 
+const clockText = (s: number) => { const r = Math.round(s); return `${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}` }
 export const filmLength = (s: CutState) => (s.duration > 0 ? s.duration : Math.max(1, ...s.pic.map((b) => b.at + b.dur)))
 
 type Act = { role: Role; at: Spot; text: ActText | null; carry?: string | null }
@@ -62,6 +63,10 @@ export function actOf(e: CutEvent, s: CutState, prev: Director[]): Act | null {
     case 'gaps': return { role: 'voice', at: on('voice', s.gaps.at(-1)?.[0] ?? 0, voice), text: { key: 'gaps', v: { n: s.gaps.length } } }
     case 'tighten': return { role: 'voice', at: { lane: 'voice', x: scatter(e.seq) }, text: { key: 'tighten' } }
     case 'timeline': return { role: 'cut', at: { lane: 'pic', x: .5 }, text: { key: 'timeline' } }
+    case 'clear': return { role: 'cut', at: { lane: 'pic', x: .5 }, text: { key: 'clear' } }
+    // The last pass of the render: the captions go in second by second, or picture and sound are finished second by second.
+    case 'burn': return d.caps === true ? { role: 'caps', at: on('caps', num(d.t)), text: { key: 'burnCaps', v: { x: clockText(num(d.t)) } } } : { role: 'check', at: on('pic', num(d.t)), text: { key: 'burnPic', v: { x: clockText(num(d.t)) } } }
+    case 'cut_part': { const b = s.pic[num(d.index, -1)]; return { role: 'cut', at: b ? on('pic', b.at + b.dur / 2) : stay('cut'), text: { key: 'cutPart', v: { n: num(d.index) + 1, of: s.pic.length } } } }
     case 'snap': return { role: 'cut', at: { lane: 'pic', x: scatter(e.seq) }, text: { key: 'snap' } }
     case 'trim': { const b = s.pic[num(d.index, -1)]; return { role: 'cut', at: b ? on('pic', b.at + b.dur / 2) : stay('cut'), text: { key: d.beat === true ? 'trimBeat' : 'trim', v: { n: num(d.index) + 1 } } } }
     case 'replace': { const b = s.pic[num(d.index, -1)]; return { role: 'cut', at: b ? on('pic', b.at + b.dur / 2) : stay('cut'), text: { key: 'replace' } } }
@@ -91,8 +96,8 @@ export function headOf(e: CutEvent, s: CutState): number | null {
     case 'place': return num(d.at)
     case 'caption': case 'fx': return num(d.at)
     case 'move': return num(d.from)
-    case 'mix_point': case 'peak': return num(d.t)
-    case 'trim': case 'replace': { const b = s.pic[num(d.index, -1)]; return b ? b.at : null }
+    case 'mix_point': case 'peak': case 'burn': return num(d.t)
+    case 'trim': case 'replace': case 'cut_part': { const b = s.pic[num(d.index, -1)]; return b ? b.at : null }
     // The finished version runs through from its first second.
     case 'play': return 0
     default: return null

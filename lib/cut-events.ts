@@ -126,6 +126,10 @@ export function applyCut(s: CutState, e: CutEvent): CutState {
       return { ...next, pic }
     }
     case 'frame': return { ...next, sheet: null, monitor: { frame: str(d.frame), frames: [], card: str(d.card) } }
+    // A piece of the film is cut: the monitor shows its picture.
+    case 'cut_part': { const b = s.pic[num(d.index, -1)]; return b ? { ...next, sheet: null, monitor: { frame: b.frame, frames: [], card: b.frame ? null : b.card } } : next }
+    // The next video of the same order gets the table: its own timeline, the material and the voice stay.
+    case 'clear': return { ...next, duration: num(d.duration), pic: [], sound: [], narr: [], mix: [], moves: [], caps: [], fx: [], snapped: false, peak: null, loudness: null, sheet: null, delivered: null, monitor: { frame: null, frames: [], card: null } }
     case 'play': return { ...next, sheet: null, monitor: { frame: null, frames: list(d.frames).map(str).filter((f): f is string => f !== null), card: null } }
     case 'deliver': return { ...next, sheet: null, delivered: { variantId: str(d.variantId), title: str(d.title) ?? '', duration: num(d.duration), format: str(d.format) ?? '', frame: str(d.frame) } }
     default: return next

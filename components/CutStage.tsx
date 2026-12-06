@@ -9,7 +9,7 @@ import type { CutSession } from '@/lib/cut'
 
 export type CutLabels = {
   live: string; done: string; stopped: string; waiting: string; how: string
-  steps: string[]; mon: string[]; lanes: string[]
+  steps: string[]; mon: string[]; monCut: string; lanes: string[]
   capTranscript: string; capLog: string; capMaterial: string; capTimeline: string
   hook: string; saved: string; loud: string; norm: string; onNorm: string
   example: string; bpm: string; mixTitle: string; mixLead: string; mixNone: string; full: string; silence: string
@@ -214,7 +214,7 @@ export function CutStage({ session, initial, film = null, lang, t, galleryHref }
                 ? <video className="dc-film-play" src={film.url} poster={film.poster ?? undefined} controls autoPlay playsInline />
                 : <button type="button" className="dc-watch" onClick={() => setWatching(true)}><span aria-hidden="true"></span>{t.watch}</button>)}
               {s.busy && <div className="dc-busy">{say(s.busy, lang)}<i></i></div>}
-              {stepIndex >= 0 && <span className="dc-ml" key={stepIndex}>{t.mon[stepIndex]}</span>}
+              {stepIndex >= 0 && <span className="dc-ml" key={stepIndex}>{s.step === 'check' && !s.sheet ? t.monCut : t.mon[stepIndex]}</span>}
             </div>
           </div>
           <CrewPanel crew={room.crew} last={room.last} lang={lang} t={t.crew} />
