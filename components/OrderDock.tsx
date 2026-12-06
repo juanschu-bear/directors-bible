@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { BrandMark } from './BrandMark'
 import { uploadClip } from '@/lib/gallery-client'
 import { pickPlan, SHRINK_ABOVE, SOURCE_LIMIT, shrinkPlans, type ShrinkPlan } from '@/lib/shrink'
+import { addSample, blendSpeed, etaSeconds, spoken, type Sample } from '@/lib/eta'
 import { CAPTION_STYLES, type CaptionStyle } from '@/lib/series/captions'
 import { groupsOf, MAX_OUTPUTS, MAX_VIDEOS, outputsOf, videoCount, type Lang, type OrderSpec } from '@/lib/orders/shared'
 import type { OrderView } from '@/lib/orders/data'
@@ -14,7 +15,7 @@ import type de from '@/app/[lang]/dictionaries/de.json'
 
 type T = typeof de.order
 type Names = Record<string, string>
-type Item = { key: string; name: string; thumb: string | null; state: 'probe' | 'ask' | 'shrink' | 'up' | 'ok' | 'fail'; clipId: string | null; file: File; why?: string; progress?: number; plans?: ShrinkPlan[]; plan?: ShrinkPlan; small?: File }
+type Item = { key: string; name: string; thumb: string | null; state: 'probe' | 'ask' | 'shrink' | 'up' | 'ok' | 'fail'; clipId: string | null; file: File; why?: string; progress?: number; plans?: ShrinkPlan[]; plan?: ShrinkPlan; small?: File; eta?: number | null }
 type Picked = { id: string; name: string; folder: string; duration: number; thumb: string | null }
 type Step = 'what' | 'understood' | 'running' | 'done' | 'failed'
 const KEY = 'dos-order'
@@ -97,7 +98,25 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
   const patch = (key: string, x: Partial<Item>) => setItems((list) => list.map((it) => (it.key === key ? { ...it, ...x } : it)))
   // Progress moves the tile only in whole percent, so a fast upload doesn't flood the page.
   const shown = useRef(new Map<string, number>())
-  const progress = (key: string, p: number) => { const r = Math.floor(p * 100); if (shown.current.get(key) === r) return; shown.current.set(key, r); patch(key, { progress: r / 100 }) }
+  // Each phase (shrinking, uploading) keeps its own readings, so its remaining time reflects only itself.
+  const track = useRef(new Map<string, { start: number; samples: Sample[] }>())
+  const phase = (key: string) => { track.current.set(key, { start: Date.now(), samples: [] }); shown.current.delete(key) }
+  const progress = (key: string, p: number) => {
+    const tr = track.current.get(key)
+    let eta: number | null = null
+    if (tr) { tr.samples = addSample(tr.samples, Date.now(), p); eta = etaSeconds(tr.samples, tr.start) }
+    const r = Math.floor(p * 100)
+    if (shown.current.get(key) === r) return
+    shown.current.set(key, r)
+    patch(key, { progress: r / 100, eta })
+  }
+  // How fast this computer uploaded last time: it turns sizes into upload times before anything goes up.
+  const [speed, setSpeed] = useState<number | null>(null)
+  useEffect(() => { try { const v = Number(localStorage.getItem('dos.upload.bps')); if (v > 0) setSpeed(v) } catch { /* private mode */ } }, [])
+  const learnSpeed = (bytes: number, ms: number) => {
+    if (bytes < 20 * 1024 * 1024 || ms < 5000) return
+    setSpeed((old) => { const next = blendSpeed(old, bytes / (ms / 1000)); try { localStorage.setItem('dos.upload.bps', String(next)) } catch { /* private mode */ } return next })
+  }
   const ctls = useRef(new Map<string, AbortController>())
   const ctlOf = (key: string) => { let c = ctls.current.get(key); if (!c || c.signal.aborted) { c = new AbortController(); ctls.current.set(key, c) } return c }
   // 1 clip is shrunk at a time: the video chip does one job well, several at once only slowly.
@@ -138,6 +157,7 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
     patch(key, { state: 'shrink', plan, progress: 0, why: undefined })
     queue.current = queue.current.then(async () => {
       if (ctl.signal.aborted) return
+      phase(key)
       try {
         const { shrinkClip } = await import('@/lib/shrink-client')
         const out = await shrinkClip(f, plan, (p) => progress(key, p), ctl.signal)
@@ -156,15 +176,16 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
   // The reason travels with the clip, so the tile can say why it didn't arrive.
   const send = (key: string, f: File, after?: () => void) => {
     const ctl = ctlOf(key)
-    shown.current.delete(key)
-    patch(key, { state: 'up', progress: 0, why: undefined })
+    phase(key)
+    patch(key, { state: 'up', progress: 0, eta: null, why: undefined })
     uploadClip(f, projectId, t.folder, (p) => progress(key, p), ctl.signal)
-      .then((clipId) => { patch(key, { state: 'ok', clipId }); after?.() })
+      .then((clipId) => { learnSpeed(f.size, Date.now() - (track.current.get(key)?.start ?? Date.now())); patch(key, { state: 'ok', clipId }); after?.() })
       .catch((e: Error) => { if (!ctl.signal.aborted) patch(key, { state: 'fail', why: e.message }) })
   }
   const drop = (key: string) => { ctls.current.get(key)?.abort(); ctls.current.delete(key); setItems((l) => l.filter((x) => x.key !== key)) }
   const gb = (n: number) => { const big = n >= 1024 ** 3; return `${new Intl.NumberFormat(lang, { maximumFractionDigits: big ? 1 : 0 }).format(n / 1024 ** (big ? 3 : 2))} ${big ? 'GB' : 'MB'}` }
   const pct = (p?: number) => `${Math.round((p ?? 0) * 100)} %`
+  const dur = (sec: number) => { const d = spoken(sec); return d.h ? fill(t.durHour, { h: d.h, m: d.m }) : d.m ? fill(t.durMin, { n: d.m }) : fill(t.durSec, { n: d.s }) }
   const WHY: Record<string, string> = { storage_too_large: t.storageTooBig, unreadable_video: t.unreadable, shrink_unreadable: t.unreadable, storage_upload_failed: t.broke, shrink_unsupported: t.cantShrink, shrink_failed: t.shrinkFailed, shrink_too_big: t.shrinkTooBig, too_long: t.tooLong }
   const whyOf = (x: Item) => x.why === 'file_too_large' ? fill(t.tooBig, { size: gb(x.file.size) }) : WHY[x.why ?? ''] ?? t.uploadFailed
   /** What "again" does for a clip that failed: shrink again, send the small copy again, or send the original. */
@@ -179,8 +200,8 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
   const clipIds = [...items.filter((x) => x.state === 'ok' && x.clipId).map((x) => x.clipId!), ...picked.map((p) => p.id)]
   const uploading = items.some((x) => x.state !== 'ok' && x.state !== 'fail')
   const material = [
-    ...items.map((x) => ({ key: x.key, name: x.name, thumb: x.thumb, state: x.state, tag: tagOf(x), why: x.state === 'fail' ? whyOf(x) : '', again: againOf(x), plans: x.state === 'ask' ? x.plans ?? null : null, size: gb(x.file.size), bar: x.state === 'shrink' || (x.state === 'up' && !!x.progress) ? x.progress ?? 0 : null, pct: x.state === 'shrink' || (x.state === 'up' && !!x.progress) ? pct(x.progress) : '', note: x.state === 'ok' && x.small && x.plan ? `${x.plan.res}, ${gb(x.small.size)}` : '' })),
-    ...picked.map((p) => ({ key: p.id, name: p.name, thumb: p.thumb, state: 'picked' as const, tag: t.fromLibrary, why: '', again: null, plans: null, size: '', bar: null, pct: '', note: '' })),
+    ...items.map((x) => ({ key: x.key, name: x.name, thumb: x.thumb, state: x.state, tag: tagOf(x), why: x.state === 'fail' ? whyOf(x) : '', again: againOf(x), plans: x.state === 'ask' ? x.plans ?? null : null, size: gb(x.file.size), bar: x.state === 'shrink' || (x.state === 'up' && !!x.progress) ? x.progress ?? 0 : null, pct: x.state === 'shrink' || (x.state === 'up' && !!x.progress) ? pct(x.progress) : '', eta: (x.state === 'shrink' || x.state === 'up') && x.eta ? fill(t.etaLeft, { t: dur(x.eta) }) : '', note: x.state === 'ok' && x.small && x.plan ? `${x.plan.res}, ${gb(x.small.size)}` : '' })),
+    ...picked.map((p) => ({ key: p.id, name: p.name, thumb: p.thumb, state: 'picked' as const, tag: t.fromLibrary, why: '', again: null, plans: null, size: '', bar: null, pct: '', eta: '', note: '' })),
   ]
   const asking = items.some((x) => x.state === 'ask')
   const stuck = !clipIds.length && !uploading && items.some((x) => x.state === 'fail')
@@ -309,6 +330,7 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
                       <div className="os-meta">
                         <b>{m.name}</b>
                         {m.pct && <span className="os-pct">{m.pct}</span>}
+                        {m.eta && <span className="os-eta">{m.eta}</span>}
                         {m.again && <button type="button" className="os-again" onClick={m.again.run}>{I.up}{m.again.label}</button>}
                         {m.why && <span className="os-why">{m.why}</span>}
                         {m.note && <span className="os-note2">{m.note}</span>}
@@ -316,7 +338,7 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
                           <p>{fill(t.askBig, { size: m.size })}</p>
                           <div className="os-plans">{m.plans.map((p) => (
                             <button key={p.key} type="button" className={`os-plan${p.key === 'keep' && m.plans!.length > 1 ? ' rec' : ''}`} disabled={!p.fits} onClick={() => choose(p.key)}>
-                              <b>{p.key === 'keep' ? fill(t.planKeep, { res: p.res }) : t.planHd}</b><small>{p.fits ? fill(t.planSize, { size: gb(p.bytes) }) : t.planLong}</small>
+                              <b>{p.key === 'keep' ? fill(t.planKeep, { res: p.res }) : t.planHd}</b><small>{p.fits ? fill(t.planSize, { size: gb(p.bytes) }) : t.planLong}</small>{p.fits && speed && <small>{fill(t.planUpload, { t: dur(p.bytes / speed) })}</small>}
                             </button>
                           ))}</div>
                           {m.plans.length > 1 && m.plans[0].fits && <span className="os-hint">{t.planSharp}</span>}

@@ -2217,7 +2217,8 @@ a.gl-clip{display:block;text-decoration:none;transition:transform .18s cubic-bez
 .os-drop:not(.empty) .os-meta{z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px}
 .os-drop:not(.empty) .os-meta b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .os-drop .os-meta .os-pct{font-family:var(--display);font-weight:700;font-size:1.05rem;font-variant-numeric:tabular-nums;color:#fff;opacity:1}
-.os-drop .os-meta .os-note2,.os-drop .os-meta .os-ask{grid-column:1/-1}
+.os-drop .os-meta .os-note2,.os-drop .os-meta .os-ask,.os-drop .os-meta .os-eta{grid-column:1/-1}
+.os-drop .os-meta .os-eta{font-size:.8rem;font-weight:600;color:#cfe9e4;opacity:1;font-variant-numeric:tabular-nums}
 .os-drop.fail .os-tag,.os-drop.fail .os-rm{z-index:2}
 .os-drop .os-meta .os-why{grid-column:1/-1;font-size:.84rem;font-weight:600;line-height:1.35;color:#ffd3c7;opacity:1}
 .os-pile:not(.n1) .os-drop .os-meta .os-why{font-size:.76rem}
