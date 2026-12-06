@@ -909,7 +909,11 @@
     "ruleFigures": "Figures",
     "ruleIdle": "Idle time",
     "ruleAction": "Action",
-    "ruleHeadcount": "People count"
+    "ruleHeadcount": "People count",
+    "settle": "Done",
+    "settled": "Settled on {d}",
+    "settleHint": "Takes the job out of “Needs you”. It stays visible here.",
+    "showSettled": "Show settled ({n})"
   },
   "prompts": {
     "title": "Prompt library",

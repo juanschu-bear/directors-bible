@@ -628,6 +628,7 @@ export type Database = {
           prompt: string
           provider_status: number | null
           quote_expires_at: string
+          settled_at: string | null
           references_json: Json
           shot_id: string | null
           status: string
@@ -655,6 +656,7 @@ export type Database = {
           prompt: string
           provider_status?: number | null
           quote_expires_at?: string
+          settled_at?: string | null
           references_json?: Json
           shot_id?: string | null
           status?: string
@@ -682,6 +684,7 @@ export type Database = {
           prompt?: string
           provider_status?: number | null
           quote_expires_at?: string
+          settled_at?: string | null
           references_json?: Json
           shot_id?: string | null
           status?: string

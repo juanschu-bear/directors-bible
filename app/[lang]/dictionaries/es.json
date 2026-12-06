@@ -909,7 +909,11 @@
     "ruleFigures": "Personajes",
     "ruleIdle": "Tiempo muerto",
     "ruleAction": "Acción",
-    "ruleHeadcount": "Número de personas"
+    "ruleHeadcount": "Número de personas",
+    "settle": "Listo",
+    "settled": "Resuelto el {d}",
+    "settleHint": "Saca el encargo de «Te necesita». Sigue visible aquí.",
+    "showSettled": "Mostrar resueltos ({n})"
   },
   "prompts": {
     "title": "Biblioteca de prompts",

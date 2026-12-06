@@ -1,6 +1,6 @@
 'use server'
 
-import { setMonthlyCreditLimit, recoverJob } from '@/lib/production-actions'
+import { setMonthlyCreditLimit, recoverJob, settleJob } from '@/lib/production-actions'
 import { getProjectId } from '@/lib/projects'
 import { setPrice } from '@/lib/prices'
 import { revalidatePath } from 'next/cache'
@@ -28,4 +28,11 @@ export async function savePrices(form: FormData) {
 export async function recover(jobId: string) {
   await recoverJob(jobId)
   revalidatePath('/[lang]/production', 'page')
+}
+
+/** Marks a job that needed a decision as done, so it leaves "Needs you" everywhere. */
+export async function settle(jobId: string) {
+  await settleJob(jobId)
+  revalidatePath('/[lang]/production', 'page')
+  revalidatePath('/[lang]', 'page')
 }

@@ -85,6 +85,7 @@ export async function quoteWorldImages(input:{projectId:string;model:string;reso
 }
 
 /** A job whose submit answer could not be read: take the task id Buzzy returned for exactly this request and continue with fetching the result. Starts nothing new at Buzzy. */
+export async function settleJob(jobId:string){const {userId}=await requireUser();const {error}=await adminClient().from('production_jobs').update({settled_at:new Date().toISOString()}).eq('id',z.uuid().parse(jobId)).eq('user_id',userId).eq('status','needs_juan').is('settled_at',null);if(error)throw error}
 export async function recoverJob(jobId:string){
  const {userId}=await requireUser(),db=adminClient();const {data:j,error}=await db.from('production_jobs').select('*').eq('id',z.uuid().parse(jobId)).eq('user_id',userId).single();if(error)throw error
  if(j.status!=='needs_juan'||j.error!=='submission_uncertain_do_not_retry')throw new Error('not_recoverable')
