@@ -7,11 +7,13 @@ const fs=require('node:fs');const {pipeline}=require('node:stream/promises');con
 (async()=>{
  const p=JSON.parse(fs.readFileSync('input.json','utf8'));
  const ff=process.env.FFMPEG_PATH||require('ffmpeg-static');
+ const say=(o)=>process.stdout.write('@@'+JSON.stringify(o)+'\n');
  const run=(args,t=240000)=>execFileSync(ff,['-hide_banner','-loglevel','error',...args],{stdio:'pipe',timeout:t,maxBuffer:16*1024*1024});
  fs.mkdirSync('fonts',{recursive:true});
  for(const [name,data] of Object.entries(p.fonts))fs.writeFileSync('fonts/'+name,Buffer.from(data,'base64'));
  fs.writeFileSync('subs.ass',p.ass);
  for(let i=0;i<p.sources.length;i++){const r=await fetch(p.sources[i]);if(!r.ok)throw Error('download_failed');await pipeline(r.body,fs.createWriteStream('source'+i));}
+ say({k:'loaded'});
  const audioOf=p.sources.map((_,i)=>/Audio:/.test(spawnSync(ff,['-hide_banner','-i','source'+i],{encoding:'utf8'}).stderr));
  const W=p.width,H=p.height;
  // Cover fills the frame and keeps the part of the picture the director chose; frame keeps the whole picture over a blurred copy of it.
@@ -31,9 +33,11 @@ const fs=require('node:fs');const {pipeline}=require('node:stream/promises');con
   if(!a){args.push('-f','lavfi','-t',String(d),'-i','anullsrc=r=48000:cl=stereo');a=(part.cover?2:1)+':a:0';}
   args.push('-filter_complex','['+v+']'+look(src,part.cover?0:part.zoom)+'[v]','-map','[v]','-map',a,'-t',String(d),'-c:v','libx264','-preset','ultrafast','-crf','16','-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-ac','2','-y','part'+i+'.mp4');
   run(args);
+  say({k:'part',i});
  });
  fs.writeFileSync('list.txt',p.parts.map((_,i)=>"file 'part"+i+".mp4'").join('\n'));
  run(['-f','concat','-safe','0','-i','list.txt','-c','copy','-y','joined.mp4']);
+ say({k:'joined'});
  const D=p.parts.reduce((n,x)=>n+(x.to-x.from),0);
  const args=['-i','joined.mp4'];let audio;
  if(p.music){
@@ -46,10 +50,13 @@ const fs=require('node:fs');const {pipeline}=require('node:stream/promises');con
  }else audio='[0:a]loudnorm=I=-14:TP=-1.5:LRA=11[a]';
  const vchain=p.ass?'[0:v]subtitles=subs.ass:fontsdir=fonts[v]':'[0:v]null[v]';
  args.push('-filter_complex',vchain+';'+audio,'-map','[v]','-map','[a]','-t',D.toFixed(3),'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart','-y','clip.mp4');
+ say({k:'finish',caps:!!p.ass,music:!!p.music});
  run(args,480000);
+ say({k:'mixed'});
  run(['-ss',String(Math.min(p.thumbAt||1,Math.max(0,D-0.1))),'-i','clip.mp4','-frames:v','1','-vf','scale=540:-2','-q:v','3','-y','thumb.jpg']);
  const put=async(url,file,type)=>{const r=await fetch(url,{method:'PUT',headers:{'Content-Type':type},body:fs.createReadStream(file),duplex:'half'});if(!r.ok)throw Error('upload_failed')};
  await put(p.upload,'clip.mp4','video/mp4');
+ say({k:'uploaded'});
  if(p.thumbUpload)await put(p.thumbUpload,'thumb.jpg','image/jpeg');
  // A few pictures of the finished film, spread over its length, for the contact sheet on the cutting table.
  const frames=p.frameUploads||[];

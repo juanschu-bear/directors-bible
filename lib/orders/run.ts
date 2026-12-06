@@ -9,7 +9,7 @@ import { runMediaScript } from '../media-compute'
 import { AnthropicProvider } from '../ai/anthropic'
 import type { AIProvider } from '../ai/provider'
 import { formatOf } from '../variants-validation'
-import { beginCut, cutEvents, cutPicture, cutUploads, endCut } from '../cut-writer'
+import { beginCut, cutFeed, cutUploads, endCut } from '../cut-writer'
 import type { CutStep, Txt } from '../cut-events'
 import { startReading } from '../moments/data'
 import type { Measures, Moment, Word } from '../moments/shared'
@@ -18,8 +18,9 @@ import { captionFonts } from '../series/fonts.generated'
 import { FORMATS } from '../series/plan'
 import { createSeriesFor, startSeriesFor } from '../series/data'
 import { orderRenderScript } from './render-script'
+import { orderFramesScript } from './frames-script'
 import { jsonOf, PLAN_SYSTEM } from './prompt'
-import { cleanTitle, cutParts, cutPlanSchema, groupsOf, outputsOf, partsLength, sentences, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderOutput, type OrderSpec } from './shared'
+import { cleanTitle, cutParts, cutPlanSchema, frameAt, groupsOf, outputsOf, partsLength, sentences, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderFrames, type OrderOutput, type OrderSpec } from './shared'
 
 /**
  * The director in the cloud. It waits until the clips are read, plans the cut with the model, renders every version on its own,
@@ -31,7 +32,7 @@ const READ_SILENT_MS = 15 * 60 * 1000
 const L = (d: string, e: string, s: string): Txt => ({ de: d, en: e, es: s })
 
 export type OrderGroup = { clips: number[]; video?: number; sources: string[]; title: string; parts: CutPart[]; crop: CutPlan['crop'] }
-export type OrderPlan = { groups: OrderGroup[] }
+export type OrderPlan = { groups: OrderGroup[]; frames?: OrderFrames }
 type Row = { id: string; user_id: string; project_id: string; status: string; stage: string; wish: string; lang: Lang; clip_ids: string[]; spec: OrderSpec; plan: OrderPlan | null; outputs: OrderOutput[]; cut_session_id: string | null; series_id: string | null; error: string | null }
 type Clip = { id: string; name: string; duration: number; width: number; height: number; file_path: string; thumbnail_path: string | null; content_type: string; byte_size: number }
 type Read = { clip_id: string; status: string; error: string | null; updated_at: string; summary: string; words: Word[]; measures: Measures | null; moments: Moment[] }
@@ -85,7 +86,15 @@ export async function readiness(orderId: string): Promise<'ready' | 'wait' | 'fa
     if (r.status === 'failed') { await failOrder(orderId, r.error === 'no_voice_account' ? 'no_voice_account' : 'reading_failed'); return 'failed' }
     if (r.status !== 'ready') waiting = true
   }
-  if (o.stage === 'wait') await save(orderId, { stage: 'read' })
+  if (o.stage === 'wait') {
+    await save(orderId, { stage: 'read' })
+    // The cutting table is open from the first second: while the clips are read, it says so.
+    if (o.cut_session_id && waiting) {
+      const feed = cutFeed(o.user_id, o.cut_session_id)
+      feed.push({ step: 'material', kind: 'busy', data: { text: clips.length === 1 ? L('Der Clip wird gelesen: Abschrift, Pausen, Momente', 'Reading the clip: transcript, pauses, moments', 'Leyendo el clip: transcripción, pausas, momentos') : L(`${clips.length} Clips werden gelesen: Abschrift, Pausen, Momente`, `Reading ${clips.length} clips: transcript, pauses, moments`, `Leyendo ${clips.length} clips: transcripción, pausas, momentos`) } })
+      await feed.drain()
+    }
+  }
   return waiting ? 'wait' : 'ready'
 }
 
@@ -110,14 +119,23 @@ export async function planOrder(orderId: string, provider: AIProvider = new Anth
       // Material with a reading first: the director knows what is in it.
       pictures = pictures.sort((a, b) => Number(!!pictureReads.find((r) => r.clip_id === b.id)?.summary) - Number(!!pictureReads.find((r) => r.clip_id === a.id)?.summary)).slice(0, 14)
     }
+    const session = o.cut_session_id ?? (await beginCut(o.user_id, o.project_id, o.spec.summary || clips[0]?.name || 'Director'))
+    if (!o.cut_session_id) await save(orderId, { cut_session_id: session })
+    const feed = cutFeed(o.user_id, session)
+    feed.push({ step: 'material', kind: 'busy', data: { text: L('Der Director sichtet das Material', 'The director looks through the material', 'El director revisa el material') } })
+    // While the model plans, the director looks through the material and listens: the pictures come out of the clips 1 by 1 and go onto the table as they exist.
     const groups = groupsOf(o.spec, clips.length)
     const planned: OrderGroup[] = []
-    for (const g of groups) planned.push(...(await planGroup(o, g.map((i) => clips[i]), reads, pictures, pictureReads, provider, g)))
+    const [frames] = await Promise.all([
+      lookThrough(o, session, feed, clips, reads, o.spec.broll ? pictures : []),
+      (async () => { for (const g of groups) planned.push(...(await planGroup(o, g.map((i) => clips[i]), reads, pictures, pictureReads, provider, g))) })(),
+    ])
     const styleNames = DICT[o.lang].series.styleNames as Record<string, string>
     const outputs = outputsOf(o.spec, clips.map((c) => c.name), o.lang, styleNames)
-    const session = await beginCut(o.user_id, o.project_id, o.spec.summary || clips[0]?.name || 'Director')
-    await save(orderId, { plan: { groups: planned }, outputs, cut_session_id: session, stage: 'render' })
-    await reportPlan(o.user_id, session, planned[0], [...clips, ...pictures], reads, o.spec)
+    await save(orderId, { plan: { groups: planned, frames }, outputs, stage: 'render' })
+    reportChoice(feed, planned[0], clips, reads, frames, o.spec)
+    feed.push(...timelineEvents(planned[0], reads, frames, o.spec, musicOf(o)))
+    await feed.drain()
     return outputs.length
   } catch (e) {
     console.error('order plan failed', e instanceof Error ? e.message : 'unknown')
@@ -198,57 +216,130 @@ async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip
   })
 }
 
-/** Tells the cutting table what the director did while planning: the material, the voice, which sentences stay, which pauses go, the timeline. */
-async function reportPlan(userId: string, session: string, g: OrderGroup, clips: Clip[], reads: Read[], spec: OrderSpec) {
-  const byId = new Map(clips.map((c) => [c.id, c]))
-  const ev: { step: CutStep; kind: string; data?: Record<string, unknown> }[] = []
-  const frames = new Map<string, string | null>()
-  for (const id of g.sources) frames.set(id, await cutPicture(userId, session, byId.get(id)?.thumbnail_path ?? null, `clip-${id}.jpg`))
-  const minutes = g.sources.reduce((n, id) => n + Number(byId.get(id)?.duration ?? 0), 0) / 60
-  ev.push({ step: 'material', kind: 'busy', data: { text: L('Material wird gesichtet', 'Looking through the material', 'Revisando el material') } })
-  ev.push({ step: 'material', kind: 'clips', data: { items: g.sources.map((id) => ({ key: id, frame: frames.get(id) ?? null })) } })
-  ev.push({ step: 'material', kind: 'log', data: { text: L(`${g.sources.length} Clips, ${minutes.toFixed(1).replace('.', ',')} Minuten Material`, `${g.sources.length} clips, ${minutes.toFixed(1)} minutes of material`, `${g.sources.length} clips, ${minutes.toFixed(1).replace('.', ',')} minutos de material`) } })
-  const main = byId.get(g.sources[g.parts[0]?.source ?? 0])
-  const r = reads.find((x) => x.clip_id === main?.id)
-  if (main && r && r.words?.length) {
-    const loud = r.measures?.loudness ?? []
-    const lo = Math.min(...loud, -40), hi = Math.max(...loud, -10)
-    const step = Math.max(1, Math.ceil(loud.length / 160))
-    const peaks = loud.filter((_, i) => i % step === 0).map((v) => Math.round(((v - lo) / Math.max(1, hi - lo)) * 100) / 100)
-    const ss = sentences(r.words).slice(0, 120)
-    ev.push({ step: 'listen', kind: 'voice', data: { peaks, duration: Number(main.duration) } })
-    ev.push({ step: 'listen', kind: 'sentences', data: { items: ss.map((s) => ({ t: s.from, text: s.text.slice(0, 160) })) } })
-    const mainIdx = g.sources.indexOf(main.id)
-    const kept = new Set<number>()
-    for (const p of g.parts.filter((x) => x.source === mainIdx)) ss.forEach((s, i) => { if (s.from < p.to && s.to > p.from) kept.add(i) })
-    ev.push({ step: 'select', kind: 'use', data: { items: ss.map((_, i) => ({ i, use: kept.has(i) ? 1 : 0 })) } })
-    ev.push({ step: 'select', kind: 'log', data: { text: L(`${kept.size} von ${ss.length} Sätzen bleiben`, `${kept.size} of ${ss.length} sentences stay`, `Se quedan ${kept.size} de ${ss.length} frases`) } })
-    // The pauses the cut leaves out between the stretches of the speaking clip.
-    const own = g.parts.filter((x) => x.source === mainIdx && !x.cover).sort((a, b) => a.from - b.from)
-    const gaps: [number, number][] = []
-    for (let i = 1; i < own.length; i++) if (own[i].from - own[i - 1].to > 0.25) gaps.push([Math.round(own[i - 1].to * 100) / 100, Math.round(own[i].from * 100) / 100])
-    if (spec.pauses && gaps.length) {
-      ev.push({ step: 'pauses', kind: 'gaps', data: { items: gaps.slice(0, 200) } })
-      gaps.slice(0, 200).forEach((_, i) => ev.push({ step: 'pauses', kind: 'gap_cut', data: { i } }))
-      ev.push({ step: 'pauses', kind: 'tighten', data: { removed: Math.round((Number(main.duration) - partsLength(g.parts)) * 10) / 10 } })
+type Feed = ReturnType<typeof cutFeed>
+type Ev = { step: CutStep; kind: string; data?: Record<string, unknown> }
+const r2 = (n: number) => Math.round(n * 100) / 100
+const musicOf = (o: Row) => (o.spec.musicId ? L('Musik aus deinem Material', 'Music from your material', 'Música de tu material') : null)
+
+/**
+ * The material and the voice, as the director takes them in: from every clip a few pictures over its whole length, then every sentence
+ * with the picture of its moment. The pictures are cut out in isolated compute; each one goes onto the table the moment it is uploaded.
+ * Pictures are a view of the work, never a condition for it: if they fail, the order goes on without them.
+ */
+async function lookThrough(o: Row, session: string, feed: Feed, clips: Clip[], reads: Read[], pictures: Clip[]): Promise<OrderFrames> {
+  type Shot = { clip: Clip; source: number; t: number; kind: 'over' | 'sent' | 'pic'; k: number; of: number; text?: string }
+  const shots: Shot[] = []
+  const all = [...clips, ...pictures.slice(0, 8)]
+  clips.forEach((c, ci) => { const d = Number(c.duration), n = Math.max(3, Math.min(8, Math.round(d / 4))); for (let k = 0; k < n; k++) shots.push({ clip: c, source: ci, t: (d * (k + 0.5)) / n, kind: 'over', k, of: n }) })
+  pictures.slice(0, 8).forEach((c, pi) => { const d = Number(c.duration); for (let k = 0; k < 3; k++) shots.push({ clip: c, source: clips.length + pi, t: (d * (k + 0.5)) / 3, kind: 'pic', k, of: 3 }) })
+  clips.forEach((c, ci) => {
+    const ss = sentences(reads.find((r) => r.clip_id === c.id)?.words ?? [])
+    const step = Math.max(1, Math.ceil(ss.length / 60))
+    ss.forEach((x, k) => { if (k % step === 0) shots.push({ clip: c, source: ci, t: x.from + Math.min(0.4, (x.to - x.from) / 2), kind: 'sent', k, of: ss.length, text: x.text }) })
+  })
+  const frames: OrderFrames = {}
+  if (!shots.length) return frames
+  const uploads = await cutUploads(o.user_id, session, shots.map((_, i) => `m${i}.jpg`))
+  const sources = await Promise.all(all.map((c) => signed(c.file_path)))
+  const got: (string | null | undefined)[] = shots.map(() => undefined)
+  let next = 0, voiced: string | null = null
+  const emit = (i: number) => {
+    const sh = shots[i], frame = got[i] ?? null
+    if (frame) (frames[sh.clip.id] ??= []).push({ t: r2(sh.t), path: frame })
+    if (sh.kind === 'over') {
+      if (sh.k === 0) feed.push({ step: 'material', kind: 'clips', data: { items: [{ key: sh.clip.id, frame }] } })
+      if (frame) feed.push({ step: 'material', kind: 'frame', data: { frame } })
+      if (sh.k === sh.of - 1) {
+        const r = reads.find((x) => x.clip_id === sh.clip.id), n = sentences(r?.words ?? []).length, d = Number(sh.clip.duration)
+        feed.push({ step: 'material', kind: 'log', data: { text: L(`${sh.clip.name}: ${clockOf(d)} Minuten, ${n} Sätze`, `${sh.clip.name}: ${clockOf(d)} minutes, ${n} sentences`, `${sh.clip.name}: ${clockOf(d)} minutos, ${n} frases`) } })
+      }
+    } else if (sh.kind === 'pic') {
+      if (sh.k === 0) feed.push({ step: 'material', kind: 'clips', data: { items: [{ key: sh.clip.id, frame }] } })
+    } else {
+      if (voiced !== sh.clip.id) {
+        voiced = sh.clip.id
+        const r = reads.find((x) => x.clip_id === sh.clip.id)
+        feed.push({ step: 'listen', kind: 'voice', data: { peaks: peaksOf(r), duration: Number(sh.clip.duration) } })
+      }
+      feed.push({ step: 'listen', kind: 'sentences', data: { items: [{ t: r2(sh.t), text: (sh.text ?? '').slice(0, 160) }] } })
+      if (frame) feed.push({ step: 'listen', kind: 'frame', data: { frame } })
     }
   }
+  const advance = () => { while (next < shots.length && got[next] !== undefined) emit(next++) }
+  try {
+    await runMediaScript(orderFramesScript, { sources, shots: shots.map((x, i) => ({ source: x.source, t: x.t, url: uploads[i].url })) }, {
+      onLine: (line) => {
+        if (!line.startsWith('@@')) return
+        try { const m = JSON.parse(line.slice(2)) as { k: string; i: number }; if (m.i >= 0 && m.i < shots.length) { got[m.i] = m.k === 'shot' ? uploads[m.i].path : null; advance() } } catch { /* a broken line is skipped */ }
+      },
+    })
+  } catch (e) { console.error('order frames failed', e instanceof Error ? e.message : 'unknown') }
+  // Whatever did not come out still gets its sentence on the table, without a picture.
+  for (let i = next; i < shots.length; i++) if (got[i] === undefined) got[i] = null
+  advance()
+  for (const list of Object.values(frames)) list.sort((x, y) => x.t - y.t)
+  feed.push({ step: 'select', kind: 'busy', data: { text: L('Der Director wählt die Sätze aus', 'The director picks the sentences', 'El director elige las frases') } })
+  return frames
+}
+const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
+function peaksOf(r: Read | undefined) {
+  const loud = r?.measures?.loudness ?? []
+  if (!loud.length) return []
+  const lo = Math.min(...loud, -40), hi = Math.max(...loud, -10), step = Math.max(1, Math.ceil(loud.length / 160))
+  return loud.filter((_, i) => i % step === 0).map((v) => r2((v - lo) / Math.max(1, hi - lo)))
+}
+
+/** What the director chose for the first video: every sentence on its own, kept or dropped, with its picture; then the pauses that go. */
+function reportChoice(feed: Feed, g: OrderGroup, clips: Clip[], reads: Read[], frames: OrderFrames, spec: OrderSpec) {
+  const main = clips.find((c) => c.id === g.sources[g.parts[0]?.source ?? 0])
+  const r = reads.find((x) => x.clip_id === main?.id)
+  if (!main || !r?.words?.length) return
+  const ss = sentences(r.words)
+  const step = Math.max(1, Math.ceil(ss.length / 60))
+  const shown = ss.map((x, i) => ({ x, i })).filter((_, i) => i % step === 0)
+  const mainIdx = g.sources.indexOf(main.id)
+  const kept = new Set<number>()
+  for (const p of g.parts.filter((x) => x.source === mainIdx && !x.cover)) shown.forEach(({ x }, i) => { if (x.from < p.to && x.to > p.from) kept.add(i) })
+  shown.forEach(({ x }, i) => {
+    feed.push({ step: 'select', kind: 'use', data: { items: [{ i, use: kept.has(i) ? 1 : 0 }] } })
+    if (kept.has(i)) { const frame = frameAt(frames, main.id, x.from); if (frame) feed.push({ step: 'select', kind: 'frame', data: { frame } }) }
+  })
+  feed.push({ step: 'select', kind: 'log', data: { text: L(`${kept.size} von ${shown.length} Sätzen bleiben`, `${kept.size} of ${shown.length} sentences stay`, `Se quedan ${kept.size} de ${shown.length} frases`) } })
+  // The pauses the cut leaves out between the stretches of the speaking clip.
+  const own = g.parts.filter((x) => x.source === mainIdx && !x.cover).sort((a, b) => a.from - b.from)
+  const gaps: [number, number][] = []
+  for (let i = 1; i < own.length; i++) if (own[i].from - own[i - 1].to > 0.25) gaps.push([r2(own[i - 1].to), r2(own[i].from)])
+  if (spec.pauses && gaps.length) {
+    feed.push({ step: 'pauses', kind: 'gaps', data: { items: gaps.slice(0, 200) } })
+    gaps.slice(0, 200).forEach((_, i) => feed.push({ step: 'pauses', kind: 'gap_cut', data: { i } }))
+    feed.push({ step: 'pauses', kind: 'tighten', data: { removed: Math.round((Number(main.duration) - partsLength(g.parts)) * 10) / 10 } })
+  }
+}
+
+/** The timeline of 1 video: every piece with the real picture of its moment, the voice under it, the captions line by line, the music level. */
+function timelineEvents(g: OrderGroup, reads: Read[], frames: OrderFrames, spec: OrderSpec, music: Txt | null): Ev[] {
+  const ev: Ev[] = []
   const duration = partsLength(g.parts)
   ev.push({ step: 'timeline', kind: 'timeline', data: { duration } })
   let at = 0
   for (const p of g.parts) {
-    const dur = p.to - p.from, pic = g.sources[p.cover ? p.cover.source : p.source]
-    ev.push({ step: 'timeline', kind: 'place', data: { lane: 'pic', at: Math.round(at * 100) / 100, dur: Math.round(dur * 100) / 100, frame: frames.get(pic) ?? null, clip: pic } })
-    ev.push({ step: 'timeline', kind: 'place', data: { lane: 'voice', at: Math.round(at * 100) / 100, dur: Math.round(dur * 100) / 100 } })
+    const dur = p.to - p.from, src = g.sources[p.cover ? p.cover.source : p.source]
+    const frame = frameAt(frames, src, p.cover ? p.cover.from : p.from)
+    ev.push({ step: 'timeline', kind: 'place', data: { lane: 'pic', at: r2(at), dur: r2(dur), frame, clip: src } })
+    ev.push({ step: 'timeline', kind: 'place', data: { lane: 'voice', at: r2(at), dur: r2(dur) } })
     at += dur
   }
   if (spec.captions.length) {
     const words = wordsOnTimeline(g.parts.map((p) => ({ from: p.from, to: p.to, words: reads.find((x) => x.clip_id === g.sources[p.source])?.words ?? [] })))
-    for (const line of lines(words, 5, 28).slice(0, 14)) ev.push({ step: 'timeline', kind: 'caption', data: { at: line[0].t, text: line.map((w) => w.w).join(' ').slice(0, 80) } })
+    for (const line of lines(words, 5, 28).slice(0, 40)) ev.push({ step: 'timeline', kind: 'caption', data: { at: r2(line[0].t), text: line.map((w) => w.w).join(' ').slice(0, 80) } })
   }
-  if (spec.musicId) ev.push({ step: 'music', kind: 'music', data: { name: L('Musik aus deinem Material', 'Music from your material', 'Música de tu material'), example: false } })
-  // The cutting table is fed in small portions, as a cut would report while working.
-  for (let i = 0; i < ev.length; i += 40) await cutEvents(userId, session, ev.slice(i, i + 40))
+  if (music) {
+    ev.push({ step: 'music', kind: 'music', data: { name: music, example: false } })
+    // The music comes in, sits low under the voice and goes out with the film.
+    for (const [t, level] of [[0, 0.1], [0.6, 0.75], [1.2, 0.4], [Math.max(1.3, duration - 1.6), 0.4], [duration, 0.05]] as const) ev.push({ step: 'music', kind: 'mix_point', data: { t: r2(t), level } })
+    ev.push({ step: 'music', kind: 'move', data: { from: 1.2, to: r2(Math.max(1.3, duration - 1.6)), db: -9, why: L('Unter der Stimme leiser', 'Lower under the voice', 'Más bajo bajo la voz') } })
+  }
+  return ev
 }
 
 /** Step 3: renders 1 version and lays it into the gallery. A failure stays on that version; the others go on. */
@@ -259,13 +350,19 @@ export async function renderOutput(orderId: string, index: number) {
   const mark = async (patch: Partial<OrderOutput>) => { const now = await load(orderId); now.outputs[index] = { ...now.outputs[index], ...patch }; await save(orderId, { outputs: now.outputs }) }
   await mark({ status: 'rendering' })
   const session = o.cut_session_id
+  const feed = cutFeed(o.user_id, session)
   try {
     const g = o.plan.groups.find((x) => x.clips.join('+') === out.clips.join('+') && (x.video ?? 0) === (out.video ?? 0))
     if (!g) throw new Error('plan_missing')
-    if (session) await cutEvents(o.user_id, session, [{ step: 'check', kind: 'busy', data: { text: { de: `${out.title} wird geschnitten`, en: `Cutting ${out.title}`, es: `Cortando ${out.title}` } } }])
     const clips = await clipsOf(o.user_id, g.sources)
     if (clips.length !== g.sources.length) throw new Error('clip_missing')
     const reads = await readsOf(g.sources)
+    // A new video of the order gets the table: its own timeline with its own pictures. Other formats of the same video keep the table as it is.
+    const before = index > 0 ? o.outputs[index - 1] : null
+    if (before && `${before.clips.join('+')}|${before.video ?? 0}` !== `${out.clips.join('+')}|${out.video ?? 0}`) {
+      feed.push({ step: 'timeline', kind: 'clear', data: { duration: partsLength(g.parts) } }, ...timelineEvents(g, reads, o.plan.frames ?? {}, o.spec, musicOf(o)))
+    }
+    feed.push({ step: 'check', kind: 'busy', data: { text: L(`${out.title} wird geschnitten`, `Cutting ${out.title}`, `Cortando ${out.title}`) } })
     const { width, height } = FORMATS[out.format]
     // A version narrower than its material is framed as the director chose; everything else fills the frame from the middle.
     const fits = clips.map((c, i) => {
@@ -290,7 +387,7 @@ export async function renderOutput(orderId: string, index: number) {
     const result = JSON.parse((await runMediaScript(orderRenderScript, {
       sources: await Promise.all(clips.map((c) => signed(c.file_path))), parts: g.parts, width, height, fits, ass, fonts: captionFonts, music, speech: words.length > 0,
       upload: up.data.signedUrl, thumbUpload: upThumb.data.signedUrl, thumbAt: 1.2, frameUploads: frames.map((f) => f.url),
-    }, { vcpus: 4 })).toString()) as { bytes: number; duration: number; lufs: number | null }
+    }, { vcpus: 4, onLine: (line) => { if (line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null }
     const subtitles = !out.style ? 'none' : ['cinema', 'quote', 'quiet', 'type', 'board'].includes(out.style) ? 'sentences' : 'words'
     const { error: ve } = await db().from('variants').insert({
       id: variantId, user_id: o.user_id, project_id: o.project_id, title: out.title, hook: g.title.slice(0, 80), format: formatOf(width, height), duration: result.duration, width, height, subtitles,
@@ -299,17 +396,32 @@ export async function renderOutput(orderId: string, index: number) {
     })
     if (ve) throw ve
     await mark({ status: 'ready', variantId, duration: result.duration })
-    if (session) await cutEvents(o.user_id, session, [
+    feed.push(
       ...(frames.length ? [{ step: 'check' as const, kind: 'sheet', data: { frames: frames.map((f) => f.path) } }] : []),
       ...(result.lufs !== null ? [{ step: 'check' as const, kind: 'loudness', data: { lufs: result.lufs, target: -14 } }] : []),
       { step: 'deliver', kind: 'deliver', data: { variantId, title: out.title, duration: result.duration, format: out.format, frame: frames[0]?.path ?? null } },
-      { step: 'deliver', kind: 'log', data: { text: { de: `${out.title} liegt in der Galerie`, en: `${out.title} is in the gallery`, es: `${out.title} está en la galería` } } },
-    ])
+      { step: 'deliver', kind: 'log', data: { text: L(`${out.title} liegt in der Galerie`, `${out.title} is in the gallery`, `${out.title} está en la galería`) } },
+    )
+    await feed.drain()
   } catch (e) {
     console.error('order version failed', e instanceof Error ? e.message : 'unknown')
     await mark({ status: 'failed', error: code(e, 'render_failed') }).catch(() => {})
-    if (session) await cutEvents(o.user_id, session, [{ step: 'check', kind: 'log', data: { text: { de: `${out.title} ist nicht gelungen`, en: `${out.title} failed`, es: `${out.title} no salió` } } }]).catch(() => {})
+    feed.push({ step: 'check', kind: 'log', data: { text: L(`${out.title} ist nicht gelungen`, `${out.title} failed`, `${out.title} no salió`) } })
+    await feed.drain().catch(() => {})
   }
+}
+
+type RenderLine = { k: 'loaded' | 'part' | 'joined' | 'finish' | 'mixed' | 'uploaded'; i?: number; caps?: boolean; music?: boolean }
+/** Every line the render prints while it works goes onto the table: each piece the moment it is cut, then the captions, the sound, the upload. */
+function reportRender(feed: Feed, m: RenderLine, title: string, pieces: number) {
+  if (m.k === 'loaded') feed.push({ step: 'check', kind: 'log', data: { text: L(`Material für ${title} geladen`, `Material for ${title} loaded`, `Material para ${title} cargado`) } })
+  else if (m.k === 'part' && typeof m.i === 'number') feed.push({ step: 'check', kind: 'cut_part', data: { index: m.i } })
+  else if (m.k === 'joined') feed.push({ step: 'check', kind: 'log', data: { text: L(`${pieces} Stücke aneinandergesetzt`, `${pieces} pieces joined`, `${pieces} trozos unidos`) } })
+  else if (m.k === 'finish') {
+    if (m.caps) feed.push({ step: 'check', kind: 'busy', data: { text: L('Untertitel werden eingebrannt', 'Burning in the captions', 'Grabando los subtítulos') } })
+    if (m.music) feed.push({ step: 'music', kind: 'log', data: { text: L('Musik geht unter die Stimme', 'Music goes under the voice', 'La música va bajo la voz') } })
+  } else if (m.k === 'mixed') feed.push({ step: 'check', kind: 'log', data: { text: L('Bild und Ton fertig, Lautstärke für die Plattformen eingestellt', 'Picture and sound done, loudness set for the platforms', 'Imagen y sonido listos, volumen ajustado para las plataformas') } })
+  else if (m.k === 'uploaded') feed.push({ step: 'check', kind: 'busy', data: { text: L(`${title} wird geprüft`, `Checking ${title}`, `Revisando ${title}`) } })
 }
 
 /** A series order: the series is planned and started from the order's settings; the series page shows its progress. */

@@ -1063,6 +1063,7 @@
       "Prüfen",
       "Liefern"
     ],
+    "monCut": "Die Fassung wird geschnitten",
     "mon": [
       "Material kommt rein",
       "Hört zu",
@@ -1128,6 +1129,8 @@
       "acts": {
         "clips": "{n} Clips im Filmlager",
         "placePic": "Bild {n} auf den Tisch gelegt",
+        "cutPart": "Stück {n} von {of} geschnitten",
+        "clear": "Nächstes Video auf den Tisch gelegt",
         "placeCard": "Texttafel gesetzt",
         "placeSound": "Ton im Bild gelegt",
         "placeVoice": "Erzähler gelegt",
@@ -1908,6 +1911,12 @@
     "stFailed": "nicht gelungen",
     "landing": "Fertige Fassungen landen von selbst in der Galerie.",
     "watch": "Im Director's Cut zusehen",
+    "barRead": "Auftrag läuft: Die Clips werden gelesen",
+    "barPlan": "Auftrag läuft: Der Director plant den Schnitt",
+    "barCut": "Auftrag läuft: {title} wird geschnitten",
+    "barReady": "{a} von {b} fertig",
+    "barWatch": "Zusehen",
+    "barDetails": "Details",
     "toSeries": "Zur Serie",
     "closeWindow": "Fenster schließen",
     "doneTitle": "Fertig: {n} Fassungen liegen in der Galerie",

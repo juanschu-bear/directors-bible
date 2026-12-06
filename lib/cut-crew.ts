@@ -62,6 +62,8 @@ export function actOf(e: CutEvent, s: CutState, prev: Director[]): Act | null {
     case 'gaps': return { role: 'voice', at: on('voice', s.gaps.at(-1)?.[0] ?? 0, voice), text: { key: 'gaps', v: { n: s.gaps.length } } }
     case 'tighten': return { role: 'voice', at: { lane: 'voice', x: scatter(e.seq) }, text: { key: 'tighten' } }
     case 'timeline': return { role: 'cut', at: { lane: 'pic', x: .5 }, text: { key: 'timeline' } }
+    case 'clear': return { role: 'cut', at: { lane: 'pic', x: .5 }, text: { key: 'clear' } }
+    case 'cut_part': { const b = s.pic[num(d.index, -1)]; return { role: 'cut', at: b ? on('pic', b.at + b.dur / 2) : stay('cut'), text: { key: 'cutPart', v: { n: num(d.index) + 1, of: s.pic.length } } } }
     case 'snap': return { role: 'cut', at: { lane: 'pic', x: scatter(e.seq) }, text: { key: 'snap' } }
     case 'trim': { const b = s.pic[num(d.index, -1)]; return { role: 'cut', at: b ? on('pic', b.at + b.dur / 2) : stay('cut'), text: { key: d.beat === true ? 'trimBeat' : 'trim', v: { n: num(d.index) + 1 } } } }
     case 'replace': { const b = s.pic[num(d.index, -1)]; return { role: 'cut', at: b ? on('pic', b.at + b.dur / 2) : stay('cut'), text: { key: 'replace' } } }
@@ -92,7 +94,7 @@ export function headOf(e: CutEvent, s: CutState): number | null {
     case 'caption': case 'fx': return num(d.at)
     case 'move': return num(d.from)
     case 'mix_point': case 'peak': return num(d.t)
-    case 'trim': case 'replace': { const b = s.pic[num(d.index, -1)]; return b ? b.at : null }
+    case 'trim': case 'replace': case 'cut_part': { const b = s.pic[num(d.index, -1)]; return b ? b.at : null }
     // The finished version runs through from its first second.
     case 'play': return 0
     default: return null

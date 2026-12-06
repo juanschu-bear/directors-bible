@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildAss, CAPTION_STYLES } from '../lib/series/captions'
-import { cleanTitle, cutParts, outputsOf, partsLength, sentences, toSpec, understoodSchema, videoCount, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
+import { cleanTitle, cutParts, frameAt, outputsOf, partsLength, sentences, toSpec, understoodSchema, videoCount, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
 import { jsonOf } from '../lib/orders/prompt'
 import type { Word } from '../lib/moments/shared'
 
@@ -135,4 +135,13 @@ test('clips without speech share the length the order allows', () => {
   const two = wholeParts([10, 30, 30], 25)
   assert.deepEqual(two.map((p) => [p.source, p.to]), [[0, 10], [1, 15]])
   assert.equal(partsLength(wholeParts([4, 6], null)), 10)
+})
+
+test('every piece finds the picture of its moment', () => {
+  const frames = { c1: [{ t: 0.5, path: 'a' }, { t: 4, path: 'b' }, { t: 9, path: 'c' }] }
+  assert.equal(frameAt(frames, 'c1', 0), 'a')
+  assert.equal(frameAt(frames, 'c1', 3.8), 'b')
+  assert.equal(frameAt(frames, 'c1', 8), 'b')
+  assert.equal(frameAt(frames, 'c1', 30), 'c')
+  assert.equal(frameAt(frames, 'nope', 2), null)
 })

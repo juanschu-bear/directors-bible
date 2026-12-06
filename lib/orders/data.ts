@@ -12,6 +12,7 @@ import type { AIProvider } from '../ai/provider'
 import { accountClient } from '../elevenlabs/account'
 import { runOrder } from '@/workflows/order'
 import { jsonOf, UNDERSTAND_SYSTEM, understandPrompt } from './prompt'
+import { beginCut } from '../cut-writer'
 import { DEFAULT_SPEC, orderSpec, outputsOf, toSpec, understoodSchema, type Lang, type OrderOutput, type OrderSpec } from './shared'
 
 const db = () => adminClient() as unknown as SupabaseClient
@@ -83,7 +84,7 @@ const startRequest = z.object({ spec: orderSpec })
 export async function startOrder(userId: string, orderId: string, input: unknown) {
   const { spec } = startRequest.parse(input)
   const id = z.uuid().parse(orderId)
-  const { data: o, error } = await db().from('orders').select('id,lang,clip_ids,status').eq('id', id).eq('user_id', userId).maybeSingle()
+  const { data: o, error } = await db().from('orders').select('id,lang,clip_ids,status,project_id').eq('id', id).eq('user_id', userId).maybeSingle()
   if (error) throw error
   if (!o) throw new Error('not_found')
   if (o.status !== 'understood') return orderView(userId, id)
@@ -91,6 +92,10 @@ export async function startOrder(userId: string, orderId: string, input: unknown
   const { data: claimed, error: ce } = await db().from('orders').update({ spec, status: 'running', stage: 'wait', updated_at: new Date().toISOString() }).eq('id', id).eq('status', 'understood').select('id')
   if (ce) throw ce
   if (claimed?.length === 1) {
+    // A cut gets its cutting table right away, so "Los" can lead straight to the Director's Cut and the reading can be watched there.
+    if (spec.target === 'cut') {
+      try { await db().from('orders').update({ cut_session_id: await beginCut(userId, o.project_id as string, spec.summary || 'Director') }).eq('id', id) } catch (e) { console.error('order cut session failed', e instanceof Error ? e.message : 'unknown') }
+    }
     try {
       const run = await start(runOrder, [id])
       await db().from('orders').update({ workflow_id: run.runId }).eq('id', id)

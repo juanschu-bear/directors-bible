@@ -51,14 +51,36 @@ export async function cutPicture(userId: string, sessionId: string, from: string
   return error ? null : to
 }
 
-/** Upload links into the session's folder, for pictures the render makes. */
+/** Upload links into the session's folder, for pictures the render makes. Asked for 10 at a time. */
 export async function cutUploads(userId: string, sessionId: string, names: string[]) {
   const out: { path: string; url: string }[] = []
-  for (const n of names) {
-    const path = `${cutFolder(userId, sessionId)}${n}`
-    const { data, error } = await db().storage.from(MEDIA_BUCKET).createSignedUploadUrl(path, { upsert: true })
-    if (error) throw error
-    out.push({ path, url: data.signedUrl })
+  for (let i = 0; i < names.length; i += 10) {
+    out.push(...(await Promise.all(names.slice(i, i + 10).map(async (n) => {
+      const path = `${cutFolder(userId, sessionId)}${n}`
+      const { data, error } = await db().storage.from(MEDIA_BUCKET).createSignedUploadUrl(path, { upsert: true })
+      if (error) throw error
+      return { path, url: data.signedUrl }
+    }))))
   }
   return out
+}
+
+/**
+ * A director that reports while it works: events are collected and written every few hundred milliseconds, 1 batch after the other,
+ * so the numbers never race and the table on the page gets the work as it happens. A failed write is logged and the work goes on.
+ */
+export function cutFeed(userId: string, sessionId: string | null, every = 350) {
+  let queue: Ev[] = [], timer: ReturnType<typeof setTimeout> | null = null
+  let chain: Promise<void> = Promise.resolve()
+  const flush = () => {
+    timer = null
+    const batch = queue
+    queue = []
+    if (batch.length && sessionId) chain = chain.then(() => cutEvents(userId, sessionId, batch)).catch((e) => console.error('cut feed write failed', e instanceof Error ? e.message : 'unknown'))
+    return chain
+  }
+  return {
+    push(...events: Ev[]) { if (!sessionId || !events.length) return; queue.push(...events); if (!timer) timer = setTimeout(flush, every) },
+    async drain() { if (timer) clearTimeout(timer); await flush() },
+  }
 }

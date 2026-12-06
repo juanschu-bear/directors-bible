@@ -215,3 +215,15 @@ export function cleanTitle(name: string, fallback = 'Video') {
   const t = name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\b[0-9a-f]{8,}\b/gi, ' ').replace(/\bmerged\b/gi, ' ').replace(/\s+/g, ' ').trim()
   return (t.length >= 3 ? t : fallback).slice(0, 120)
 }
+
+/** Pictures taken out of the clips while planning, with the second they show: the cutting table shows the real picture of every piece. */
+export type OrderFrames = Record<string, { t: number; path: string }[]>
+/** The picture of a clip closest before a second, so every piece on the timeline shows what is really in it at that moment. */
+export function frameAt(frames: OrderFrames, clipId: string, t: number) {
+  const list = frames[clipId] ?? []
+  if (!list.length) return null
+  let best = list[0]
+  for (const f of list) if (f.t <= t + 0.3) best = f
+  return best.path
+}
+

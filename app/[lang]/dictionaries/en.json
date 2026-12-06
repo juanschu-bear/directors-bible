@@ -1063,6 +1063,7 @@
       "Checking",
       "Delivering"
     ],
+    "monCut": "Cutting the version",
     "mon": [
       "Material coming in",
       "Listening",
@@ -1128,6 +1129,8 @@
       "acts": {
         "clips": "{n} clips in the film store",
         "placePic": "Picture {n} laid on the table",
+        "cutPart": "Piece {n} of {of} cut",
+        "clear": "Next video on the table",
         "placeCard": "Text card set",
         "placeSound": "Sound in the picture laid",
         "placeVoice": "Narrator laid",
@@ -1908,6 +1911,12 @@
     "stFailed": "failed",
     "landing": "Finished versions land in the gallery on their own.",
     "watch": "Watch in the Director's Cut",
+    "barRead": "Order running: reading the clips",
+    "barPlan": "Order running: the director plans the cut",
+    "barCut": "Order running: cutting {title}",
+    "barReady": "{a} of {b} done",
+    "barWatch": "Watch",
+    "barDetails": "Details",
     "toSeries": "Open the series",
     "closeWindow": "Close window",
     "doneTitle": "Done: {n} versions are in the gallery",

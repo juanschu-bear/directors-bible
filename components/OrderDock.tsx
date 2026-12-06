@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import { BrandMark } from './BrandMark'
 import { uploadClip } from '@/lib/gallery-client'
 import { CAPTION_STYLES, type CaptionStyle } from '@/lib/series/captions'
@@ -41,18 +42,14 @@ async function call<R>(url: string, init?: RequestInit): Promise<R> {
 }
 const posts = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
-/** A director of light, the same figure as at the cutting table. */
-const Fig = ({ c, x, y, d }: { c: string; x: string; y: string; d: string }) => (
-  <span className="os-fig" style={v({ '--c': c, '--x': x, '--y': y, '--d': d })}><span className="trail" />
-    <svg viewBox="0 0 96 120" width="56" height="70" aria-hidden="true"><g fill="currentColor"><rect x="32.4" y="74" width="7.6" height="38" rx="3.8" /><rect x="40.2" y="74" width="7.6" height="38" rx="3.8" transform="rotate(-8 44 74)" /><rect x="26.6" y="48" width="6.6" height="27" rx="3.3" /><path d="M27 80 Q24 47 40 44 Q56 47 53 80 Z" /><circle cx="40" cy="30" r="11" /><rect x="46.8" y="48" width="6.6" height="27" rx="3.3" transform="rotate(-40 50 50)" /></g><path d="M27.5 27 Q40 9 52.5 27 L60 29.5 L59 32.5 L27.5 31 Z" fill="#0b1112" opacity=".75" /><rect x="25.5" y="27" width="5.5" height="10" rx="2.6" fill="#0b1112" opacity=".75" /></svg></span>
-)
-
 /**
  * The order window. 1 way in for every job: drop videos or pick them from the material, say or type what should become of them,
  * check what the system understood, and 1 tap starts the director in the cloud. The window can close while the order runs; the button shows it is still running.
  */
 export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; projectId: string; t: T; styleNames: Names }) {
   const [open, setOpen] = useState(false)
+  const router = useRouter(), pathname = usePathname()
+  const [barGone, setBarGone] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [step, setStep] = useState<Step>('what')
   const [items, setItems] = useState<Item[]>([])
@@ -148,7 +145,11 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
     try {
       const o = await call<OrderView>(`/api/orders/${order.id}/start`, posts({ spec }))
       setOrder(o)
-      if (o.status === 'failed') { setStep('failed'); setError(o.error ?? 'dispatch_failed') } else { keep.set(o.id); setStep(o.status === 'done' ? 'done' : 'running') }
+      if (o.status === 'failed') { setStep('failed'); setError(o.error ?? 'dispatch_failed') } else {
+        keep.set(o.id); setStep(o.status === 'done' ? 'done' : 'running'); setBarGone(false)
+        // A cut is watched where it happens: the window closes and the big cutting table opens.
+        if (o.cutSessionId) { setOpen(false); router.push(`/${lang}/cut/${o.cutSessionId}`) }
+      }
     } catch (e) { setError(e instanceof Error ? e.message : 'request_failed') } finally { setBusy('') }
   }
   function reset() { setStep('what'); setItems([]); setPicked([]); setWish(''); setOrder(null); setSpec(null); setError(''); keep.set(null) }
@@ -178,6 +179,25 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
   // More formats or styles leave room for fewer videos: the number follows down, never silently up.
   useEffect(() => { if (spec && (spec.videos ?? 1) > maxVideos) setSpec((x) => (x ? { ...x, videos: maxVideos } : x)) }, [maxVideos, spec])
   const stepIndex = step === 'what' ? 0 : step === 'understood' ? 1 : 2
+
+  // While the window is closed, a slim bar keeps the order in sight on every page, with the way to the cutting table.
+  const nowCut = order?.outputs.find((x) => x.status === 'rendering')
+  const readyN = order?.outputs.filter((x) => x.status === 'ready').length ?? 0
+  const watchHref = order?.cutSessionId ? `/${lang}/cut/${order.cutSessionId}` : null
+  const liveBar = order && (
+    <div className={`os-livebar${step === 'done' ? ' done' : ''}`} role="status">
+      <i className="dot" aria-hidden="true" />
+      <span className="txt">{step === 'done'
+        ? (readyN === 1 ? t.doneTitle1 : fill(t.doneTitle, { n: readyN }))
+        : order.stage === 'read' || order.stage === 'wait' ? t.barRead : order.stage === 'plan' ? t.barPlan : nowCut ? fill(t.barCut, { title: nowCut.title }) : t.workTitle}
+        {step !== 'done' && order.outputs.length > 0 && <small>{fill(t.barReady, { a: readyN, b: order.outputs.length })}</small>}</span>
+      {step === 'done'
+        ? <Link className="go" href={`/${lang}/gallery`} onClick={() => { setBarGone(true); reset() }}>{t.toGallery}</Link>
+        : watchHref && pathname !== watchHref && <Link className="go" href={watchHref}>{t.barWatch}</Link>}
+      <button type="button" className="more" onClick={() => setOpen(true)}>{t.barDetails}</button>
+      {step === 'done' && <button type="button" className="x" aria-label={t.close} onClick={() => { setBarGone(true); reset() }}>{I.x}</button>}
+    </div>
+  )
 
   const sheet = (
     <div className="os-layer" role="presentation">
@@ -319,7 +339,7 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
   return (
     <>
       {button('os-new')}
-      {mounted && createPortal(<>{button('os-new os-fab')}{open && sheet}</>, document.body)}
+      {mounted && createPortal(<>{button('os-new os-fab')}{!open && !barGone && order && (step === 'running' || step === 'done') && liveBar}{open && sheet}</>, document.body)}
     </>
   )
 }
@@ -332,17 +352,9 @@ function Running({ order, t, lang, onClose }: { order: OrderView; t: T; lang: La
   const outs = order.outputs
   const total = 2 + Math.max(1, outs.length)
   const doneN = (after('read') ? 1 : 0) + (after('plan') ? 1 : 0) + outs.filter((o) => o.status === 'ready' || o.status === 'failed').length + (order.series ? (order.series.ready / Math.max(1, order.series.total)) : 0)
-  const thumbs = order.clips.map((c) => c.thumb).filter((x): x is string => !!x)
   const icon = (s: 'ok' | 'now' | 'wait' | 'fail') => <i>{s === 'ok' ? I.check : s === 'fail' ? I.fail : null}</i>
   return <>
-    <div className="os-bd"><div className="os-run">
-      <div className="os-table" aria-hidden="true">
-        {[['24px', '62px', 'var(--slate)', [['0%', '22%'], ['23%', '17%'], ['41%', '20%', true], ['62%', '14%', true]]], ['96px', '20px', 'var(--teal)', [['0%', '9%'], ['10%', '16%'], ['27%', '12%'], ['40%', '18%', true]]], ['126px', '36px', 'var(--brass)', [['0%', '38%'], ['39%', '24%', true]]], ['172px', '30px', 'var(--coral)', [['6%', '10%'], ['24%', '9%'], ['44%', '11%', true]]]].map(([y, h, c, clips], k) => (
-          <div key={k} className="os-lane" style={v({ '--y': y as string, '--hh': h as string, '--c': c as string })}>{(clips as [string, string, boolean?][]).map(([a, w, n], j) => <i key={j} className={n ? 'new' : undefined} style={{ ...v({ '--a': a, '--w': w }), animationDelay: `${j * 0.5}s`, ...(k === 0 && thumbs.length ? { backgroundImage: `url(${JSON.stringify(thumbs[j % thumbs.length])})`, backgroundSize: 'cover', backgroundPosition: `${[10, 85, 50, 30][j]}% 50%` } : {}) }} />)}</div>
-        ))}
-        <span className="os-head" />
-        <Fig c="#7fb7ff" x="34%" y="12px" d="0s" /><Fig c="#6ccfc3" x="52%" y="104px" d=".3s" /><Fig c="#f2c14e" x="70%" y="150px" d=".6s" />
-      </div>
+    <div className="os-bd"><div className="os-run solo">
       <div><h3>{t.workTitle}</h3><p className="lead">{t.workLead}</p>
         <ol className="os-prog">
           {order.spec.target !== 'gallery' && <li className={after('read') ? 'ok' : 'now'}>{icon(after('read') ? 'ok' : 'now')}{t.stRead}<small>{fill(t.stReadN, { a: read, b: order.clips.length })}</small></li>}

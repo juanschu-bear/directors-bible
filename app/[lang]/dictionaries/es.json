@@ -1063,6 +1063,7 @@
       "Revisar",
       "Entregar"
     ],
+    "monCut": "Se corta la versión",
     "mon": [
       "Llega el material",
       "Escuchando",
@@ -1128,6 +1129,8 @@
       "acts": {
         "clips": "{n} clips en el almacén",
         "placePic": "Imagen {n} puesta en la mesa",
+        "cutPart": "Trozo {n} de {of} cortado",
+        "clear": "Siguiente video en la mesa",
         "placeCard": "Cartel de texto puesto",
         "placeSound": "Sonido de imagen puesto",
         "placeVoice": "Narrador puesto",
@@ -1908,6 +1911,12 @@
     "stFailed": "no salió",
     "landing": "Las versiones terminadas llegan solas a la galería.",
     "watch": "Ver en el Director's Cut",
+    "barRead": "Encargo en marcha: leyendo los clips",
+    "barPlan": "Encargo en marcha: el director planea el corte",
+    "barCut": "Encargo en marcha: cortando {title}",
+    "barReady": "{a} de {b} listos",
+    "barWatch": "Mirar",
+    "barDetails": "Detalles",
     "toSeries": "Ir a la serie",
     "closeWindow": "Cerrar ventana",
     "doneTitle": "Listo: {n} versiones están en la galería",
