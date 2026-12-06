@@ -39,6 +39,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skip Next.js internals, the theme switch, static files and what a phone fetches to install the platform (manifest and signs)
-  matcher: ['/((?!\\.well-known/workflow|_next|theme|banners|img|favicon.ico|manifest.webmanifest|icons/|icon.png|apple-icon.png).*)'],
+  // Skip Next.js internals, the theme switch, static files (the caption style pictures under series/ too) and what a phone fetches to install the platform (manifest and signs)
+  matcher: ['/((?!\\.well-known/workflow|_next|theme|banners|img|series/|favicon.ico|manifest.webmanifest|icons/|icon.png|apple-icon.png).*)'],
 }

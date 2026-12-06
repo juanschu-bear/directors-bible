@@ -2266,3 +2266,6 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
 .os-numnote{color:var(--muted);font-size:.84rem}
 @keyframes osNumPop{from{transform:scale(.82);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.os-num output b{animation:none}}
+
+/* A button that waits (clips still uploading) looks it. */
+.btn.primary.os-go:disabled{opacity:.5;filter:saturate(.5);cursor:not-allowed;box-shadow:none}
