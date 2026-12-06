@@ -22,7 +22,7 @@ export default async function SeriesPage({ searchParams }: PageProps<'/[lang]/ma
         <Link className="mm-back" href={`/${lang}/material`}><span aria-hidden="true">←</span> {dict.material.title}</Link>
         <div className="mm-top"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
         {error && <p className="lock" role="alert" style={{ marginBottom: 18 }}>{error === 'nothing' ? t.nothing : t.error}</p>}
-        <SeriesForm lang={lang} t={t} projectId={summary.projectId} sources={sources.clips} music={sources.music} defaultTitle={t.nameDefault.replace('{d}', today)} action={plan} />
+        <SeriesForm lang={lang} t={t} projectId={summary.projectId} sources={sources.clips} music={sources.music} defaultTitle={t.nameDefault.replace('{d}', today)} action={plan.bind(null, lang)} />
         <div className="se-head2"><h2>{t.past}</h2></div>
         <SeriesList lang={lang} t={t} list={list} />
       </div>

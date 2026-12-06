@@ -65,7 +65,7 @@ export default async function MaterialPage() {
         <GalleryUpload kind="clip" projectId={summary.projectId} primary={clips.length === 0} folders={folders} labels={{ ...up, choose: g.upClips, drop: t.drop, dropNow: g.dropNow, folder: t.folder, folderHint: t.folderHint }} />
         {(unread > 0 || clips.length > 0) && (
           <div className="mm-readall">
-            {unread > 0 && <form action={readUnread.bind(null, summary.projectId)}><SubmitButton className="btn ghost">{m.findAll.replace('{n}', String(unread))}</SubmitButton></form>}
+            {unread > 0 && <form action={readUnread.bind(null, summary.projectId, lang)}><SubmitButton className="btn ghost">{m.findAll.replace('{n}', String(unread))}</SubmitButton></form>}
             {clips.length > unread && <Link className="btn primary" href={`/${lang}/material/series`}>{dict.series.title}</Link>}
             {unread > 0 && <p className="note">{m.findNote}</p>}
           </div>
@@ -89,7 +89,7 @@ export default async function MaterialPage() {
                       <span className="gl-dur">{clock(c.duration)}</span>
                     </Link>
                     <b title={c.name}>{c.name}</b>
-                    <ClipMomentLine lang={lang} t={m} clip={{ id: c.id, duration: c.duration }} reading={readings.get(c.id) ?? null} read={readClip.bind(null, c.id)} />
+                    <ClipMomentLine lang={lang} t={m} clip={{ id: c.id, duration: c.duration }} reading={readings.get(c.id) ?? null} read={readClip.bind(null, c.id, lang)} />
                     <form action={removeClip.bind(null, c.id)}><SubmitButton className="gl-link">{g.remove}</SubmitButton></form>
                   </li>
                 ))}

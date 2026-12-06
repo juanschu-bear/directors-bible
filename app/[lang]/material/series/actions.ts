@@ -3,13 +3,13 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createSeries, retryItem, startSeries, toggleItem } from '@/lib/series/data'
-import { getLocale } from '../../dictionaries'
+import { actionLocale } from '../../locale'
 
 const done = () => revalidatePath('/[lang]', 'layout')
 
 /** Plans a series from the form and opens its plan. A plan without moments goes back to the form with a note. */
-export async function plan(form: FormData) {
-  const lang = await getLocale()
+export async function plan(language: string, form: FormData) {
+  const lang = actionLocale(language)
   const [minS, maxS] = String(form.get('length') ?? '15-30').split('-').map(Number)
   const music = String(form.get('musicId') ?? '')
   let id: string

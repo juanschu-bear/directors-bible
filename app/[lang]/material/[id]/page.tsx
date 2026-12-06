@@ -17,7 +17,7 @@ export default async function ClipMomentsPage({ params }: PageProps<'/[lang]/mat
   const busy = data.reading?.status === 'queued' || data.reading?.status === 'reading'
   return (
     <>
-      <MomentPage lang={lang} t={dict.moments} clip={data.clip} reading={data.reading} read={readClip.bind(null, data.clip.id)} />
+      <MomentPage lang={lang} t={dict.moments} clip={data.clip} reading={data.reading} read={readClip.bind(null, data.clip.id, lang)} />
       {busy && <AutoRefresh seconds={8} />}
     </>
   )
