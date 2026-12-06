@@ -25,13 +25,15 @@ const tooLarge = (m: string) => /maximum allowed size|too large|payload|413/i.te
  */
 async function sendInPieces(bucket: string, link: Link, body: File, contentType: string, onProgress?: (p: number) => void, signal?: AbortSignal) {
   const { Upload } = await import('tus-js-client')
-  const { url, key } = supabaseConfig()
+  const { url } = supabaseConfig()
   const host = new URL(url)
-  const endpoint = host.hostname.endsWith('.supabase.co') ? `https://${host.hostname.replace('.supabase.co', '.storage.supabase.co')}/storage/v1/upload/resumable` : `${url}/storage/v1/upload/resumable`
+  // A signed upload goes to the resumable route's /sign address; the token in x-signature is its only key.
+  const base = host.hostname.endsWith('.supabase.co') ? `https://${host.hostname.replace('.supabase.co', '.storage.supabase.co')}` : url
+  const endpoint = `${base}/storage/v1/upload/resumable/sign`
   await new Promise<void>((resolve, reject) => {
     const upload = new Upload(body, {
       endpoint,
-      headers: { apikey: key, 'x-signature': link.token },
+      headers: { 'x-signature': link.token },
       metadata: { bucketName: bucket, objectName: link.path, contentType, cacheControl: '3600' },
       chunkSize: 6 * 1024 * 1024,
       uploadDataDuringCreation: true,
