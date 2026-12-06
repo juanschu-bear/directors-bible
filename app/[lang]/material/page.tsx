@@ -63,11 +63,12 @@ export default async function MaterialPage() {
 
         <div className="sectitle tint k-pic"><h2>{t.clips}</h2><p>{t.clipsNote.replace('{x}', summary.project)}</p></div>
         <GalleryUpload kind="clip" projectId={summary.projectId} primary={clips.length === 0} folders={folders} labels={{ ...up, choose: g.upClips, drop: t.drop, dropNow: g.dropNow, folder: t.folder, folderHint: t.folderHint }} />
-        {unread > 0 && (
-          <form action={readUnread.bind(null, summary.projectId)} className="mm-readall">
-            <SubmitButton className="btn ghost">{m.findAll.replace('{n}', String(unread))}</SubmitButton>
-            <p className="note">{m.findNote}</p>
-          </form>
+        {(unread > 0 || clips.length > 0) && (
+          <div className="mm-readall">
+            {unread > 0 && <form action={readUnread.bind(null, summary.projectId)}><SubmitButton className="btn ghost">{m.findAll.replace('{n}', String(unread))}</SubmitButton></form>}
+            {clips.length > unread && <Link className="btn primary" href={`/${lang}/material/series`}>{dict.series.title}</Link>}
+            {unread > 0 && <p className="note">{m.findNote}</p>}
+          </div>
         )}
         {reading && <AutoRefresh seconds={10} />}
 
@@ -125,7 +126,7 @@ export default async function MaterialPage() {
             ))}
           </ul>
         )}
-        <div className="row" style={{ marginTop: 34 }}><Link className="btn primary" href={`/${lang}/gallery#order`}>{t.toOrder}</Link></div>
+        <div className="row" style={{ marginTop: 34 }}><Link className="btn primary" href={`/${lang}/material/series`}>{dict.series.title}</Link><Link className="btn ghost" href={`/${lang}/gallery#order`}>{t.toOrder}</Link></div>
       </div>
     </section>
   )

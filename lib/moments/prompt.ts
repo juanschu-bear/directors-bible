@@ -26,11 +26,12 @@ Rules:
 - Without speech, moments come only from the frames, the movement and the sound. Never invent spoken words.
 - line: the exact words from the transcript, unchanged, in the language they were spoken. Empty for moments without speech.
 - title: at most 8 words that name the moment. why: 1 short sentence on why it works as a clip. summary: 1 or 2 plain sentences on what the material is about.
+- board: the 3 to 6 words put on screen as the headline of a clip that starts with this moment. It makes people stay without giving the answer away. Write it in the language spoken in the material (without speech, in the language of the title).
 - In title, why and summary: never the words "avatar", "AI avatar" or "artificial"; say "Extended Expert". No dashes, write numbers as digits.
 - At most ${MAX_MOMENTS} moments, the best ones.
 
 Answer with 1 JSON object and nothing else:
-{"summary": "...", "language": "<ISO code of the spoken language, empty without speech>", "moments": [{"from": 0.0, "to": 0.0, "kind": "hook", "title": "...", "line": "...", "strength": 3, "why": "..."}]}`
+{"summary": "...", "language": "<ISO code of the spoken language, empty without speech>", "moments": [{"from": 0.0, "to": 0.0, "kind": "hook", "title": "...", "line": "...", "strength": 3, "why": "...", "board": "..."}]}`
 
 const round = (n: number) => Math.round(n * 10) / 10
 
