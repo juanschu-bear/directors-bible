@@ -29,8 +29,12 @@ export const seriesRequest = z.object({
 
 /** Plans a series from the moments of the chosen clips (all read clips of the project when none are chosen) and keeps the plan. Nothing is cut yet. */
 export async function createSeries(input: unknown) {
-  const v = seriesRequest.parse(input)
   const { userId } = await requireUser()
+  return createSeriesFor(userId, input)
+}
+/** The same, for a user who is known already (an order of the order window, running without a browser). */
+export async function createSeriesFor(userId: string, input: unknown) {
+  const v = seriesRequest.parse(input)
   const db = untyped(adminClient())
   const { data: project, error: pe } = await db.from('projects').select('id').eq('id', v.projectId).eq('user_id', userId).is('archived_at', null).maybeSingle()
   if (pe) throw pe
@@ -72,6 +76,9 @@ async function dispatch(db: SupabaseClient, seriesId: string) {
 /** Starts cutting every planned item that was not taken out. Only the first press counts. */
 export async function startSeries(seriesId: string) {
   const { userId } = await requireUser()
+  return startSeriesFor(userId, seriesId)
+}
+export async function startSeriesFor(userId: string, seriesId: string) {
   const db = untyped(adminClient())
   const { data: claimed, error } = await db.from('series').update({ status: 'rendering', updated_at: new Date().toISOString() }).eq('id', z.uuid().parse(seriesId)).eq('user_id', userId).eq('status', 'planned').select('id')
   if (error) throw error

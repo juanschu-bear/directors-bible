@@ -1,0 +1,164 @@
+import 'server-only'
+import { z } from 'zod'
+import { start } from 'workflow/api'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import de from '@/app/[lang]/dictionaries/de.json'
+import en from '@/app/[lang]/dictionaries/en.json'
+import es from '@/app/[lang]/dictionaries/es.json'
+import { adminClient } from '../supabase/admin'
+import { MEDIA_BUCKET } from '../media'
+import { AnthropicProvider } from '../ai/anthropic'
+import type { AIProvider } from '../ai/provider'
+import { accountClient } from '../elevenlabs/account'
+import { runOrder } from '@/workflows/order'
+import { jsonOf, UNDERSTAND_SYSTEM, understandPrompt } from './prompt'
+import { DEFAULT_SPEC, orderSpec, outputsOf, toSpec, understoodSchema, type Lang, type OrderOutput, type OrderSpec } from './shared'
+
+const db = () => adminClient() as unknown as SupabaseClient
+const DICT = { de, en, es }
+const langOf = z.enum(['de', 'en', 'es'])
+
+async function ownProject(userId: string, projectId: string) {
+  const { data, error } = await db().from('projects').select('id').eq('id', projectId).eq('user_id', userId).is('archived_at', null).maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('not_found')
+}
+const thumbLinks = async (paths: (string | null)[]) => {
+  const list = paths.filter((p): p is string => !!p)
+  if (!list.length) return new Map<string, string>()
+  const { data, error } = await db().storage.from(MEDIA_BUCKET).createSignedUrls(list, 3600)
+  if (error) throw error
+  return new Map(data.filter((s) => s.path && s.signedUrl).map((s) => [s.path!, s.signedUrl]))
+}
+
+/** What the order window offers to pick from: the clips of the project and its music. */
+export async function orderContext(userId: string, projectId: string) {
+  await ownProject(userId, z.uuid().parse(projectId))
+  const [{ data: clips, error: ce }, { data: music, error: me }] = await Promise.all([
+    db().from('source_clips').select('id,name,folder,duration,width,height,thumbnail_path').eq('user_id', userId).eq('project_id', projectId).eq('status', 'ready').is('archived_at', null).order('created_at', { ascending: false }).limit(200),
+    db().from('music_tracks').select('id,name').eq('user_id', userId).eq('project_id', projectId).is('archived_at', null).order('created_at', { ascending: false }).limit(50),
+  ])
+  if (ce) throw ce
+  if (me) throw me
+  const links = await thumbLinks((clips ?? []).map((c) => c.thumbnail_path as string | null))
+  return {
+    clips: (clips ?? []).map((c) => ({ id: c.id as string, name: c.name as string, folder: (c.folder as string | null) ?? '', duration: Number(c.duration), width: Number(c.width), height: Number(c.height), thumb: c.thumbnail_path ? links.get(c.thumbnail_path as string) ?? null : null })),
+    music: (music ?? []).map((m) => ({ id: m.id as string, name: m.name as string })),
+  }
+}
+
+const understandRequest = z.object({ projectId: z.uuid(), clipIds: z.array(z.uuid()).min(1).max(40), wish: z.string().trim().max(2000), lang: langOf })
+
+/** Reads the wish with the model and writes the order down as understood. Nothing runs yet. */
+export async function understandOrder(userId: string, input: unknown, provider: AIProvider = new AnthropicProvider()) {
+  const v = understandRequest.parse(input)
+  await ownProject(userId, v.projectId)
+  const { data: clips, error } = await db().from('source_clips').select('id,name,duration,width,height').eq('user_id', userId).eq('project_id', v.projectId).in('id', v.clipIds).eq('status', 'ready').is('archived_at', null)
+  if (error) throw error
+  const ordered = v.clipIds.map((id) => clips.find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => !!c)
+  if (!ordered.length) throw new Error('clip_missing')
+  const { data: reads } = await db().from('clip_readings').select('clip_id,status,summary,words').in('clip_id', ordered.map((c) => c.id))
+  const { data: music } = await db().from('music_tracks').select('id,name').eq('user_id', userId).eq('project_id', v.projectId).is('archived_at', null).limit(50)
+  const tracks = (music ?? []).map((m) => ({ id: m.id as string, name: m.name as string }))
+  let spec: OrderSpec = { ...DEFAULT_SPEC, group: ordered.length > 1 ? 'together' : 'each' }
+  if (v.wish) {
+    const result = await provider.stream({
+      system: UNDERSTAND_SYSTEM,
+      prompt: understandPrompt({
+        lang: v.lang, wish: v.wish, music: tracks, styleNames: DICT[v.lang].series.styleNames as Record<string, string>,
+        clips: ordered.map((c) => { const r = (reads ?? []).find((x) => x.clip_id === c.id); return { name: c.name as string, duration: Number(c.duration), width: Number(c.width), height: Number(c.height), summary: r?.status === 'ready' ? String(r.summary ?? '') : '', speech: r?.status === 'ready' ? Array.isArray(r.words) && r.words.length > 0 : null } }),
+      }),
+      maxTokens: 1200,
+    }, () => {})
+    spec = toSpec(understoodSchema.parse(jsonOf(result.text)), { musicIds: tracks.map((t) => t.id), clips: ordered.length })
+  }
+  const { data: row, error: ie } = await db().from('orders').insert({ user_id: userId, project_id: v.projectId, wish: v.wish, lang: v.lang, clip_ids: ordered.map((c) => c.id), spec }).select('id').single()
+  if (ie) throw ie
+  return orderView(userId, row.id as string)
+}
+
+const startRequest = z.object({ spec: orderSpec })
+
+/** "Los": the order with the building blocks as the user left them goes to the director. Only the first press counts. */
+export async function startOrder(userId: string, orderId: string, input: unknown) {
+  const { spec } = startRequest.parse(input)
+  const id = z.uuid().parse(orderId)
+  const { data: o, error } = await db().from('orders').select('id,lang,clip_ids,status').eq('id', id).eq('user_id', userId).maybeSingle()
+  if (error) throw error
+  if (!o) throw new Error('not_found')
+  if (o.status !== 'understood') return orderView(userId, id)
+  if (spec.target === 'cut' && spec.group === 'together' && (o.clip_ids as string[]).length < 2) spec.group = 'each'
+  const { data: claimed, error: ce } = await db().from('orders').update({ spec, status: 'running', stage: 'wait', updated_at: new Date().toISOString() }).eq('id', id).eq('status', 'understood').select('id')
+  if (ce) throw ce
+  if (claimed?.length === 1) {
+    try {
+      const run = await start(runOrder, [id])
+      await db().from('orders').update({ workflow_id: run.runId }).eq('id', id)
+    } catch {
+      await db().from('orders').update({ status: 'failed', stage: 'done', error: 'dispatch_failed' }).eq('id', id)
+    }
+  }
+  return orderView(userId, id)
+}
+
+export type OrderView = {
+  id: string; status: 'understood' | 'running' | 'done' | 'failed'; stage: string; wish: string; lang: Lang; spec: OrderSpec; error: string | null
+  clips: { id: string; name: string; duration: number; width: number; height: number; thumb: string | null; read: 'ready' | 'busy' | 'failed' | 'none' }[]
+  outputs: (OrderOutput & { thumb: string | null })[]; preview: OrderOutput[]; cutSessionId: string | null; seriesId: string | null; series: { total: number; ready: number; failed: number } | null
+}
+
+/** Everything the order window shows about 1 order. */
+export async function orderView(userId: string, orderId: string): Promise<OrderView> {
+  const { data: o, error } = await db().from('orders').select('*').eq('id', z.uuid().parse(orderId)).eq('user_id', userId).maybeSingle()
+  if (error) throw error
+  if (!o) throw new Error('not_found')
+  const ids = o.clip_ids as string[]
+  const [{ data: clips }, { data: reads }] = await Promise.all([
+    db().from('source_clips').select('id,name,duration,width,height,thumbnail_path').in('id', ids),
+    db().from('clip_readings').select('clip_id,status').in('clip_id', ids),
+  ])
+  const outputs = (o.outputs ?? []) as OrderOutput[]
+  const vIds = outputs.map((x) => x.variantId).filter((x): x is string => !!x)
+  const { data: variants } = vIds.length ? await db().from('variants').select('id,thumbnail_path').in('id', vIds) : { data: [] as { id: string; thumbnail_path: string | null }[] }
+  const links = await thumbLinks([...(clips ?? []).map((c) => c.thumbnail_path as string | null), ...(variants ?? []).map((v) => v.thumbnail_path as string | null)])
+  let series: OrderView['series'] = null
+  if (o.series_id) {
+    const { data: items } = await db().from('series_items').select('status').eq('series_id', o.series_id).neq('status', 'dropped')
+    series = { total: items?.length ?? 0, ready: (items ?? []).filter((x) => x.status === 'ready').length, failed: (items ?? []).filter((x) => x.status === 'failed').length }
+  }
+  const spec = o.spec as OrderSpec
+  const lang = o.lang as Lang
+  const named = ids.map((id) => (clips ?? []).find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => !!c)
+  return {
+    id: o.id as string, status: o.status, stage: o.stage as string, wish: o.wish as string, lang, spec, error: (o.error as string | null) ?? null,
+    clips: named.map((c) => {
+      const r = (reads ?? []).find((x) => x.clip_id === c.id)?.status as string | undefined
+      return { id: c.id as string, name: c.name as string, duration: Number(c.duration), width: Number(c.width), height: Number(c.height), thumb: c.thumbnail_path ? links.get(c.thumbnail_path as string) ?? null : null, read: r === 'ready' ? 'ready' : r === 'failed' ? 'failed' : r ? 'busy' : 'none' }
+    }),
+    outputs: outputs.map((x) => { const v = (variants ?? []).find((y) => y.id === x.variantId); return { ...x, thumb: v?.thumbnail_path ? links.get(v.thumbnail_path) ?? null : null } }),
+    // Before "Los", the window shows which versions the building blocks will make.
+    preview: o.status === 'understood' ? outputsOf(spec, named.map((c) => c.name as string), lang, DICT[lang].series.styleNames as Record<string, string>) : [],
+    cutSessionId: (o.cut_session_id as string | null) ?? null, seriesId: (o.series_id as string | null) ?? null, series,
+  }
+}
+
+/** A spoken wish: the recording is written down with the user's own transcription account and then deleted. */
+export async function transcribeWish(userId: string, audio: ArrayBuffer, type: string) {
+  if (audio.byteLength < 2000) throw new Error('recording_too_short')
+  if (audio.byteLength > 4_000_000) throw new Error('recording_too_long')
+  // The storage takes webm as video/webm (it carries only sound here) and the iPhone's recordings as audio/mp4.
+  const mp4 = type.includes('mp4') || type.includes('m4a') || type.includes('aac')
+  if (!mp4 && !type.includes('webm')) throw new Error('recording_format')
+  const path = `${userId}/order-wish-${crypto.randomUUID()}.${mp4 ? 'm4a' : 'webm'}`
+  const up = await db().storage.from(MEDIA_BUCKET).upload(path, audio, { contentType: mp4 ? 'audio/mp4' : 'video/webm' })
+  if (up.error) throw up.error
+  try {
+    const s = await db().storage.from(MEDIA_BUCKET).createSignedUrl(path, 600)
+    if (s.error) throw s.error
+    const client = await accountClient(userId)
+    const out = await client.transcribe(s.data.signedUrl, 'scribe_v2', 60000)
+    return out.text.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim()
+  } finally {
+    await db().storage.from(MEDIA_BUCKET).remove([path])
+  }
+}

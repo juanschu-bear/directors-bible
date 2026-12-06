@@ -27,6 +27,6 @@ export async function filmStanding() {
     ideas: (inspirations.data ?? []).reduce((n, r) => n + (Array.isArray(r.ideas) ? r.ideas.length : 0), 0),
     chains: chain.count ?? 0, stages: runs.data ?? [], shots: rows, variants: variants.count ?? 0, exports: exported.count ?? 0,
   })
-  return { title: project.data.title, shots: rows.length, seconds: rows.reduce((n, s) => n + Number(s.dur), 0), others: others.data ?? [], ...standing(counts) }
+  return { id: projectId, title: project.data.title, shots: rows.length, seconds: rows.reduce((n, s) => n + Number(s.dur), 0), others: others.data ?? [], ...standing(counts) }
 }
 export type Film = Awaited<ReturnType<typeof filmStanding>>

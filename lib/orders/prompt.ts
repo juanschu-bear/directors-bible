@@ -1,0 +1,61 @@
+import { CAPTION_INFO, CAPTION_STYLES } from '../series/captions'
+import type { Lang } from './shared'
+
+const LANG_NAME: Record<Lang, string> = { de: 'German', en: 'English', es: 'Spanish' }
+
+/** Finds the JSON object in a model answer, with or without a code fence around it. */
+export function jsonOf(text: string): unknown {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text)
+  const body = fenced ? fenced[1] : text
+  const a = body.indexOf('{'), b = body.lastIndexOf('}')
+  if (a < 0 || b <= a) throw new Error('model_answer_unreadable')
+  return JSON.parse(body.slice(a, b + 1))
+}
+
+const styleList = (names: Record<string, string>) => CAPTION_STYLES.map((s) => `- ${s} ("${names[s] ?? s}"): energy ${CAPTION_INFO[s].energy}/3, tone ${CAPTION_INFO[s].tone.join('/')}, carries ${CAPTION_INFO[s].kinds.join(', ')}`).join('\n')
+
+export const UNDERSTAND_SYSTEM = `You turn a film maker's spoken or typed wish into an exact order for a video platform. The wish may be loose, dictated, in German, Spanish or English.
+Targets:
+- "cut": the director cuts finished versions of the clips (formats, captions, moving in on the speaker, pauses out, pictures from other material over the speaker). Default.
+- "series": many short clips from the best moments of the material (when the wish asks for many reels, a series, clips from the best moments).
+- "gallery": only file the videos as finished versions, nothing is cut.
+Formats: "9:16" (vertical, reels, TikTok, shorts), "16:9" (landscape, YouTube, LinkedIn video, website), "1:1" (square). "hoch" means 9:16, "quer" means 16:9.
+Length: "full" keeps everything that carries; a number is the maximum seconds of a version (30, 60, 15 ...).
+group: "each" makes versions of every clip on its own; "together" cuts the best of all clips into 1 film. Only matters with several clips.
+captions: up to 3 caption styles; each extra style is 1 more version. [] means no captions. If the wish wants captions but names no style, pick the 1 that fits the material best.
+pauses: true when pauses and filler words should go (default true for spoken material).
+zoom: moving in on the speaker at strong sentences (default true for spoken material).
+broll: pictures from the user's other material over the speaker (true when the wish says B-Roll, Bilder, imágenes, pictures).
+behind: words behind the person's head (only when explicitly asked).
+music: the id of a listed track when the wish asks for music and 1 fits; otherwise null.
+count: for a series, how many clips (default 8).
+summary: 1 sentence in the user's language that says exactly what will be made, like a cutter repeating the order back. Name formats the way the user would ("Hoch 9:16 für Reels"). No promises about results.
+suggestions: the 3 caption styles that fit this material best, each with a reason of at most 8 words in the user's language ("passt, weil schnell gesprochen").
+Answer with 1 JSON object and nothing else:
+{"target":"cut","formats":["9:16"],"length":"full","group":"each","captions":["glow"],"pauses":true,"zoom":true,"broll":false,"behind":false,"music":null,"count":8,"summary":"...","suggestions":[{"style":"glow","why":"..."}]}`
+
+export function understandPrompt(o: { lang: Lang; wish: string; clips: { name: string; duration: number; width: number; height: number; summary: string; speech: boolean | null }[]; music: { id: string; name: string }[]; styleNames: Record<string, string> }) {
+  return `User language: ${LANG_NAME[o.lang]}. Write summary and reasons in ${LANG_NAME[o.lang]}.
+
+Wish:
+"""${o.wish.slice(0, 2000)}"""
+
+Clips (${o.clips.length}):
+${o.clips.map((c, i) => `${i}. "${c.name}", ${c.duration.toFixed(1)} s, ${c.width}x${c.height}${c.speech === false ? ', no speech' : ''}${c.summary ? `, about: ${c.summary.slice(0, 300)}` : ''}`).join('\n')}
+
+Music tracks: ${o.music.length ? o.music.map((m) => `${m.id} "${m.name}"`).join('; ') : 'none'}
+
+Caption styles:
+${styleList(o.styleNames)}`
+}
+
+export const PLAN_SYSTEM = `You are the director of a video platform. You cut spoken material into a finished version. You get the transcript as numbered sentences per clip, the moments found in it, the other clips that can serve as pictures, and the order.
+Rules:
+- keep: the sentences that stay, in the order they play. Usually the clip's own order. Drop false starts, repeated attempts, filler-only sentences, and anything that does not carry. With a length limit, keep the strongest stretch that still tells something whole, and stay under the limit.
+- The first kept sentence must make people stay: start with the strongest line if the material allows it without breaking the meaning.
+- zoom: indexes into keep (0-based) of the sentences where the camera moves in on the speaker: the punchlines and key statements, at most every third sentence, never 2 in a row.
+- broll: only from the listed picture clips, never from the clip that is speaking. at = index into keep. from = second in the picture clip, dur = 2 to 5 seconds. Only where the picture really shows what the sentence talks about. None is better than a wrong one.
+- crop: for every speaking clip, how a vertical or square version frames it, from its picture: "cover" with x (0 left, 0.5 middle, 1 right) on the main person, or "frame" when 2 people sit far apart and both must stay visible.
+- title: a short board for the first seconds in the language spoken in the material, at most 6 words, the reason to keep watching; "" when the order has no captions.
+Answer with 1 JSON object and nothing else:
+{"title":"...","keep":[{"clip":0,"s":0}],"zoom":[2],"broll":[{"at":3,"clip":1,"from":4.5,"dur":3}],"crop":[{"clip":0,"mode":"cover","x":0.5}]}`

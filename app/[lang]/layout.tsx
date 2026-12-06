@@ -6,6 +6,7 @@ import localFont from 'next/font/local'
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { FilmRail, Popover, StartLink, StationTabs, type RailStation } from '@/components/FilmRail'
+import { OrderDock } from '@/components/OrderDock'
 import { STATIONS, initialsOf, labelText } from '@/lib/menu'
 import { filmStanding } from '@/lib/film'
 import { formatSeconds } from '@/lib/shots'
@@ -95,6 +96,8 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
                   </Popover>
                 )}
                 <span className="sh-sp"></span>
+                {/* 1 way in for every job: videos in, a wish, and the director in the cloud works it off. */}
+                {film && <OrderDock lang={lang} projectId={film.id} t={dict.order} styleNames={dict.series.styleNames} />}
                 <Link className="sh-q" href={`/${lang}/guide`}><span aria-hidden="true">?</span> {dict.nav.guide}</Link>
                 <Popover className="sh-me" label={r.settings} button={<><span>{lang.toUpperCase()}</span><i>{initials || '·'}</i></>}>{tools}</Popover>
               </div>

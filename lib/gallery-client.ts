@@ -65,6 +65,7 @@ export async function uploadClip(file: File, projectId: string, folder = '') {
   await send(intent.bucket, intent.video, file, contentType)
   if (thumb && intent.thumb) await send(intent.bucket, intent.thumb, thumb, 'image/jpeg').catch(() => undefined)
   await post('/api/clips/complete', { id: intent.id })
+  return intent.id
 }
 
 function audioLength(file: File): Promise<number | undefined> {
