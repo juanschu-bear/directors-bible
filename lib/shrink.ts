@@ -25,7 +25,8 @@ type Probe = { width: number; height: number; duration: number }
 function rates(short: number): [number, number] {
   if (short >= 2000) return [30e6, 12e6]
   if (short >= 1400) return [16e6, 8e6]
-  if (short >= 1000) return [10e6, 4e6]
+  // 1080p: Instagram and TikTok compress again anyway; 6 Mbit/s keeps uploads short on slow lines.
+  if (short >= 1000) return [6e6, 3e6]
   return [6e6, 2.5e6]
 }
 function resName(short: number) {

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildAss, CAPTION_STYLES } from '../lib/series/captions'
-import { cleanTitle, cutParts, fitFor, frameAt, outputsOf, partsLength, sentences, toSpec, understoodSchema, videoCount, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
+import { cleanTitle, cutParts, fitFor, fitSpec, frameAt, lengthsOf, maxVideosFor, MAX_OUTPUTS, outputsOf, partsLength, sentences, shorterPlan, toSpec, understoodSchema, videoCount, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
 import { jsonOf } from '../lib/orders/prompt'
 import type { Word } from '../lib/moments/shared'
 
@@ -61,14 +61,14 @@ test('the model reading becomes a valid spec, whatever it gets wrong', () => {
   assert.equal(toSpec(understoodSchema.parse({}), { musicIds: [], clips: 2 }).formats[0], '9:16')
 })
 
-test('every version gets a clear name and the order never makes more than 24', () => {
+test('every version gets a clear name', () => {
   const spec = toSpec(understoodSchema.parse({ formats: ['9:16', '16:9'], captions: ['glow', 'quote'] }), { musicIds: [], clips: 2 })
   const outs = outputsOf(spec, ['Gespräch im Studio', 'Konzert'], 'de', { glow: 'Leuchtwort', quote: 'Zitat' })
   assert.equal(outs.length, 8)
   assert.equal(outs[0].title, 'Gespräch im Studio, Hoch 9:16, Leuchtwort')
   assert.equal(outputsOf({ ...spec, group: 'together' }, ['A', 'B'], 'es', {})[0].title, 'A y más, Vertical 9:16, glow')
   assert.equal(outputsOf({ ...spec, formats: ['9:16', '16:9', '1:1'], captions: ['glow', 'quote', 'pop'] }, ['A', 'B'], 'en').length, 18)
-  assert.equal(outputsOf({ ...spec, videos: 2, formats: ['9:16', '16:9', '1:1'], captions: ['glow', 'quote', 'pop'] }, ['A', 'B'], 'en').length, 24)
+  assert.equal(outputsOf({ ...spec, videos: 2, formats: ['9:16', '16:9', '1:1'], captions: ['glow', 'quote', 'pop'] }, ['A', 'B'], 'en').length, 36)
 })
 
 test('4 videos in 2 formats are 4 different videos and 8 files, with the number in the name', () => {
@@ -156,4 +156,75 @@ test('a vertical clip in a landscape version keeps the whole picture instead of 
   assert.deepEqual(fitFor(wide, { width: 1080, height: 1920 }, { mode: 'cover', x: 0.7 }), { fit: 'cover', x: 0.7 })
   assert.deepEqual(fitFor(wide, { width: 1080, height: 1080 }, { mode: 'frame', x: 0.5 }), { fit: 'frame', x: 0.5 })
   assert.deepEqual(fitFor(wide, { width: 1080, height: 1920 }), { fit: 'cover', x: 0.5 })
+})
+
+test('5 videos in 2 lengths, 2 formats and 3 styles are 60 files, each with its own name', () => {
+  const spec = toSpec(understoodSchema.parse({ videos: 5, lengths: [30, 60], formats: ['9:16', '16:9'], captions: ['glow', 'quote', 'pop'] }), { musicIds: [], clips: 1 })
+  assert.deepEqual(lengthsOf(spec), [60, 30])
+  assert.equal(spec.length, 60)
+  const outs = outputsOf(spec, ['Interview'], 'de', { glow: 'Leuchtwort', quote: 'Zitat', pop: 'Pop' })
+  assert.equal(outs.length, 60)
+  assert.equal(new Set(outs.map((o) => o.key)).size, 60)
+  assert.equal(outs[0].title, 'Interview, Video 1, 60 s, Hoch 9:16, Leuchtwort')
+  assert.equal(outs[6].title, 'Interview, Video 1, 30 s, Hoch 9:16, Leuchtwort')
+  assert.equal(outs[12].length, 60)
+})
+
+test('lengths come longest first, 1 length stays the old single length', () => {
+  const spec = toSpec(understoodSchema.parse({ lengths: [30, 'full', 60, 30] }), { musicIds: [], clips: 1 })
+  assert.deepEqual(spec.lengths, ['full', 60, 30])
+  assert.equal(spec.length, 'full')
+  const one = toSpec(understoodSchema.parse({ length: 45 }), { musicIds: [], clips: 1 })
+  assert.equal(one.lengths, undefined)
+  assert.deepEqual(lengthsOf(one), [45])
+  // A series has 1 length only.
+  assert.equal(toSpec(understoodSchema.parse({ target: 'series', lengths: [30, 60] }), { musicIds: [], clips: 1 }).lengths, undefined)
+})
+
+test('an order never makes more than 120 files: the videos follow down', () => {
+  const big = toSpec(understoodSchema.parse({ videos: 12, lengths: ['full', 60, 30, 15], formats: ['9:16', '16:9', '1:1'], captions: ['glow', 'quote', 'pop'] }), { musicIds: [], clips: 1 })
+  assert.equal(big.videos, 3)
+  assert.equal(maxVideosFor(big, 1), 3)
+  assert.equal(outputsOf(big, ['A'], 'en').length, 108)
+  assert.equal(fitSpec({ ...big, videos: 12 }, 1).videos, 3)
+  // 12 videos in 1 format, 1 style and 1 length still fit.
+  const plain = toSpec(understoodSchema.parse({ videos: 12 }), { musicIds: [], clips: 1 })
+  assert.equal(plain.videos, 12)
+  // Many clips each on their own: even then the list stops at the limit.
+  assert.ok(outputsOf({ ...big, videos: 1 }, Array.from({ length: 12 }, (_, i) => `C${i}`), 'en').length <= MAX_OUTPUTS)
+})
+
+test('a shorter length keeps the opening and the highest ranked sentences, in the order of the long version', () => {
+  const ws: Word[] = []
+  // 8 sentences of 2 s each with a pause between them.
+  for (let k = 0; k < 8; k++) ws.push(w(`Satz${k}`, k * 3, k * 3 + 1), w('ende.', k * 3 + 1, k * 3 + 2))
+  const c = clip(ws, 26)
+  assert.equal(c.sentences.length, 8)
+  const long: CutPlan = { title: 'T', keep: [0, 1, 2, 3, 4, 5, 6, 7].map((s) => ({ clip: 0, s })), zoom: [3, 6], broll: [{ at: 5, clip: 1, from: 1, dur: 2 }, { at: 2, clip: 1, from: 4, dur: 2 }], crop: [], rank: [5, 2, 7, 0, 1, 3, 4, 6] }
+  const opts = { pauses: true, zoom: true, broll: true }
+  const short = shorterPlan(long, [c], 7, opts)
+  // 2.25 s per sentence: the opening plus sentences 5 and 2 fit into 7 s, sentence 7 would not.
+  assert.deepEqual(short.keep.map((k) => k.s), [0, 2, 5])
+  assert.deepEqual(short.zoom, [])
+  assert.deepEqual(short.broll.map((b) => [b.at, b.from]), [[2, 1], [1, 4]])
+  assert.equal(short.title, 'T')
+  const parts = cutParts(short, [c, clip([], 10)], { pauses: true, zoom: true, broll: true, maxS: 7 })
+  assert.ok(partsLength(parts) <= 7)
+  // Without a ranking the earliest sentences fill the time.
+  assert.deepEqual(shorterPlan({ ...long, rank: undefined }, [c], 5, opts).keep.map((k) => k.s), [0, 1])
+})
+
+test('with pauses kept, a shorter version is measured with its gaps and never loses its story', () => {
+  // 7 sentences of 1.8 s with 0.6 s between them: kept together they run longer than the sum of the sentences.
+  const ws: Word[] = []
+  for (let k = 0; k < 7; k++) ws.push(w(`Satz${k}`, k * 2.4, k * 2.4 + 0.9), w('fin.', k * 2.4 + 0.9, k * 2.4 + 1.8))
+  const c = clip(ws, 18)
+  const long: CutPlan = { title: '', keep: [0, 1, 2, 3, 4, 5, 6].map((s) => ({ clip: 0, s })), zoom: [], broll: [], crop: [], rank: [0, 1, 2, 3, 4, 5, 6] }
+  const opts = { pauses: false, zoom: false, broll: false }
+  const short = shorterPlan(long, [c], 15, opts)
+  const parts = cutParts(short, [c], { ...opts, maxS: 15 })
+  assert.ok(short.keep.length < 7)
+  assert.equal(short.keep[0].s, 0)
+  assert.ok(parts.length > 0 && partsLength(parts) <= 15)
+  assert.equal(partsLength(parts), partsLength(cutParts(short, [c], { ...opts, maxS: null })))
 })

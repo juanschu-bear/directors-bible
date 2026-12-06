@@ -13,7 +13,7 @@ import { accountClient } from '../elevenlabs/account'
 import { runOrder } from '@/workflows/order'
 import { jsonOf, UNDERSTAND_SYSTEM, understandPrompt } from './prompt'
 import { beginCut } from '../cut-writer'
-import { DEFAULT_SPEC, orderSpec, outputsOf, toSpec, understoodSchema, type Lang, type OrderOutput, type OrderSpec } from './shared'
+import { DEFAULT_SPEC, fitSpec, orderSpec, outputsOf, toSpec, understoodSchema, type Lang, type OrderOutput, type OrderSpec } from './shared'
 
 const db = () => adminClient() as unknown as SupabaseClient
 const DICT = { de, en, es }
@@ -82,13 +82,14 @@ const startRequest = z.object({ spec: orderSpec })
 
 /** "Los": the order with the building blocks as the user left them goes to the director. Only the first press counts. */
 export async function startOrder(userId: string, orderId: string, input: unknown) {
-  const { spec } = startRequest.parse(input)
+  const { spec: asked } = startRequest.parse(input)
   const id = z.uuid().parse(orderId)
   const { data: o, error } = await db().from('orders').select('id,lang,clip_ids,status,project_id').eq('id', id).eq('user_id', userId).maybeSingle()
   if (error) throw error
   if (!o) throw new Error('not_found')
   if (o.status !== 'understood') return orderView(userId, id)
-  if (spec.target === 'cut' && spec.group === 'together' && (o.clip_ids as string[]).length < 2) spec.group = 'each'
+  if (asked.target === 'cut' && asked.group === 'together' && (o.clip_ids as string[]).length < 2) asked.group = 'each'
+  const spec = fitSpec(asked, (o.clip_ids as string[]).length)
   const { data: claimed, error: ce } = await db().from('orders').update({ spec, status: 'running', stage: 'wait', updated_at: new Date().toISOString() }).eq('id', id).eq('status', 'understood').select('id')
   if (ce) throw ce
   if (claimed?.length === 1) {

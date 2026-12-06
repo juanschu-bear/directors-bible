@@ -186,10 +186,58 @@ export async function archiveMusic(id: string) {
 
 /* ---------- clips brought in from outside ---------- */
 
+/** An upload that never finished leaves a row and maybe a file. After 1 day nobody is still sending it. */
+const STALE_UPLOAD_MS = 24 * 60 * 60 * 1000
+type Unfinished = { id: string; file_path: string; thumbnail_path: string | null }
+/**
+ * Takes unfinished uploads out of play in 1 step: marking them archived while they are still not ready.
+ * Finishing a clip only counts while it is not archived, so finishing and clearing can never both win.
+ */
+async function claimUploads(db: Db, userId: string, ids: string[]): Promise<Unfinished[]> {
+  if (!ids.length) return []
+  const { data, error } = await db.from('source_clips').update({ archived_at: new Date().toISOString() }).in('id', ids).eq('user_id', userId).neq('status', 'ready').select('id,file_path,thumbnail_path')
+  if (error) throw error
+  return data
+}
+/** Deletes the files of claimed uploads, then their rows. If the storage refuses, the rows stay for the next sweep. */
+async function dropUploads(db: Db, rows: Unfinished[]) {
+  if (!rows.length) return
+  const files = rows.flatMap((r) => [r.file_path, r.thumbnail_path].filter((x): x is string => !!x))
+  // A file that never arrived simply isn't there: the storage answers without an error, and the row can go.
+  const removed = await db.storage.from(MEDIA_BUCKET).remove(files)
+  if (removed.error) { console.error('upload cleanup kept for later', removed.error.message); return }
+  const { error } = await db.from('source_clips').delete().in('id', rows.map((r) => r.id)).neq('status', 'ready')
+  if (error) throw error
+}
+/** Clears this person's uploads that were left unfinished, and ones whose cleanup the storage refused before. */
+async function sweepUploads(db: Db, userId: string) {
+  const stale = new Date(Date.now() - STALE_UPLOAD_MS).toISOString()
+  const { data, error } = await db.from('source_clips').select('id').eq('user_id', userId).neq('status', 'ready').or(`created_at.lt."${stale}",archived_at.not.is.null`).limit(50)
+  if (error) throw error
+  await dropUploads(db, await claimUploads(db, userId, data.map((r) => r.id)))
+}
+/** Removes an upload that was stopped or failed. A finished clip stays; this never touches it. */
+export async function discardClip(userId: string, id: string) {
+  const db = adminClient()
+  const rows = await claimUploads(db, userId, [z.uuid().parse(id)])
+  await dropUploads(db, rows)
+  return { id, discarded: rows.length > 0 }
+}
+/** A fresh key for an upload still running: signed links last 2 hours, a big file on slow internet takes longer. */
+export async function renewClipLink(userId: string, id: string) {
+  const db = adminClient()
+  const { data, error } = await db.from('source_clips').select('id,file_path,status,archived_at').eq('id', z.uuid().parse(id)).eq('user_id', userId).maybeSingle()
+  if (error) throw error
+  if (!data || data.archived_at) throw new Error('not_found')
+  if (data.status === 'ready') throw new Error('already_ready')
+  return { id, video: await uploadLink(db, data.file_path) }
+}
+
 export async function beginClip(userId: string, input: unknown) {
   const c = clipRequest.parse(input)
   const db = adminClient()
   await ownProject(db, userId, c.projectId)
+  await sweepUploads(db, userId).catch((e) => console.error('upload sweep failed', e instanceof Error ? e.message : 'unknown'))
   const id = crypto.randomUUID()
   const filePath = `${userId}/source-${id}.${videoTypes[c.contentType]}`
   const thumbPath = c.thumbType ? `${userId}/source-${id}-thumb.${thumbTypes[c.thumbType]}` : null
@@ -209,8 +257,15 @@ export async function completeClip(userId: string, id: string) {
   if (!validClipHeader(await firstBytes(db, row.file_path, 64), row.content_type)) throw new Error('invalid_clip')
   let thumb = row.thumbnail_path
   if (thumb && (await db.storage.from(MEDIA_BUCKET).info(thumb)).error) thumb = null
-  const saved = await db.from('source_clips').update({ status: 'ready', thumbnail_path: thumb }).eq('id', row.id)
+  // Only a clip nobody is clearing can become ready; a cleared upload stays cleared.
+  const saved = await db.from('source_clips').update({ status: 'ready', thumbnail_path: thumb }).eq('id', row.id).neq('status', 'ready').is('archived_at', null).select('id')
   if (saved.error) throw saved.error
+  if (!saved.data.length) {
+    // A second finish of the same clip found it ready already; a cleared upload is gone.
+    const again = await db.from('source_clips').select('status,archived_at').eq('id', row.id).maybeSingle()
+    if (again.data?.status === 'ready' && !again.data.archived_at) return { id: row.id }
+    throw new Error('not_found')
+  }
   return { id: row.id }
 }
 export async function listClips(projectId?: string) {

@@ -11,8 +11,8 @@ export const TARGETS = ['cut', 'series', 'gallery'] as const
 export type Target = (typeof TARGETS)[number]
 export const ORDER_FORMATS = Object.keys(FORMATS) as Format[]
 export const LENGTHS = ['full', 60, 30, 15] as const
-/** More files than this in 1 order would be a series. */
-export const MAX_OUTPUTS = 24
+/** Files 1 order may make: videos × lengths × formats × styles. The cloud renders several at once. */
+export const MAX_OUTPUTS = 120
 /** Different videos the director cuts in 1 order (per clip when every clip is cut on its own). */
 export const MAX_VIDEOS = 12
 export type Lang = 'de' | 'en' | 'es'
@@ -20,11 +20,13 @@ export type Lang = 'de' | 'en' | 'es'
 export const orderSpec = z.object({
   target: z.enum(TARGETS),
   formats: z.array(z.enum(ORDER_FORMATS as [Format, ...Format[]])).min(1).max(3),
-  /** 'full' keeps everything that carries; a number is the longest a version may run, in seconds. */
+  /** 'full' keeps everything that carries; a number is the longest a version may run, in seconds. The first of `lengths` when there are several. */
   length: z.union([z.literal('full'), z.number().int().min(10).max(180)]),
+  /** Several lengths: every video comes in each; a shorter one tells the same story with fewer sentences. */
+  lengths: z.array(z.union([z.literal('full'), z.number().int().min(10).max(180)])).min(1).max(4).optional(),
   /** Several clips: every clip on its own, or the best of all of them in 1 film. */
   group: z.enum(['each', 'together']),
-  /** How many different videos: each its own moments and its own first line. Formats and styles are versions of every video. */
+  /** How many different videos: each its own moments and its own first line. Formats, lengths and styles are versions of every video. */
   videos: z.number().int().min(1).max(MAX_VIDEOS).default(1),
   /** No style means no captions. More than 1 style means 1 version per style. */
   captions: z.array(z.enum(CAPTION_STYLES)).max(3),
@@ -48,6 +50,7 @@ export const understoodSchema = z.object({
   target: z.enum(TARGETS).catch('cut'),
   formats: z.array(z.string()).catch([]),
   length: z.union([z.literal('full'), z.number()]).catch('full'),
+  lengths: z.array(z.union([z.literal('full'), z.number()])).catch([]),
   group: z.enum(['each', 'together']).catch('each'),
   videos: z.number().catch(1),
   captions: z.array(z.string()).catch([]),
@@ -67,11 +70,13 @@ export function toSpec(raw: z.infer<typeof understoodSchema>, ctx: { musicIds: s
   const formats = [...new Set(raw.formats.filter((f): f is Format => (ORDER_FORMATS as string[]).includes(f)))].slice(0, 3)
   const captions = [...new Set(raw.captions.filter((s): s is CaptionStyle => styles.has(s)))].slice(0, 3)
   const suggestions = raw.suggestions.filter((s): s is { style: CaptionStyle; why: string } => styles.has(s.style)).slice(0, 4).map((s) => ({ style: s.style, why: s.why.slice(0, 90) }))
-  const length = raw.length === 'full' ? 'full' : Math.max(10, Math.min(180, Math.round(raw.length)))
-  return orderSpec.parse({
+  const one = (l: 'full' | number): OrderLength => (l === 'full' ? 'full' : Math.max(10, Math.min(180, Math.round(l))))
+  const lengths = sortLengths([...(raw.lengths.length ? raw.lengths : [raw.length]).map(one)])
+  return fitSpec(orderSpec.parse({
     target: raw.target,
     formats: formats.length ? formats : ['9:16'],
-    length,
+    length: lengths[0],
+    ...(lengths.length > 1 && raw.target === 'cut' ? { lengths } : {}),
     group: ctx.clips > 1 ? raw.group : 'each',
     videos: Math.max(1, Math.min(MAX_VIDEOS, Math.round(raw.videos) || 1)),
     captions,
@@ -80,8 +85,19 @@ export function toSpec(raw: z.infer<typeof understoodSchema>, ctx: { musicIds: s
     count: Math.max(1, Math.min(30, Math.round(raw.count))),
     summary: raw.summary.slice(0, 400),
     suggestions,
-  })
+  }), ctx.clips)
 }
+
+export type OrderLength = 'full' | number
+/** Longest first, each length once: the director plans the longest and makes the shorter ones from it. */
+export function sortLengths(list: OrderLength[]): OrderLength[] {
+  const uniq = [...new Set(list)].slice(0, 4)
+  return uniq.sort((a, b) => (a === 'full' ? -1 : b === 'full' ? 1 : b - a))
+}
+/** The lengths an order makes; older orders have only `length`. */
+export const lengthsOf = (spec: OrderSpec): OrderLength[] => (spec.target === 'cut' && spec.lengths?.length ? sortLengths(spec.lengths) : [spec.length])
+const LENGTH_FULL: Record<Lang, string> = { de: 'ganz', en: 'full', es: 'completo' }
+export const lengthName = (l: OrderLength, lang: Lang) => (l === 'full' ? LENGTH_FULL[lang] : `${l} s`)
 
 const FORMAT_NAMES: Record<Lang, Record<Format, string>> = {
   de: { '9:16': 'Hoch 9:16', '16:9': 'Quer 16:9', '1:1': 'Quadrat 1:1' },
@@ -90,11 +106,22 @@ const FORMAT_NAMES: Record<Lang, Record<Format, string>> = {
 }
 export const formatName = (f: Format, lang: Lang) => FORMAT_NAMES[lang][f]
 
-export type OrderOutput = { key: string; clips: number[]; video?: number; format: Format; style: CaptionStyle | null; title: string; status: 'queued' | 'rendering' | 'ready' | 'failed'; variantId: string | null; duration: number | null; error: string | null }
+export type OrderOutput = { key: string; clips: number[]; video?: number; length?: OrderLength; format: Format; style: CaptionStyle | null; title: string; status: 'queued' | 'rendering' | 'ready' | 'failed'; variantId: string | null; duration: number | null; error: string | null }
 
 const VIDEO_WORD: Record<Lang, string> = { de: 'Video', en: 'Video', es: 'Video' }
 /** The groups of clips the director cuts: every clip on its own, or all of them in 1 film. */
 export const groupsOf = (spec: OrderSpec, clips: number) => (spec.group === 'together' && clips > 1 ? [Array.from({ length: clips }, (_, i) => i)] : Array.from({ length: clips }, (_, i) => [i]))
+/** Versions every video comes in: formats × caption styles × lengths, for every group of clips. */
+export const perVideo = (spec: OrderSpec, clips: number) => spec.formats.length * Math.max(1, spec.captions.length) * lengthsOf(spec).length * groupsOf(spec, clips).length
+/** The most videos that still fit the limit of files per order. */
+export const maxVideosFor = (spec: OrderSpec, clips: number) => Math.max(1, Math.min(MAX_VIDEOS, Math.floor(MAX_OUTPUTS / perVideo(spec, clips))))
+/** An order made to fit: lengths longest first with `length` as the first of them, and no more videos than the limit allows. */
+export function fitSpec(spec: OrderSpec, clips: number): OrderSpec {
+  if (spec.target !== 'cut') return { ...spec, lengths: undefined }
+  const lengths = lengthsOf(spec)
+  const next: OrderSpec = { ...spec, length: lengths[0], lengths: lengths.length > 1 ? lengths : undefined }
+  return { ...next, videos: Math.min(next.videos ?? 1, maxVideosFor(next, clips)) }
+}
 /** How many different videos an order makes, before formats and styles. */
 export const videoCount = (spec: OrderSpec, clips: number) => (spec.target === 'cut' ? Math.min(groupsOf(spec, clips).length * (spec.videos ?? 1), MAX_OUTPUTS) : spec.target === 'series' ? spec.count : clips)
 
@@ -103,11 +130,12 @@ export function outputsOf(spec: OrderSpec, clipNames: string[], lang: Lang, styl
   const groups = groupsOf(spec, clipNames.length)
   const styles: (CaptionStyle | null)[] = spec.captions.length ? spec.captions : [null]
   const n = Math.max(1, spec.videos ?? 1)
+  const lengths = lengthsOf(spec)
   const out: OrderOutput[] = []
-  for (const g of groups) for (let v = 0; v < n; v++) for (const f of spec.formats) for (const s of styles) {
+  for (const g of groups) for (let v = 0; v < n; v++) for (const l of lengths) for (const f of spec.formats) for (const s of styles) {
     const name = g.length > 1 ? clipNames[g[0]] + (lang === 'de' ? ' und mehr' : lang === 'es' ? ' y más' : ' and more') : clipNames[g[0]]
-    const title = [name, n > 1 ? `${VIDEO_WORD[lang]} ${v + 1}` : null, formatName(f, lang), styles.length > 1 && s ? styleNames[s] ?? s : null].filter(Boolean).join(', ')
-    out.push({ key: `${g.join('+')}|${v}|${f}|${s ?? 'none'}`, clips: g, video: v, format: f, style: s, title: title.slice(0, 120), status: 'queued', variantId: null, duration: null, error: null })
+    const title = [name, n > 1 ? `${VIDEO_WORD[lang]} ${v + 1}` : null, lengths.length > 1 ? lengthName(l, lang) : null, formatName(f, lang), styles.length > 1 && s ? styleNames[s] ?? s : null].filter(Boolean).join(', ')
+    out.push({ key: `${g.join('+')}|${v}|${l}|${f}|${s ?? 'none'}`, clips: g, video: v, length: l, format: f, style: s, title: title.slice(0, 120), status: 'queued', variantId: null, duration: null, error: null })
   }
   return out.slice(0, MAX_OUTPUTS)
 }
@@ -130,8 +158,37 @@ export const cutPlanSchema = z.object({
   zoom: z.array(z.number().int().min(0)).max(200).catch([]),
   broll: z.array(z.object({ at: z.number().int().min(0), clip: z.number().int().min(0), from: z.number().min(0), dur: z.number().min(1).max(6) })).max(20).catch([]),
   crop: z.array(z.object({ clip: z.number().int().min(0), mode: z.enum(['cover', 'frame']), x: z.number().min(0).max(1) })).max(40).catch([]),
+  /** Indexes into keep, most important first: shorter versions keep the first ones that fit. */
+  rank: z.array(z.number().int().min(0)).max(400).optional().catch(undefined),
 })
 export type CutPlan = z.infer<typeof cutPlanSchema>
+
+/**
+ * A shorter version of the same video: the opening stays when it fits (it holds people), then the most important sentences as long as
+ * the finished cut still fits, played in the order of the long version. Each candidate is measured as the real cut, with the pauses the
+ * order keeps, so the version never runs over and loses a whole stretch. Zooms and covering pictures move with their sentences.
+ */
+export function shorterPlan(plan: CutPlan, clips: CutClip[], maxS: number, o: { pauses: boolean; zoom: boolean; broll: boolean }): CutPlan {
+  const valid = (i: number) => Number.isInteger(i) && i >= 0 && i < plan.keep.length
+  const order = [...new Set([0, ...(plan.rank ?? []).filter(valid), ...plan.keep.map((_, i) => i)])].filter(valid)
+  const build = (picked: number[]): CutPlan => {
+    const chosen = [...picked].sort((a, b) => a - b)
+    const map = new Map(chosen.map((old, i) => [old, i]))
+    return {
+      title: plan.title,
+      keep: chosen.map((i) => plan.keep[i]),
+      zoom: plan.zoom.filter((z) => map.has(z)).map((z) => map.get(z)!),
+      broll: plan.broll.filter((b) => map.has(b.at)).map((b) => ({ ...b, at: map.get(b.at)! })),
+      crop: plan.crop,
+      rank: (plan.rank ?? []).filter((r) => map.has(r)).map((r) => map.get(r)!),
+    }
+  }
+  const fits = (picked: number[]) => partsLength(cutParts(build(picked), clips, { ...o, maxS: null })) <= maxS
+  const picked: number[] = []
+  for (const i of order) if (fits([...picked, i])) picked.push(i)
+  // Not even 1 sentence fits: the opening goes in and the cut decides, as before.
+  return build(picked.length ? picked : [order[0] ?? 0])
+}
 
 export type CutClip = { duration: number; words: Word[]; sentences: Sentence[]; video: boolean }
 /** 1 stretch of the finished film: from where in which clip, how close, and maybe a covering picture from another clip with the voice going on underneath. */

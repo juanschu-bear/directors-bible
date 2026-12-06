@@ -79,3 +79,20 @@ test('the brief keeps the platform words and the prompt carries what was measure
   assert.match(p, /avoid Floskeln: Hallo zusammen/)
   assert.doesNotMatch(p, /beats per minute/)
 })
+
+test('a long moment keeps its full words from the transcript, cut to a readable length', () => {
+  const long: Word[] = Array.from({ length: 300 }, (_, i) => ({ w: `palabra${i}`, t: i * 0.3, e: i * 0.3 + 0.25 }))
+  const r = readMoments(JSON.stringify({ summary: 'x', language: 'es', moments: [{ from: 3, to: 60, kind: 'story', title: 'Una historia', line: 'palabra10 palabra11', strength: 3, why: 'w' }] }), long, 90, () => 'a')
+  assert.equal(r.moments.length, 1)
+  assert.ok(r.moments[0].line.startsWith('palabra10 palabra11 palabra12'))
+  assert.ok(r.moments[0].line.length <= 400)
+  assert.ok(r.moments[0].line.endsWith('…'))
+})
+
+test('text that runs too long is cut instead of losing the whole answer', () => {
+  const r = readMoments(JSON.stringify({ summary: 's'.repeat(900), language: 'es', moments: [{ from: 0, to: 5, kind: 'hook', title: 't'.repeat(200), line: '', strength: 2, why: 'w'.repeat(500), board: 'b'.repeat(100) }] }), words, 30, () => 'a')
+  assert.equal(r.summary.length, 600)
+  assert.equal(r.moments[0].title.length, 90)
+  assert.equal(r.moments[0].why.length, 240)
+  assert.equal(r.moments[0].board?.length, 60)
+})

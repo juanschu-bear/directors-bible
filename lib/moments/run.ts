@@ -97,7 +97,8 @@ export function analyseClip(id: string, provider: AIProvider = new AnthropicProv
       system: MOMENTS_SYSTEM,
       prompt: momentsPrompt({ lang: r.lang, measures: r.measures, words, frames: frames.map((f) => f.time), ...(await taste(r.user_id)) }),
       images: frames.map((f) => ({ base64: f.base64, mime: f.mime })),
-      maxTokens: 8000,
+      // Long talks have many moments; the answer needs room so it never stops halfway.
+      maxTokens: 16000,
     }, () => {})
     const read = readMoments(result.text, words, r.measures.duration)
     await save(id, { status: 'ready', summary: read.summary.slice(0, 1000), moments: read.moments, ...(words.length === 0 && read.language ? { language: read.language.slice(0, 12) } : {}), model: result.model, input_tokens: result.usage.input_tokens, output_tokens: result.usage.output_tokens })

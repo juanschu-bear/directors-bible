@@ -17,21 +17,31 @@ export async function beginCut(userId: string, projectId: string, title: string)
   return data.id as string
 }
 
-/** Appends events in order. The session's counter gives the numbers; 1 director writes to 1 session, so they never collide. */
+/**
+ * Appends events in order. Several renders of 1 order may write to the same session at once, so the next number comes from the last
+ * event really written: when 2 writers pick the same numbers, the database refuses the second batch and it simply takes the next free ones.
+ */
 export async function cutEvents(userId: string, sessionId: string, events: Ev[]) {
   if (!events.length) return
-  const { data: s, error } = await db().from('cut_sessions').select('id,status,event_count,started_at').eq('id', sessionId).eq('user_id', userId).maybeSingle()
+  const { data: s, error } = await db().from('cut_sessions').select('id,status,started_at').eq('id', sessionId).eq('user_id', userId).maybeSingle()
   if (error) throw error
   if (!s || s.status !== 'live') return
   const now = Date.now(), clock = Math.max(0, (now - Date.parse(s.started_at as string)) / 1000)
-  const rows = events.map((e, i) => {
-    const v = cutEventInput.parse({ step: e.step, kind: e.kind, data: e.data ?? {} })
-    return { session_id: s.id, seq: (s.event_count as number) + i + 1, user_id: userId, step: v.step, kind: v.kind, data: v.data, t: clock }
-  })
-  const saved = await db().from('cut_events').insert(rows)
-  if (saved.error) throw saved.error
-  const up = await db().from('cut_sessions').update({ event_count: (s.event_count as number) + rows.length, last_at: new Date(now).toISOString() }).eq('id', s.id)
-  if (up.error) throw up.error
+  const checked = events.map((e) => cutEventInput.parse({ step: e.step, kind: e.kind, data: e.data ?? {} }))
+  for (let attempt = 0; ; attempt++) {
+    const { data: top, error: te } = await db().from('cut_events').select('seq').eq('session_id', s.id).order('seq', { ascending: false }).limit(1).maybeSingle()
+    if (te) throw te
+    const base = Number(top?.seq ?? 0)
+    const rows = checked.map((v, i) => ({ session_id: s.id, seq: base + i + 1, user_id: userId, step: v.step, kind: v.kind, data: v.data, t: clock }))
+    const saved = await db().from('cut_events').insert(rows)
+    if (saved.error?.code === '23505' && attempt < 12) { await new Promise((r) => setTimeout(r, 40 + Math.random() * 160)); continue }
+    if (saved.error) throw saved.error
+    const last = base + rows.length
+    // The counter only moves forward: a slower writer with lower numbers never sets it back.
+    const up = await db().from('cut_sessions').update({ event_count: last, last_at: new Date(now).toISOString() }).eq('id', s.id).lt('event_count', last)
+    if (up.error) throw up.error
+    return
+  }
 }
 
 export async function endCut(userId: string, sessionId: string, status: 'done' | 'stopped', variantId: string | null) {

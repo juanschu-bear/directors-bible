@@ -59,14 +59,22 @@ function sendWhole(link: Link, body: File, contentType: string, onProgress?: (p:
  * Big files go up in 6 MB pieces (the storage's resumable upload). A dropped connection retries the piece
  * instead of starting over, and every piece reports progress.
  */
-async function sendInPieces(bucket: string, link: Link, body: File, contentType: string, onProgress?: (p: number) => void, signal?: AbortSignal) {
+async function sendInPieces(bucket: string, link: Link, body: File, contentType: string, onProgress?: (p: number) => void, signal?: AbortSignal, renew?: () => Promise<string>) {
   const { Upload } = await import('tus-js-client')
   // A signed upload goes to the resumable route's /sign address; the token in x-signature is its only key.
   const endpoint = `${storageBase()}/storage/v1/upload/resumable/sign`
+  // The signed key lasts 2 hours. A long upload asks for a fresh one before it runs out, and once more if it was refused.
+  let token = link.token, signedAt = Date.now()
+  const fresh = async () => { if (renew && Date.now() - signedAt > 100 * 60 * 1000) { token = await renew(); signedAt = Date.now() } }
   await new Promise<void>((resolve, reject) => {
     const upload = new Upload(body, {
       endpoint,
-      headers: { 'x-signature': link.token },
+      onBeforeRequest: async (req) => { await fresh(); req.setHeader('x-signature', token) },
+      onShouldRetry: (err, attempt) => {
+        const status = err.originalResponse?.getStatus() ?? 0
+        if (status === 401 || status === 403) { signedAt = 0; return !!renew && attempt < 2 }
+        return status === 0 || status >= 500 || status === 409 || status === 423
+      },
       metadata: { bucketName: bucket, objectName: link.path, contentType, cacheControl: '3600' },
       chunkSize: 6 * 1024 * 1024,
       uploadDataDuringCreation: true,
@@ -129,12 +137,19 @@ export async function uploadClip(file: File, projectId: string, folder = '', onP
   const intent = await post<{ id: string; bucket: string; video: Link; thumb: Link | null }>('/api/clips/sign', {
     projectId, name, folder: folder.trim().slice(0, 80), duration: Math.round(duration * 100) / 100, width, height, contentType, size: file.size, ...(thumb ? { thumbType: 'image/jpeg' } : {}),
   })
-  if (file.size <= 6 * 1024 * 1024) { await send(intent.bucket, intent.video, file, contentType); onProgress?.(1) }
-  else if (await canSendPieces()) await sendInPieces(intent.bucket, intent.video, file, contentType, onProgress, signal)
-  else await sendWhole(intent.video, file, contentType, onProgress, signal)
-  if (thumb && intent.thumb) await send(intent.bucket, intent.thumb, thumb, 'image/jpeg').catch(() => undefined)
-  await post('/api/clips/complete', { id: intent.id })
-  return intent.id
+  let finished = false
+  try {
+    if (file.size <= 6 * 1024 * 1024) { await send(intent.bucket, intent.video, file, contentType); onProgress?.(1) }
+    else if (await canSendPieces()) await sendInPieces(intent.bucket, intent.video, file, contentType, onProgress, signal, async () => (await post<{ video: Link }>('/api/clips/renew', { id: intent.id })).video.token)
+    else await sendWhole(intent.video, file, contentType, onProgress, signal)
+    if (thumb && intent.thumb) await send(intent.bucket, intent.thumb, thumb, 'image/jpeg').catch(() => undefined)
+    await post('/api/clips/complete', { id: intent.id })
+    finished = true
+    return intent.id
+  } finally {
+    // A stopped or failed upload leaves nothing behind: its row and what arrived of the file go.
+    if (!finished) void post('/api/clips/discard', { id: intent.id }).catch(() => undefined)
+  }
 }
 
 function audioLength(file: File): Promise<number | undefined> {
