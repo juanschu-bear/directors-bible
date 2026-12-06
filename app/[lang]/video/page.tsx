@@ -4,6 +4,7 @@ import { getDictionary, getLocale } from '../dictionaries'
 import { planBlocks, blockPrompt, masterPrompt } from '@/lib/blocks'
 import { formatSeconds, listShots } from '@/lib/shots'
 import { listBlocks, listMediaExports } from '@/lib/video'
+import { shotsWithoutAction } from '@/lib/video-plan'
 import { getProjectId } from '@/lib/projects'
 import { catalog, pick } from '@/lib/catalog'
 import { listJobs } from '@/lib/production'
@@ -203,6 +204,8 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
               const lines = list.filter((s) => s.vo)
               const next = blocks[bi + 1]
               const ready = model && b.generation_duration
+              // A shot without an action gets no clip offer: the seconds would be idle, and the check would fail the clip anyway.
+              const idle = shotsWithoutAction(list)
               // The approved still of every shot in the block goes along, in shot order, as many as the model accepts.
               const withStill = list.filter((s) => s.stillPath)
               const sent = model ? withStill.slice(0, model.maxRefs) : withStill
@@ -295,7 +298,16 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
                     </details>
                   </details>
 
-                  {ready ? (
+                  {ready && idle.length > 0 && (
+                    <div className="lock idle-lock" role="status">
+                      <span className="idle-dot" aria-hidden="true"></span>
+                      <div>
+                        <b>{t.noActionTitle}</b>
+                        <p className="note" style={{ margin: '4px 0 0' }}>{fill(idle.length === 1 ? t.noAction1 : t.noActionN, { n: idle.length })} {idle.map((s, i) => <span key={s.no}>{i > 0 && ', '}<Link href={`/${lang}/shots/${s.no}`}>{`Shot ${s.no}`}</Link></span>)}. {t.noActionHow}</p>
+                      </div>
+                    </div>
+                  )}
+                  {ready && idle.length === 0 ? (
                     <div style={{ display: 'grid', gap: 8 }}>
                       <div className="note">{t.platformPrompt}</div>
                       <div className="promptbox" style={{ whiteSpace: 'pre-wrap' }}>{b.prompt || b.plan.prompt}</div>
@@ -306,7 +318,7 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
                         input={{ projectId, blockId: b.id, model: model.id, prompt: b.prompt || b.plan.prompt, resolution: b.resolution ?? resOf(model, b.quality), aspectRatio: pick(model.aspectRatios, ['16:9']), duration: b.generation_duration, references: refs }}
                         labels={{ quote: g.clip, quoting: g.quoting, max: g.maxClip, confirm: g.confirm, cancel: g.cancel, started: t.runStarted, error: g.error, unknown: dict.production.priceUnknown }} /></>}
                     </div>
-                  ) : models.length > 0 && <p className="lock" style={{ borderColor: 'var(--brass)' }}>{t.notSetup}</p>}
+                  ) : !ready && models.length > 0 && <p className="lock" style={{ borderColor: 'var(--brass)' }}>{t.notSetup}</p>}
 
                 </article>
               )

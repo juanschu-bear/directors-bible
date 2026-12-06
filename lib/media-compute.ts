@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {framesScript} from './supervisor/frames-script'
-export type ClipFrames={duration:number;detectedCuts:number[];frames:{time:number;base64:string;mime:'image/jpeg'}[]}
+export type ClipFrames={duration:number;detectedCuts:number[];motion:number[];frames:{time:number;base64:string;mime:'image/jpeg'}[]}
 export async function runMediaScript(script:string,input:unknown):Promise<Buffer>{
  if(!process.env.VERCEL){
   const dir=await mkdtemp(join(tmpdir(),'directors-media-'))
