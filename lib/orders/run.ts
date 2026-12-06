@@ -47,10 +47,22 @@ async function save(id: string, patch: Partial<Record<keyof Row, unknown>>) {
   if (error) throw error
 }
 const code = (e: unknown, fallback: string) => (e instanceof Error && /^[a-z_]{3,60}$/.test(e.message) ? e.message : fallback)
+/** What a stopped order tells the person at the cutting table, in their words. */
+const WHY_STOPPED: Record<string, Txt> = {
+  reading_failed: L('Ein Clip konnte nicht gelesen werden. Im Material auf „Neu lesen“ tippen, dann den Auftrag noch einmal starten.', 'A clip could not be read. Tap “Read again” in Material, then start the order again.', 'Un clip no se pudo leer. Toca «Leer de nuevo» en Material y vuelve a iniciar el encargo.'),
+  reading_timed_out: L('Das Lesen der Clips hat zu lange gedauert. Den Auftrag bitte noch einmal starten.', 'Reading the clips took too long. Please start the order again.', 'La lectura de los clips tardó demasiado. Inicia el encargo de nuevo.'),
+  clip_missing: L('Ein Clip ist nicht mehr da. Bitte die Clips prüfen und den Auftrag neu starten.', 'A clip is gone. Please check the clips and start the order again.', 'Falta un clip. Revisa los clips y vuelve a iniciar el encargo.'),
+  no_voice_account: L('Für die Abschrift fehlt das Sprachkonto. Bitte in den Einstellungen verbinden.', 'The voice account for transcripts is missing. Please connect it in the settings.', 'Falta la cuenta de voz para la transcripción. Conéctala en los ajustes.'),
+}
 export async function failOrder(id: string, error: string) {
   const o = await load(id)
   await save(id, { status: 'failed', stage: 'done', error: error.slice(0, 200) })
-  if (o.cut_session_id) await endCut(o.user_id, o.cut_session_id, 'stopped', null).catch(() => {})
+  if (!o.cut_session_id) return
+  // The cutting table says why it stopped instead of just going quiet.
+  const feed = cutFeed(o.user_id, o.cut_session_id)
+  feed.push({ step: 'material', kind: 'log', data: { text: WHY_STOPPED[error] ?? L('Der Auftrag wurde abgebrochen. Bitte noch einmal starten.', 'The order stopped. Please start it again.', 'El encargo se detuvo. Inícialo de nuevo.') } })
+  await feed.drain().catch(() => {})
+  await endCut(o.user_id, o.cut_session_id, 'stopped', null).catch(() => {})
 }
 async function clipsOf(userId: string, ids: string[]) {
   if (!ids.length) return [] as Clip[]
