@@ -18,7 +18,8 @@ const {pipeline}=require('node:stream/promises');
  const hasAudio=/Stream #\d+:\d+.*Audio:/.test(pic);
  const scenes=[...pic.matchAll(/pts_time:([\d.]+)\s*\n[^\n]*lavfi\.scene_score=([\d.]+)/g)].map(m=>[Number(m[1]),Number(m[2])]);
  const ydif=[...pic.matchAll(/pts_time:([\d.]+)\s*\n[^\n]*lavfi\.signalstats\.YDIF=([\d.]+)/g)].map(m=>[Number(m[1]),Number(m[2])]);
- const last=Math.max(0,...scenes.map(s=>s[0]));
+ // Without a duration in the header, the last frame's time stands in for it. Taken by a loop: a long clip has more frames than a spread may carry.
+ let last=0;if(!head)for(const s of scenes)if(s[0]>last)last=s[0];
  const duration=head?Number(head[1])*3600+Number(head[2])*60+Number(head[3]):last;
  if(!(duration>0))throw Error('duration_missing');
  const cuts=scenes.filter(s=>s[1]>0.3&&s[0]>0.2).map(s=>Math.round(s[0]*100)/100);

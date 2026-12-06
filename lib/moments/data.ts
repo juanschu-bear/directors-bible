@@ -38,11 +38,16 @@ export async function startReading(userId: string, clipId: string, lang: 'de' | 
   if (old && o.onlyNew) return old.id as string
   if (old && (old.status === 'queued' || old.status === 'reading') && Date.now() - Date.parse(old.updated_at) < SILENT_AFTER_MS) return old.id as string
   const fresh = { user_id: userId, project_id: clip.project_id, clip_id: clip.id, status: 'queued', error: null, lang, summary: '', words: [], measures: null, moments: [], model: null, input_tokens: null, output_tokens: null, transcript_seconds: null, workflow_id: null, updated_at: new Date().toISOString() }
-  const { data: saved, error: se } = old
-    ? await table(db).update(fresh).eq('id', old.id).select('id').single()
-    : await table(db).insert(fresh).select('id').single()
+  // Only the request that claims the row starts a run: the update holds only while the row is exactly as it was read, the insert only while there is none (1 reading per clip). 2 tabs pressing at once start 1 paid run, not 2.
+  const { data: claimed, error: se } = old
+    ? await table(db).update(fresh).eq('id', old.id).eq('status', old.status).eq('updated_at', old.updated_at).select('id')
+    : await table(db).upsert(fresh, { onConflict: 'clip_id', ignoreDuplicates: true }).select('id')
   if (se) throw se
-  const id = saved.id as string
+  if (!claimed || claimed.length !== 1) {
+    const { data: now } = await table(db).select('id').eq('clip_id', clip.id).maybeSingle()
+    return (now?.id as string | undefined) ?? null
+  }
+  const id = claimed[0].id as string
   try {
     const run = await start(readClipMoments, [id])
     await table(db).update({ workflow_id: run.runId }).eq('id', id)
