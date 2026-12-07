@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildAss, CAPTION_STYLES } from '../lib/series/captions'
-import { cleanTitle, readLength, cutParts, fitFor, fitSpec, frameAt, lengthsOf, maxVideosFor, MAX_OUTPUTS, outputsOf, partsLength, sentences, shorterPlan, toSpec, understoodSchema, videoCount, wholeParts, type CutClip, type CutPlan } from '../lib/orders/shared'
+import { cleanTitle, readLength, cutParts, fitFor, fitSpec, frameAt, lengthsOf, maxVideosFor, MAX_OUTPUTS, outputsOf, partsLength, sentences, shorterPlan, toSpec, understoodSchema, videoCount, wholeParts, pictureSchema, type CutClip, type CutPlan } from '../lib/orders/shared'
 import { jsonOf } from '../lib/orders/prompt'
 import type { Word } from '../lib/moments/shared'
 
@@ -39,10 +39,11 @@ test('the film never runs longer than the order allows, and the strongest line c
 })
 
 test('a covering picture comes from another clip and the voice goes on underneath', () => {
-  const plan: CutPlan = { title: '', keep: [{ clip: 0, s: 3 }], zoom: [], broll: [{ at: 0, clip: 1, from: 2, dur: 1 }, { at: 0, clip: 0, from: 0, dur: 1 }], crop: [] }
+  const plan: CutPlan = { title: '', keep: [{ clip: 0, s: 3 }], zoom: [], broll: [pictureSchema.parse({ at: 0, clip: 1, from: 2, dur: 1 }), pictureSchema.parse({ at: 0, clip: 0, from: 0, dur: 1 })], crop: [] }
   const parts = cutParts(plan, [clip(words), clip([], 10)], { pauses: true, zoom: false, broll: true, maxS: null })
   assert.equal(parts.length, 3)
-  assert.deepEqual(parts[1].cover, { source: 1, from: 2 })
+  assert.deepEqual(parts[1].cover, { source: 1, from: 2, form: 'full' })
+  assert.equal(parts[1].pic, 0)
   assert.equal(parts[1].source, 0)
   assert.equal(Math.round(partsLength(parts) * 100), Math.round((8.45 - 6.32) * 100))
 })
@@ -200,7 +201,7 @@ test('a shorter length keeps the opening and the highest ranked sentences, in th
   for (let k = 0; k < 8; k++) ws.push(w(`Satz${k}`, k * 3, k * 3 + 1), w('ende.', k * 3 + 1, k * 3 + 2))
   const c = clip(ws, 26)
   assert.equal(c.sentences.length, 8)
-  const long: CutPlan = { title: 'T', keep: [0, 1, 2, 3, 4, 5, 6, 7].map((s) => ({ clip: 0, s })), zoom: [3, 6], broll: [{ at: 5, clip: 1, from: 1, dur: 2 }, { at: 2, clip: 1, from: 4, dur: 2 }], crop: [], rank: [5, 2, 7, 0, 1, 3, 4, 6] }
+  const long: CutPlan = { title: 'T', keep: [0, 1, 2, 3, 4, 5, 6, 7].map((s) => ({ clip: 0, s })), zoom: [3, 6], broll: [pictureSchema.parse({ at: 5, clip: 1, from: 1, dur: 2 }), pictureSchema.parse({ at: 2, clip: 1, from: 4, dur: 2 })], crop: [], rank: [5, 2, 7, 0, 1, 3, 4, 6] }
   const opts = { pauses: true, zoom: true, broll: true }
   const short = shorterPlan(long, [c], 7, opts)
   // 2.25 s per sentence: the opening plus sentences 5 and 2 fit into 7 s, sentence 7 would not.

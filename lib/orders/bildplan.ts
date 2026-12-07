@@ -1,0 +1,239 @@
+import 'server-only'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { adminClient } from '../supabase/admin'
+import { MEDIA_BUCKET } from '../media'
+import { sentences, frameAt, type CutPlan, type Graphic, type OrderFrames, type OrderOutput, type OrderSpec, type Picture, type PictureForm } from './shared'
+import { cutClipsOf, groupOf, type GroupCut, type OrderGroup, type OrderPlan } from './run'
+import { applyChange, type PictureChange } from './pictures'
+import type { Extra } from './free-footage'
+
+/**
+ * The picture plan of 1 cut version: what the video is about, its sections, and every picture with the sentence it lies over,
+ * what it must carry, why it fits, where it comes from and how it sits. Pictures can be swapped, re-formed or turned into their
+ * graphic; the video is then cut again. Everything here works with the service client and checks the owner on every row.
+ */
+const db = () => adminClient() as unknown as SupabaseClient
+
+export type PlanSource = 'med' | 'same' | 'free' | 'graf' | 'gap' | 'gen'
+export type PlanAlt = { n: number; clipId: string; from: number; source: PlanSource; name: string; thumb: string | null }
+export type PlanRow = {
+  pic: number; at: number; to: number; quote: string; idea: string; why: string; form: PictureForm; source: PlanSource; folder: string | null; name: string
+  thumb: string | null; graphic: Graphic | null; credit: { name: string; url: string } | null; alts: PlanAlt[]; beat: number; job: string | null
+}
+export type Bildplan = {
+  variantId: string; orderId: string; index: number; title: string; format: string; duration: number; thumb: string | null; video: string | null
+  about: string; read: number; beats: { name: string; from: number; to: number }[]; track: { from: number; to: number; source: PlanSource | 'speaker' }[]
+  rows: PlanRow[]; changed: boolean; rendering: boolean; editable: boolean; lang: 'de' | 'en' | 'es'
+}
+
+type OrderRow = { id: string; user_id: string; project_id: string; status: string; lang: 'de' | 'en' | 'es'; spec: OrderSpec; plan: OrderPlan | null; outputs: OrderOutput[]; updated_at: string }
+type ClipRow = { id: string; name: string; folder: string | null; thumbnail_path: string | null; duration: number }
+
+export const keyOf = (x: { clips: number[]; video?: number; length?: OrderGroup['length'] }) => `${x.clips.join('+')}|${x.video ?? 0}|${x.length ?? '-'}`
+
+async function orderOfVariant(userId: string, variantId: string) {
+  const { data: v, error } = await db().from('variants').select('id,plan,title,format,duration,thumbnail_path,file_path').eq('id', variantId).eq('user_id', userId).maybeSingle()
+  if (error) throw error
+  const ref = (v?.plan ?? null) as { order?: string; output?: string } | null
+  if (!v || !ref?.order) return null
+  const { data: o, error: oe } = await db().from('orders').select('id,user_id,project_id,status,lang,spec,plan,outputs,updated_at').eq('id', ref.order).eq('user_id', userId).maybeSingle()
+  if (oe) throw oe
+  if (!o) return null
+  const order = o as OrderRow
+  // The version this cut is, or (after it was cut again) the one that took its place.
+  let index = order.outputs.findIndex((x) => x.variantId === variantId)
+  if (index < 0) index = order.outputs.findIndex((x) => x.key === ref.output)
+  if (index < 0) return null
+  const out = order.outputs[index]
+  const gi = order.plan?.groups.findIndex((g) => keyOf(g) === keyOf(out)) ?? -1
+  return { v: v as { id: string; title: string; format: string; duration: number; thumbnail_path: string | null; file_path: string }, order, index, out, gi, group: gi >= 0 ? order.plan!.groups[gi] : null }
+}
+
+/** Where a picture comes from, as the plan shows it. */
+export function sourceOf(b: Picture, id: string | undefined, speaking: Set<string>): PlanSource {
+  if (b.kind === 'graphic') return 'graf'
+  if (b.kind === 'gap' || b.kind === 'search') return 'gap'
+  if (!id) return 'gap'
+  if (id.startsWith('x:job-')) return 'gen'
+  if (id.startsWith('x:')) return 'free'
+  return speaking.has(id) ? 'same' : 'med'
+}
+
+export async function loadBildplan(userId: string, variantId: string): Promise<Bildplan | null> {
+  const found = await orderOfVariant(userId, variantId)
+  if (!found) return null
+  const { v, order, index, out, group } = found
+  const cut: GroupCut | undefined = group?.cut
+  const extras: Record<string, Extra> = group?.extras ?? {}
+  const plan: CutPlan | undefined = cut?.plan
+  const ids = cut ? cut.all : group?.sources ?? []
+  const own = ids.filter((id) => !id.startsWith('x:'))
+  const { data: clipData } = own.length ? await db().from('source_clips').select('id,name,folder,thumbnail_path,duration').eq('user_id', userId).in('id', own) : { data: [] }
+  const clips = (clipData ?? []) as ClipRow[]
+  const speaking = new Set(plan ? plan.keep.map((k) => ids[k.clip]) : [])
+  const { data: readData } = speaking.size ? await db().from('clip_readings').select('clip_id,words').in('clip_id', [...speaking].filter((x) => x && !x.startsWith('x:'))) : { data: [] }
+  const reads = (readData ?? []) as { clip_id: string; words: Parameters<typeof sentences>[0] }[]
+  const frames: OrderFrames = order.plan?.frames ?? {}
+
+  // Every picture needs a picture of itself: a frame of its moment, the clip's own thumbnail, or the preview of a found clip.
+  const want = new Set<string>()
+  const thumbOf = (id: string | undefined, from: number) => {
+    if (!id) return null
+    const p = extras[id]?.preview ?? frameAt(frames, id, from) ?? clips.find((c) => c.id === id)?.thumbnail_path ?? null
+    if (p) want.add(p)
+    return p
+  }
+  const nameOf = (id: string | undefined) => (id ? (extras[id] ? '' : clips.find((c) => c.id === id)?.name ?? '') : '')
+  const folderOf = (id: string | undefined) => (id ? clips.find((c) => c.id === id)?.folder ?? null : null)
+
+  const parts = group?.parts ?? []
+  const track: Bildplan['track'] = []
+  const rows: PlanRow[] = []
+  let t = 0
+  const keepAt = new Map<number, number>()
+  for (const p of parts) {
+    const d = p.to - p.from
+    if (p.keep !== undefined && !keepAt.has(p.keep)) keepAt.set(p.keep, t)
+    const b = plan && p.pic !== undefined ? plan.broll[p.pic] : undefined
+    const id = b?.clip !== undefined ? ids[b.clip] : undefined
+    const source: PlanSource | null = b ? sourceOf(b, id, speaking) : null
+    track.push({ from: t, to: t + d, source: source ?? 'speaker' })
+    if (b && source && p.pic !== undefined) {
+      const k = plan!.keep[b.at]
+      const sentence = k ? sentences(reads.find((r) => r.clip_id === ids[k.clip])?.words ?? [])[k.s]?.text ?? '' : ''
+      const shows = source === 'graf' || source === 'gap'
+      rows.push({
+        pic: p.pic, at: t, to: t + d, quote: sentence, idea: b.idea, why: b.why, form: shows ? 'graphic' : b.form, source, folder: folderOf(id), name: nameOf(id),
+        thumb: shows ? null : thumbOf(id, b.from), graphic: b.graphic ?? null, credit: id && extras[id]?.credit.name ? extras[id].credit : null,
+        alts: b.alts.map((a, n) => ({ n, clipId: ids[a.clip], from: a.from, source: sourceOf({ ...b, kind: 'clip' }, ids[a.clip], speaking), name: nameOf(ids[a.clip]), thumb: thumbOf(ids[a.clip], a.from) })).filter((a) => !!a.clipId),
+        beat: 0, job: b.job ?? null,
+      })
+    }
+    t += d
+  }
+  const beats = (plan?.story?.beats ?? []).map((b) => ({ name: b.name, from: keepAt.get(b.at) ?? 0 })).sort((a, b) => a.from - b.from)
+  const spans = beats.map((b, i) => ({ ...b, to: beats[i + 1]?.from ?? t }))
+  for (const r of rows) spans.forEach((b, i) => { if (b.from <= r.at + 0.01) r.beat = i })
+
+  const paths = [...want, ...(v.thumbnail_path ? [v.thumbnail_path] : []), v.file_path].filter((p) => p.startsWith(`${userId}/`))
+  const { data: signedData } = paths.length ? await db().storage.from(MEDIA_BUCKET).createSignedUrls(paths, 3600) : { data: [] }
+  const url = (p: string | null) => (p ? signedData?.find((s) => s.path === p)?.signedUrl ?? null : null)
+  for (const r of rows) { r.thumb = url(r.thumb); for (const a of r.alts) a.thumb = url(a.thumb) }
+  const read = [...speaking].reduce((n, id) => n + Number(clips.find((c) => c.id === id)?.duration ?? 0), 0)
+  const siblings = order.outputs.filter((x) => keyOf(x) === keyOf(out))
+  return {
+    variantId, orderId: order.id, index, title: v.title, format: v.format, duration: Number(v.duration), thumb: url(v.thumbnail_path), video: url(v.file_path),
+    about: plan?.story?.about ?? '', read, beats: spans, track, rows,
+    changed: siblings.some((x) => x.changed), rendering: siblings.some((x) => x.status === 'queued' || x.status === 'rendering'), editable: !!cut && order.status !== 'running', lang: order.lang,
+  }
+}
+
+/** Writes the order again only if nobody wrote in between; otherwise reads it again and repeats the change. */
+async function changeOrder(userId: string, orderId: string, fn: (o: OrderRow) => Promise<Partial<OrderRow> | null>) {
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const { data, error } = await db().from('orders').select('id,user_id,project_id,status,lang,spec,plan,outputs,updated_at').eq('id', orderId).eq('user_id', userId).single()
+    if (error) throw error
+    const o = data as OrderRow
+    const patch = await fn(o)
+    if (!patch) return o
+    const next = new Date(Math.max(Date.now(), Date.parse(o.updated_at) + 1)).toISOString()
+    const { data: done, error: we } = await db().from('orders').update({ ...patch, updated_at: next }).eq('id', orderId).eq('updated_at', o.updated_at).select('id')
+    if (we) throw we
+    if (done?.length) return { ...o, ...patch }
+    await new Promise((r) => setTimeout(r, 40 + Math.random() * 120))
+  }
+  throw new Error('order_busy')
+}
+
+/** Rebuilds 1 video of the order from its changed plan and marks all its versions as changed. */
+export async function rebuildVideo(userId: string, o: OrderRow, gi: number, plan: CutPlan, extras?: Record<string, Extra>, all?: string[]): Promise<Partial<OrderRow>> {
+  const g = o.plan!.groups[gi]
+  const cut: GroupCut = { ...g.cut!, plan, ...(all ? { all } : {}) }
+  const ex = extras ?? g.extras ?? {}
+  const { all: list, cutClips } = await cutClipsOf(userId, cut, ex)
+  const next = groupOf({ ...o.spec, broll: true }, plan, list, cutClips, ex, cut.limit, { clips: g.clips, video: g.video, length: g.length })
+  const groups = o.plan!.groups.map((x, i) => (i === gi ? next : x))
+  // Only a change the film shows asks for a new cut; a gap that keeps its graphic looks the same.
+  const shows = JSON.stringify([next.parts, next.sources]) !== JSON.stringify([g.parts, g.sources])
+  return { plan: { ...o.plan!, groups }, outputs: o.outputs.map((x) => (shows && keyOf(x) === keyOf(g) ? { ...x, changed: true } : x)) }
+}
+
+export async function changePicture(userId: string, variantId: string, pic: number, change: PictureChange) {
+  const found = await orderOfVariant(userId, variantId)
+  if (!found || found.gi < 0 || !found.group?.cut) throw new Error('plan_missing')
+  const gi = found.gi
+  await changeOrder(userId, found.order.id, async (o) => {
+    if (o.status === 'running') throw new Error('order_running')
+    const g = o.plan!.groups[gi]
+    if (!g?.cut) throw new Error('plan_missing')
+    const speakingIdx = new Set(g.cut.plan.keep.map((k) => k.clip))
+    return rebuildVideo(userId, o, gi, applyChange(g.cut.plan, pic, change, speakingIdx))
+  })
+}
+
+/** The versions of this video that are cut again: every format and caption style of it. */
+export async function queueAgain(userId: string, variantId: string): Promise<{ orderId: string; indexes: number[] }> {
+  const found = await orderOfVariant(userId, variantId)
+  if (!found) throw new Error('plan_missing')
+  let indexes: number[] = []
+  await changeOrder(userId, found.order.id, async (o) => {
+    if (o.status === 'running') throw new Error('order_running')
+    const key = keyOf(found.out)
+    indexes = o.outputs.map((x, i) => (keyOf(x) === key && x.status !== 'queued' && x.status !== 'rendering' ? i : -1)).filter((i) => i >= 0)
+    if (!indexes.length) return null
+    return { outputs: o.outputs.map((x, i) => (indexes.includes(i) ? { ...x, status: 'queued' as const, error: null } : x)) }
+  })
+  return { orderId: found.order.id, indexes }
+}
+
+/** Where a gap of the plan stands: its picture, its order and the job that will fill it. */
+export async function gapOf(userId: string, variantId: string, pic: number) {
+  const found = await orderOfVariant(userId, variantId)
+  const b = found?.group?.cut?.plan.broll[pic]
+  if (!found || !b) throw new Error('picture_missing')
+  return { found, b }
+}
+
+/** Remembers the job that makes the picture, so the plan shows it as being made. */
+export async function markJob(userId: string, orderId: string, gi: number, pic: number, job: string) {
+  await changeOrder(userId, orderId, async (o) => {
+    const g = o.plan?.groups[gi]
+    if (!g?.cut?.plan.broll[pic]) throw new Error('picture_missing')
+    const broll = g.cut.plan.broll.map((x, i) => (i === pic ? { ...x, job } : x))
+    const groups = o.plan!.groups.map((x, i) => (i === gi ? { ...x, cut: { ...g.cut!, plan: { ...g.cut!.plan, broll } } } : x))
+    return { plan: { ...o.plan!, groups } }
+  })
+}
+
+/** How the job for a picture stands: done with a clip, failed, or still being made. */
+export async function jobState(jobId: string): Promise<'done' | 'failed' | 'wait'> {
+  const { data: tries } = await db().from('tries').select('id').eq('job_id', jobId).limit(1)
+  if (tries?.length) return 'done'
+  const { data: j } = await db().from('production_jobs').select('status').eq('id', jobId).maybeSingle()
+  if (!j || ['needs_juan', 'failed', 'cancelled'].includes(String(j.status))) return 'failed'
+  return 'wait'
+}
+
+/** Puts the generated clip into the plan as the picture's footage; a failed job leaves the picture as its graphic. */
+export async function attachJob(orderId: string, groupKey: string, pic: number, jobId: string, done: boolean) {
+  const { data: o0 } = await db().from('orders').select('user_id').eq('id', orderId).single()
+  const userId = String(o0?.user_id)
+  const { data: t } = done ? await db().from('tries').select('file_path,thumbnail_path').eq('job_id', jobId).order('created_at', { ascending: false }).limit(1).maybeSingle() : { data: null }
+  const { data: j } = await db().from('production_jobs').select('parameters').eq('id', jobId).maybeSingle()
+  const params = (j?.parameters ?? {}) as { aspect_ratio?: string; duration?: number }
+  await changeOrder(userId, orderId, async (o) => {
+    const gi = o.plan?.groups.findIndex((g) => keyOf(g) === groupKey) ?? -1
+    const g = gi >= 0 ? o.plan!.groups[gi] : null
+    if (!g?.cut?.plan.broll[pic]) return null
+    const id = `x:job-${jobId}`
+    const all = g.cut.all.includes(id) ? g.cut.all : [...g.cut.all, id]
+    const vertical = (params.aspect_ratio ?? '9:16') === '9:16'
+    const extras = t?.file_path ? { ...(g.extras ?? {}), [id]: { path: String(t.file_path), preview: (t.thumbnail_path as string | null) ?? null, width: vertical ? 1080 : 1920, height: vertical ? 1920 : 1080, duration: Number(params.duration ?? 4), name: 'generated', credit: { name: '', url: '' } } } : g.extras ?? {}
+    const broll = g.cut.plan.broll.map((x, i) => {
+      if (i !== pic) return x
+      const rest = { ...x, job: undefined }
+      return t?.file_path ? { ...rest, kind: 'clip' as const, clip: all.indexOf(id), from: 0, form: rest.form === 'graphic' ? ('full' as const) : rest.form } : rest
+    })
+    return rebuildVideo(userId, o, gi, { ...g.cut.plan, broll }, extras, all)
+  })
+}

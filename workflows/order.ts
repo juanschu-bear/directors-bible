@@ -26,6 +26,41 @@ export async function runOrder(orderId: string) {
   for (let i = 0; i < 240 && !(await seriesStep(orderId)); i++) await sleep('15s')
   await finishStep(orderId)
 }
+/**
+ * Cuts the versions of 1 video again after its pictures changed. When a picture is being generated, it first waits for that clip
+ * (at most half an hour) and puts it into the plan; a generation that fails leaves the picture as its graphic. Then 6 at a time, as above.
+ */
+export async function rerenderOrder(orderId: string, indexes: number[], job: { id: string; pic: number; key: string } | null) {
+  'use workflow'
+  if (job) {
+    let state: 'done' | 'failed' | 'wait' = 'wait'
+    for (let i = 0; i < 120 && state === 'wait'; i++) {
+      state = await jobStep(job.id)
+      if (state === 'wait') await sleep('15s')
+    }
+    await attachStep(orderId, job.key, job.pic, job.id, state === 'done')
+  }
+  for (let start = 0; start < indexes.length; start += AT_ONCE) {
+    await Promise.allSettled(indexes.slice(start, start + AT_ONCE).map((i) => againStep(orderId, i)))
+  }
+}
+async function jobStep(jobId: string) {
+  'use step'
+  const { jobState } = await import('../lib/orders/bildplan')
+  return jobState(jobId)
+}
+async function attachStep(orderId: string, key: string, pic: number, jobId: string, done: boolean) {
+  'use step'
+  const { attachJob } = await import('../lib/orders/bildplan')
+  return attachJob(orderId, key, pic, jobId, done)
+}
+async function againStep(orderId: string, index: number) {
+  'use step'
+  const { renderOutput } = await import('../lib/orders/run')
+  return renderOutput(orderId, index, null, true)
+}
+againStep.maxRetries = 0
+
 async function readyStep(orderId: string) {
   'use step'
   const { readiness } = await import('../lib/orders/run')

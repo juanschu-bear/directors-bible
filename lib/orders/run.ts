@@ -18,8 +18,11 @@ import { captionFonts } from '../series/fonts.generated'
 import { FORMATS } from '../series/plan'
 import { createSeriesFor, startSeriesFor } from '../series/data'
 import { orderRenderScript } from './render-script'
+import { graphicsAss } from './graphics'
+import { graphicsAndSounds } from './pictures'
+import { chooseFree, freeFootageReady, orientationOf, searchFree, storeFree, type Extra, type FreeVideo } from './free-footage'
 import { orderFramesScript } from './frames-script'
-import { jsonOf, PLAN_SYSTEM } from './prompt'
+import { jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
 import { cleanTitle, cutParts, cutPlanSchema, fitFor, frameAt, groupsOf, lengthsOf, outputsOf, partsLength, sentences, shorterPlan, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderFrames, type OrderLength, type OrderOutput, type OrderSpec } from './shared'
 
 /**
@@ -31,10 +34,15 @@ const DICT = { de, en, es }
 const READ_SILENT_MS = 15 * 60 * 1000
 const L = (d: string, e: string, s: string): Txt => ({ de: d, en: e, es: s })
 
-export type OrderGroup = { clips: number[]; video?: number; length?: OrderLength; sources: string[]; title: string; parts: CutPart[]; crop: CutPlan['crop'] }
+/** What a video was cut from, kept so its pictures can be changed and the video cut again: the plan, every clip it could use, its length limit. */
+export type GroupCut = { plan: CutPlan; all: string[]; limit: number | null }
+export type OrderGroup = { clips: number[]; video?: number; length?: OrderLength; sources: string[]; title: string; parts: CutPart[]; crop: CutPlan['crop']; cut?: GroupCut; extras?: Record<string, Extra> }
 export type OrderPlan = { groups: OrderGroup[]; frames?: OrderFrames }
 type Row = { id: string; user_id: string; project_id: string; status: string; stage: string; wish: string; lang: Lang; clip_ids: string[]; spec: OrderSpec; plan: OrderPlan | null; outputs: OrderOutput[]; cut_session_id: string | null; series_id: string | null; error: string | null }
-type Clip = { id: string; name: string; duration: number; width: number; height: number; file_path: string; thumbnail_path: string | null; content_type: string; byte_size: number }
+type Clip = { id: string; name: string; duration: number; width: number; height: number; file_path: string; thumbnail_path: string | null; content_type: string; byte_size: number; folder?: string | null }
+/** The folder whose clips every project can use as pictures. */
+export const ARCHIVE_FOLDERS = ['Archiv', 'Archive', 'Archivo']
+const CLIP_COLS = 'id,name,duration,width,height,file_path,thumbnail_path,content_type,byte_size,folder'
 type Read = { clip_id: string; status: string; error: string | null; updated_at: string; summary: string; words: Word[]; measures: Measures | null; moments: Moment[] }
 
 async function load(id: string) {
@@ -87,7 +95,7 @@ export async function failOrder(id: string, error: string) {
 }
 async function clipsOf(userId: string, ids: string[]) {
   if (!ids.length) return [] as Clip[]
-  const { data, error } = await db().from('source_clips').select('id,name,duration,width,height,file_path,thumbnail_path,content_type,byte_size').eq('user_id', userId).in('id', ids).eq('status', 'ready').is('archived_at', null)
+  const { data, error } = await db().from('source_clips').select(CLIP_COLS).eq('user_id', userId).in('id', ids).eq('status', 'ready').is('archived_at', null)
   if (error) throw error
   return ids.map((id) => (data as Clip[]).find((c) => c.id === id)).filter((c): c is Clip => !!c)
 }
@@ -145,12 +153,17 @@ export async function planOrder(orderId: string, provider: AIProvider = new Anth
     let pictures: Clip[] = []
     let pictureReads: Read[] = []
     if (o.spec.broll) {
-      const { data, error } = await db().from('source_clips').select('id,name,duration,width,height,file_path,thumbnail_path,content_type,byte_size').eq('user_id', o.user_id).eq('project_id', o.project_id).eq('status', 'ready').is('archived_at', null).order('created_at', { ascending: false }).limit(60)
-      if (error) throw error
-      pictures = (data as Clip[]).filter((c) => !o.clip_ids.includes(c.id))
+      // The project's own clips and the archive, which every project can use.
+      const [own, archive] = await Promise.all([
+        db().from('source_clips').select(CLIP_COLS).eq('user_id', o.user_id).eq('project_id', o.project_id).eq('status', 'ready').is('archived_at', null).order('created_at', { ascending: false }).limit(60),
+        db().from('source_clips').select(CLIP_COLS).eq('user_id', o.user_id).in('folder', ARCHIVE_FOLDERS).eq('status', 'ready').is('archived_at', null).order('created_at', { ascending: false }).limit(40),
+      ])
+      if (own.error) throw own.error
+      if (archive.error) throw archive.error
+      pictures = [...(own.data as Clip[]), ...(archive.data as Clip[])].filter((c, i, list) => !o.clip_ids.includes(c.id) && list.findIndex((x) => x.id === c.id) === i)
       pictureReads = await readsOf(pictures.map((p) => p.id))
       // Material with a reading first: the director knows what is in it.
-      pictures = pictures.sort((a, b) => Number(!!pictureReads.find((r) => r.clip_id === b.id)?.summary) - Number(!!pictureReads.find((r) => r.clip_id === a.id)?.summary)).slice(0, 14)
+      pictures = pictures.sort((a, b) => Number(!!pictureReads.find((r) => r.clip_id === b.id)?.summary) - Number(!!pictureReads.find((r) => r.clip_id === a.id)?.summary)).slice(0, 24)
     }
     const session = o.cut_session_id ?? (await beginCut(o.user_id, o.project_id, o.spec.summary || clips[0]?.name || 'Director'))
     if (!o.cut_session_id) await save(orderId, { cut_session_id: session })
@@ -208,18 +221,19 @@ async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip
     const prompt = [
       `Videos to cut: ${n}.`,
       `Order: ${o.spec.summary || o.wish}`,
-      `Length limit per video: ${maxS ? `${maxS} s, aim for ${Math.round(maxS * 0.8)} to ${maxS} s` : 'none, keep everything that carries'}.${lengths.length > 1 ? ` Each video also comes in shorter lengths (${lengths.slice(1).map((l) => `${l} s`).join(', ')}), made from your ranking: rank every kept sentence.` : ''} Pauses out: ${o.spec.pauses}. Move in on the speaker: ${o.spec.zoom}. Pictures over the speaker: ${o.spec.broll && pictures.length > 0}. Captions: ${o.spec.captions.length > 0}.`,
+      `User language: ${LANG_NAME[o.lang]}. Write story, idea and why in ${LANG_NAME[o.lang]}.`,
+      `Length limit per video: ${maxS ? `${maxS} s, aim for ${Math.round(maxS * 0.8)} to ${maxS} s` : 'none, keep everything that carries'}.${lengths.length > 1 ? ` Each video also comes in shorter lengths (${lengths.slice(1).map((l) => `${l} s`).join(', ')}), made from your ranking: rank every kept sentence.` : ''} Pauses out: ${o.spec.pauses}. Move in on the speaker: ${o.spec.zoom}. Pictures over the speaker: ${o.spec.broll}. Free database for pictures: ${o.spec.broll && freeFootageReady() ? 'available' : 'not available'}. Captions: ${o.spec.captions.length > 0}.`,
       ...speaking.map((c, i) => {
         const r = reads.find((x) => x.clip_id === c.id)
         const moments = (r?.moments ?? []).map((m) => `  ${m.kind} ${m.from.toFixed(1)}-${m.to.toFixed(1)}: ${m.title}`).join('\n')
         return `Speaking clip ${i}: "${c.name}", ${Number(c.duration).toFixed(1)} s, ${c.width}x${c.height}\nSentences:\n${cutClips[i].sentences.map((s, k) => `  ${k}. [${s.from.toFixed(1)}-${s.to.toFixed(1)}] ${s.text}`).join('\n')}\nMoments:\n${moments || '  none'}`
       }),
-      pictures.length && o.spec.broll ? `Picture clips:\n${pictures.map((p, j) => { const r = pictureReads.find((x) => x.clip_id === p.id); const vis = (r?.moments ?? []).filter((m) => m.kind === 'visual').map((m) => `${m.from.toFixed(1)}-${m.to.toFixed(1)} ${m.title}`).join('; '); return `  ${speaking.length + j}. "${p.name}", ${Number(p.duration).toFixed(1)} s${r?.summary ? `, shows: ${r.summary.slice(0, 200)}` : ''}${vis ? `, pictures: ${vis}` : ''}` }).join('\n')}` : 'Picture clips: none',
+      pictures.length && o.spec.broll ? `Picture clips:\n${pictures.map((p, j) => { const r = pictureReads.find((x) => x.clip_id === p.id); const vis = (r?.moments ?? []).filter((m) => m.kind === 'visual').map((m) => `${m.from.toFixed(1)}-${m.to.toFixed(1)} ${m.title}`).join('; '); return `  ${speaking.length + j}. "${p.name}"${p.folder && ARCHIVE_FOLDERS.includes(p.folder) ? ' (archive)' : ''}, ${Number(p.duration).toFixed(1)} s${r?.summary ? `, shows: ${r.summary.slice(0, 200)}` : ''}${vis ? `, pictures: ${vis}` : ''}` }).join('\n')}` : 'Picture clips: none',
       'The images are the first frame of each speaking clip, in order.',
     ].join('\n\n')
     const images = (await Promise.all(speaking.map((c) => thumbBase64(c.thumbnail_path)))).filter((b): b is string => !!b).map((base64) => ({ base64, mime: 'image/jpeg' as const }))
     try {
-      const result = await provider.stream({ system: PLAN_SYSTEM, prompt, images, maxTokens: Math.min(16000, 3000 + 2500 * n) }, () => {})
+      const result = await provider.stream({ system: PLAN_SYSTEM, prompt, images, maxTokens: Math.min(24000, 3000 + (o.spec.broll ? 4000 : 2500) * n) }, () => {})
       const answer = jsonOf(result.text) as { cuts?: unknown[] }
       const cuts = Array.isArray(answer?.cuts) ? answer.cuts : [answer]
       const usable = (k: { clip: number; s: number }) => k.clip < speaking.length && !!cutClips[k.clip]?.sentences[k.s]
@@ -232,27 +246,100 @@ async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip
       for (const p of plans) if (!p.crop.length) p.crop = crop
     } catch (e) { console.error('order plan answer unreadable', e instanceof Error ? e.message : 'unknown') }
   }
+  // Pictures that are in none of the user's clips are looked for in the free database; what is not found keeps its graphic.
+  const extras = o.spec.broll ? await resolveSearches(o, plans, all, cutClips, provider) : {}
   return plans.flatMap((full, v) => lengths.map((length) => {
     const limit = length === 'full' ? null : length
     // A shorter length keeps the opening and the sentences the director ranked highest, in the order of the long version.
     const plan = limit !== null && limit !== maxS && full.keep.length ? shorterPlan(full, cutClips, limit, { pauses: o.spec.pauses, zoom: o.spec.zoom, broll: o.spec.broll }) : full
-    let parts = plan.keep.length ? cutParts(plan, cutClips, { pauses: o.spec.pauses, zoom: o.spec.zoom, broll: o.spec.broll, maxS: limit }) : []
     // Material without speech is not cut by sentences: each video plays its own window of the material, as long as the order allows.
-    if (!parts.length) parts = wholeParts(speaking.map((c) => Number(c.duration)), limit, v, n)
-    if (!parts.length) throw new Error('nothing_to_cut')
-    // Only the clips the film really uses are downloaded for it.
-    const used = [...new Set(parts.flatMap((p) => [p.source, ...(p.cover ? [p.cover.source] : [])]))].sort((a, b) => a - b)
-    const map = new Map(used.map((u, i) => [u, i]))
-    return {
-      clips: group,
-      video: v,
-      length,
-      sources: used.map((u) => all[u].id),
-      title: o.spec.captions.length ? plan.title.slice(0, 70) : '',
-      parts: parts.map((p) => ({ ...p, source: map.get(p.source)!, ...(p.cover ? { cover: { ...p.cover, source: map.get(p.cover.source)! } } : {}) })),
-      crop: plan.crop.filter((c) => map.has(c.clip)).map((c) => ({ ...c, clip: map.get(c.clip)! })),
-    }
+    return groupOf(o.spec, plan, all, cutClips, extras, limit, { clips: group, video: v, length }, () => wholeParts(speaking.map((c) => Number(c.duration)), limit, v, n))
   }))
+}
+
+/**
+ * Turns a plan into the video the render cuts: the exact parts, only the clips it really uses (those are downloaded for it), their framing.
+ * The plan and every clip it could use stay with the video, so its pictures can be changed later and the video cut again.
+ */
+export function groupOf(spec: OrderSpec, plan: CutPlan, all: { id: string }[], cutClips: CutClip[], extras: Record<string, Extra>, limit: number | null, base: Pick<OrderGroup, 'clips' | 'video' | 'length'>, whole?: () => CutPart[]): OrderGroup {
+  let parts = plan.keep.length ? cutParts(plan, cutClips, { pauses: spec.pauses, zoom: spec.zoom, broll: spec.broll, maxS: limit }) : []
+  if (!parts.length && whole) parts = whole()
+  if (!parts.length) throw new Error('nothing_to_cut')
+  const used = [...new Set(parts.flatMap((p) => [p.source, ...(p.cover ? [p.cover.source] : [])]))].sort((a, b) => a - b)
+  const map = new Map(used.map((u, i) => [u, i]))
+  return {
+    ...base,
+    cut: { plan, all: all.map((c) => c.id), limit },
+    extras,
+    sources: used.map((u) => all[u].id),
+    title: spec.captions.length ? plan.title.slice(0, 70) : '',
+    parts: parts.map((p) => ({ ...p, source: map.get(p.source)!, ...(p.cover ? { cover: { ...p.cover, source: map.get(p.cover.source)! } } : {}) })),
+    crop: plan.crop.filter((c) => map.has(c.clip)).map((c) => ({ ...c, clip: map.get(c.clip)! })),
+  }
+}
+
+/** The clips a plan can use, in the plan's numbering, with what the cut needs of them: length and, for speaking clips, their words. */
+export async function cutClipsOf(userId: string, cut: GroupCut, extras: Record<string, Extra> = {}): Promise<{ all: { id: string }[]; cutClips: CutClip[] }> {
+  const own = await clipsOf(userId, cut.all.filter((id) => !id.startsWith('x:')))
+  const speaking = new Set(cut.plan.keep.map((k) => cut.all[k.clip]))
+  const reads = await readsOf([...speaking].filter((id) => id && !id.startsWith('x:')))
+  const cutClips = cut.all.map((id) => {
+    const e = extras[id], c = own.find((x) => x.id === id)
+    const words = speaking.has(id) ? (reads.find((r) => r.clip_id === id)?.words ?? []) : []
+    // A clip that is gone counts as 0 seconds long: no picture is taken from it any more.
+    return { duration: e ? e.duration : c ? Number(c.duration) : 0, words, sentences: sentences(words), video: !!(e || c) }
+  })
+  return { all: cut.all.map((id) => ({ id })), cutClips }
+}
+
+/**
+ * Every picture of the plans that asked for a search: the hits of each search are looked at at once, the chosen clip is copied into the
+ * user's storage and becomes 1 more clip the cut can use. A search that finds nothing (or no free database) leaves a gap with its graphic.
+ */
+async function resolveSearches(o: Row, plans: CutPlan[], all: Clip[], cutClips: CutClip[], provider: AIProvider): Promise<Record<string, Extra>> {
+  const extras: Record<string, Extra> = {}
+  const wanted = plans.flatMap((p) => p.broll.filter((b) => b.kind === 'search'))
+  if (!wanted.length) return extras
+  const key = (q?: string) => (q ?? '').toLowerCase().trim()
+  const queries = [...new Set(wanted.map((b) => key(b.query)).filter(Boolean))].slice(0, 6)
+  const index = new Map<string, number>()
+  if (freeFootageReady() && queries.length) {
+    try {
+      const { width, height } = FORMATS[o.spec.formats[0]]
+      const hits = await Promise.all(queries.map((q) => searchFree(q, orientationOf(width, height)).catch(() => [] as FreeVideo[])))
+      const items = queries.map((q, i) => ({ query: q, idea: wanted.find((b) => key(b.query) === q)?.idea ?? q, hits: hits[i] })).filter((x) => x.hits.length)
+      const picks = await chooseFree(provider, items)
+      for (const [i, pick] of picks.entries()) {
+        if (!pick) continue
+        const id = `x:pexels-${pick.id}`
+        const extra = extras[id] ?? (await storeFree(db(), o.user_id, pick).catch(() => null))
+        if (!extra) continue
+        extras[id] = extra
+        if (!all.some((c) => c.id === id)) {
+          all.push({ id, name: extra.name, duration: extra.duration, width: extra.width, height: extra.height, file_path: extra.path, thumbnail_path: extra.preview, content_type: 'video/mp4', byte_size: 0 })
+          cutClips.push({ duration: extra.duration, words: [], sentences: [], video: true })
+        }
+        index.set(items[i].query, all.findIndex((c) => c.id === id))
+      }
+    } catch (e) { console.error('order free footage failed', e instanceof Error ? e.message : 'unknown') }
+  }
+  for (const b of wanted) {
+    const at = index.get(key(b.query))
+    if (at === undefined) { b.kind = 'gap'; continue }
+    // A found clip starts a moment in, where it has settled, and leaves room for the whole picture.
+    b.kind = 'clip'; b.clip = at; b.from = Math.max(0, Math.min(1, cutClips[at].duration - b.dur - 0.5))
+  }
+  return extras
+}
+
+/** The clips a video is cut from, in the order of its sources: the user's own clips and the clips copied from the free database. */
+async function sourcesOf(userId: string, g: OrderGroup): Promise<Clip[]> {
+  const own = await clipsOf(userId, g.sources.filter((id) => !id.startsWith('x:')))
+  return g.sources.map((id) => {
+    const e = g.extras?.[id]
+    if (e) return { id, name: e.name, duration: e.duration, width: e.width, height: e.height, file_path: e.path, thumbnail_path: e.preview, content_type: 'video/mp4', byte_size: 0 }
+    return own.find((c) => c.id === id)
+  }).filter((c): c is Clip => !!c)
 }
 
 type Feed = ReturnType<typeof cutFeed>
@@ -386,21 +473,22 @@ function timelineEvents(g: OrderGroup, reads: Read[], frames: OrderFrames, spec:
  * Renders 1 version. Several run at once; the cutting table can follow only 1 timeline, so the lead render of each round (`after` is the
  * lead before it, null for the others) shows its cut piece by piece, the others report when they start, finish or fail.
  */
-export async function renderOutput(orderId: string, index: number, after: number | null = index - 1) {
+export async function renderOutput(orderId: string, index: number, after: number | null = index - 1, again = false) {
   const o = await load(orderId)
   const out = o.outputs[index]
-  if (!out || out.status !== 'queued' || o.status !== 'running' || !o.plan) return
-  const lead = after !== null
+  // Cutting a version again after its pictures changed works on a finished order too; it does not report to the cutting table any more.
+  if (!out || out.status !== 'queued' || !(o.status === 'running' || (again && o.status === 'done')) || !o.plan) return
+  const lead = after !== null && !again
   const mark = (patch: Partial<OrderOutput>) => patchOutput(orderId, index, patch)
   await mark({ status: 'rendering' })
-  const session = o.cut_session_id
+  const session = again ? null : o.cut_session_id
   const feed = cutFeed(o.user_id, session)
   try {
     const g = o.plan.groups.find((x) => videoKey(x) === videoKey(out))
     if (!g) throw new Error('plan_missing')
-    const clips = await clipsOf(o.user_id, g.sources)
+    const clips = await sourcesOf(o.user_id, g)
     if (clips.length !== g.sources.length) throw new Error('clip_missing')
-    const reads = await readsOf(g.sources)
+    const reads = await readsOf(g.sources.filter((id) => !id.startsWith('x:')))
     // A new video of the order gets the table: its own timeline with its own pictures. Other formats of the same video keep the table as it is.
     const before = lead && after! >= 0 ? o.outputs[after!] : null
     if (before && videoKey(before) !== videoKey(out)) {
@@ -413,6 +501,8 @@ export async function renderOutput(orderId: string, index: number, after: number
     const words = wordsOnTimeline(g.parts.map((p) => ({ from: p.from, to: p.to, words: reads.find((r) => r.clip_id === g.sources[p.source])?.words ?? [] })))
     const duration = partsLength(g.parts)
     const ass = out.style ? buildAss({ width, height, duration, words, style: out.style, title: g.title }) : ''
+    const { items, sfx } = graphicsAndSounds(g.parts)
+    const gfx = graphicsAss({ width, height, items })
     let music: { url: string; gain: number } | undefined, musicLabel = ''
     if (o.spec.musicId) {
       const { data: track } = await db().from('music_tracks').select('name,file_path').eq('id', o.spec.musicId).eq('user_id', o.user_id).maybeSingle()
@@ -425,17 +515,19 @@ export async function renderOutput(orderId: string, index: number, after: number
     if (upThumb.error) throw upThumb.error
     const frames = session ? await cutUploads(o.user_id, session, Array.from({ length: 6 }, (_, i) => `o${index}-f${i}.jpg`)) : []
     const result = JSON.parse((await runMediaScript(orderRenderScript, {
-      sources: await Promise.all(clips.map((c) => signed(c.file_path))), parts: g.parts, width, height, fits, ass, fonts: captionFonts, music, speech: words.length > 0,
+      sources: await Promise.all(clips.map((c) => signed(c.file_path))), parts: g.parts, width, height, fits, ass, gfx, sfx, look: true, fonts: captionFonts, music, speech: words.length > 0,
       upload: up.data.signedUrl, thumbUpload: upThumb.data.signedUrl, thumbAt: 1.2, frameUploads: frames.map((f) => f.url),
-    }, { vcpus: 4, onLine: (line) => { if (lead && line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null }
+    }, { vcpus: 4, timeout: 720000, onLine: (line) => { if (lead && line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null }
     const subtitles = !out.style ? 'none' : ['cinema', 'quote', 'quiet', 'type', 'board'].includes(out.style) ? 'sentences' : 'words'
     const { error: ve } = await db().from('variants').insert({
       id: variantId, user_id: o.user_id, project_id: o.project_id, title: out.title, hook: g.title.slice(0, 80), format: formatOf(width, height), duration: result.duration, width, height, subtitles,
-      music_id: music ? o.spec.musicId : null, music_label: musicLabel.slice(0, 120), plan: { order: o.id, output: out.key, parts: g.parts },
+      music_id: music ? o.spec.musicId : null, music_label: musicLabel.slice(0, 120), plan: { order: o.id, output: out.key, parts: g.parts }, ...(again && out.variantId ? { replaces: out.variantId } : {}),
       source: 'render', status: 'new', file_path: filePath, thumbnail_path: thumbPath, content_type: 'video/mp4', byte_size: result.bytes,
     })
     if (ve) throw ve
-    await mark({ status: 'ready', variantId, duration: result.duration })
+    // The new cut takes the place of the old one in the gallery; the old one stays as history, out of sight.
+    if (again && out.variantId) await db().from('variants').update({ archived_at: new Date().toISOString() }).eq('id', out.variantId).eq('user_id', o.user_id)
+    await mark({ status: 'ready', variantId, duration: result.duration, changed: false })
     feed.push(
       ...(lead && frames.length ? [{ step: 'check' as const, kind: 'sheet', data: { frames: frames.map((f) => f.path) } }] : []),
       ...(lead && result.lufs !== null ? [{ step: 'check' as const, kind: 'loudness', data: { lufs: result.lufs, target: -14 } }] : []),

@@ -1,0 +1,67 @@
+import { PICTURE_FORMS, type CutPart, type CutPlan, type Picture, type PictureForm } from './shared'
+import type { GraphicItem } from './graphics'
+
+/** Pure rules for the pictures of a video: changing a picture in the plan, the sounds and graphics a cut carries, the clip to copy, the prompt of a gap. */
+
+export type PictureChange = { kind: 'alt'; n: number } | { kind: 'form'; form: PictureForm } | { kind: 'graphic' } | { kind: 'remove' }
+
+/** Applies 1 change to a picture of the plan in memory. The picture it replaces goes into the alternatives, so it can come back. */
+export function applyChange(plan: CutPlan, pic: number, change: PictureChange, speakingIdx: Set<number>): CutPlan {
+  const b = plan.broll[pic]
+  if (!b) throw new Error('picture_missing')
+  // Without a picture the speaker is seen over the whole sentence.
+  if (change.kind === 'remove') return { ...plan, broll: plan.broll.filter((_, i) => i !== pic) }
+  const next: Picture = { ...b, alts: [...b.alts] }
+  const current = b.clip !== undefined && (b.kind === 'clip' || b.kind === 'same') ? { clip: b.clip, from: b.from } : null
+  if (change.kind === 'alt') {
+    const a = b.alts[change.n]
+    if (!a) throw new Error('alternative_missing')
+    next.kind = speakingIdx.has(a.clip) ? 'same' : 'clip'
+    next.clip = a.clip; next.from = a.from
+    if (next.form === 'graphic') next.form = 'full'
+    next.alts = [...(current ? [current] : []), ...b.alts.filter((_, i) => i !== change.n)].slice(0, 3)
+  } else if (change.kind === 'graphic') {
+    if (!b.graphic) throw new Error('graphic_missing')
+    next.kind = 'graphic'; next.form = 'graphic'
+    next.alts = [...(current ? [current] : []), ...b.alts].slice(0, 3)
+  } else {
+    if (!PICTURE_FORMS.includes(change.form)) throw new Error('form_invalid')
+    if (change.form === 'graphic') return applyChange(plan, pic, { kind: 'graphic' }, speakingIdx)
+    if (b.kind === 'graphic' || b.kind === 'gap') {
+      // A graphic turned back into footage takes the first alternative.
+      if (!b.alts.length) throw new Error('footage_missing')
+      return applyChange({ ...plan, broll: plan.broll.map((x, i) => (i === pic ? { ...x, form: change.form } : x)) }, pic, { kind: 'alt', n: 0 }, speakingIdx)
+    }
+    next.form = change.form
+  }
+  return { ...plan, broll: plan.broll.map((x, i) => (i === pic ? next : x)) }
+}
+
+/** The graphics of a video and its sounds: a whoosh into every picture, a hit under every graphic, never 2 sounds closer than a second. */
+export function graphicsAndSounds(parts: CutPart[]) {
+  const items: GraphicItem[] = [], sfx: { t: number; kind: 'whoosh' | 'hit' }[] = []
+  let t = 0
+  for (const p of parts) {
+    const d = p.to - p.from
+    const sound = p.graphic ? { t, kind: 'hit' as const } : p.cover ? { t: Math.max(0, t - 0.3), kind: 'whoosh' as const } : null
+    if (p.graphic) items.push({ at: t, dur: d, g: p.graphic })
+    if (sound && !sfx.some((x) => Math.abs(x.t - sound.t) < 1)) sfx.push({ t: Math.round(sound.t * 100) / 100, kind: sound.kind })
+    t += d
+  }
+  return { items, sfx }
+}
+
+/** The file to copy: an mp4 whose short side is at least 720 pixels, as small as that allows; otherwise the largest there is. */
+export function pickFile(v: { video_files: { file_type: string; width: number | null; height: number | null; link: string; quality: string | null }[] }) {
+  const mp4 = v.video_files.filter((f) => f.file_type === 'video/mp4' && f.width && f.height)
+  const short = (f: (typeof mp4)[number]) => Math.min(f.width!, f.height!)
+  const good = mp4.filter((f) => short(f) >= 720).sort((a, b) => short(a) - short(b))
+  return good[0] ?? mp4.sort((a, b) => short(b) - short(a))[0] ?? null
+}
+
+/** The prompt for a generated picture: 1 continuous description, from the idea and the search words, made for a picture without text. */
+export function gapPrompt(b: Picture, vertical: boolean) {
+  const what = [b.query, b.idea].filter(Boolean).join('. ')
+  return `${what}. Realistic, cinematic footage with natural light and gentle camera movement, ${vertical ? 'vertical framing' : 'wide framing'}, no text, no logos, nobody looks into the camera.`.slice(0, 900)
+}
+

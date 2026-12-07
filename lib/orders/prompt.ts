@@ -1,7 +1,7 @@
 import { CAPTION_INFO, CAPTION_STYLES } from '../series/captions'
 import type { Lang } from './shared'
 
-const LANG_NAME: Record<Lang, string> = { de: 'German', en: 'English', es: 'Spanish' }
+export const LANG_NAME: Record<Lang, string> = { de: 'German', en: 'English', es: 'Spanish' }
 
 /** Finds the JSON object in a model answer, with or without a code fence around it. */
 export function jsonOf(text: string): unknown {
@@ -51,15 +51,23 @@ Caption styles:
 ${styleList(o.styleNames)}`
 }
 
-export const PLAN_SYSTEM = `You are the director of a video platform. You cut spoken material into finished videos. You get the transcript as numbered sentences per clip, the moments found in it, the other clips that can serve as pictures, the order, and how many different videos to cut.
+export const PLAN_SYSTEM = `You are the director of a video platform. You cut spoken material into finished videos. You get the transcript as numbered sentences per clip, the moments found in it, the other clips that can serve as pictures (archive clips belong to every project), the order, and how many different videos to cut.
 Rules for every cut:
 - keep: the sentences that stay, in the order they play. Usually the clip's own order. Drop false starts, repeated attempts, filler-only sentences, and anything that does not carry. With a length limit, keep the strongest stretch that still tells something whole, use most of the time (aim for at least 80 % of the limit when the material has enough that carries), and stay under the limit.
 - The first kept sentence must make people stay: start with the strongest line if the material allows it without breaking the meaning.
 - zoom: indexes into keep (0-based) of the sentences where the camera moves in on the speaker: the punchlines and key statements, at most every third sentence, never 2 in a row.
-- broll: only from the listed picture clips, never from the clip that is speaking. at = index into keep. from = second in the picture clip, dur = 2 to 5 seconds. Only where the picture really shows what the sentence talks about. None is better than a wrong one.
+- story: read the whole transcript before choosing anything. about: 1 sentence, what this video says and why it matters to the viewer. beats: the 2 to 4 sections this video moves through, in the order they play, each with a short name and at = index into keep where it starts.
+- broll, only when pictures over the speaker are on: pictures that lie over the speaker while the voice goes on. Choose them from what the whole video says and where the story stands, never from a single word. At most every second kept sentence, never 3 in a row, and the speaker is seen within the first 6 seconds. Each picture:
+  at = index into keep; dur = 2 to 5 seconds;
+  kind: "clip" a listed picture clip (clip = its number, from = second in it); "same" another moment of a speaking clip that shows something else, like a listener reacting (clip = the speaking clip, from at least 3 s away from the sentence, x = where that person stands, 0 left to 1 right); "search" when no listed clip shows it and the free database is available (query = 2 to 5 English words that describe the picture, like "climber alone on cliff"); "graphic" when a number, a sum, a date, a short quote or the name of an offer carries the moment (graphic = {"type":"number"|"quote"|"card","text": at most 6 words,"sub": at most 8 words});
+  form: "full" the picture fills the frame; "split" the picture above and the speaker below, for reactions and the person being talked about; "circle" the picture fills the frame and the speaker stays small in a circle, when the speaker should stay present; "graphic" only with kind graphic;
+  idea: what the picture must carry, 1 sentence; why: why it fits this moment of the story, 1 sentence;
+  every "search" also gets a graphic, used when nothing fitting is found;
+  alts: up to 2 other listed clips that could carry it too ({"clip","from"}).
+  None is better than a wrong one.
 - crop: for every speaking clip, how a vertical or square version frames it, from its picture: "cover" with x (0 left, 0.5 middle, 1 right) on the main person, or "frame" when 2 people sit far apart and both must stay visible.
 - title: a short board for the first seconds in the language spoken in the material, at most 6 words, the reason to keep watching; "" when the order has no captions.
 - rank: only when the order asks for shorter lengths: every index into keep (0-based) once, from the most important sentence to the least. A shorter version keeps the first sentence and then the highest ranked ones that fit, played in keep order, so rank the sentences that carry the story first and the ones it can lose last.
 Several videos: cut exactly as many as asked. Each one tells its own thing: other sentences (a sentence goes into only 1 video, unless the material is too short to fill them all), its own strongest first line, its own title. Order them from strongest to weakest.
 Answer with 1 JSON object and nothing else, with 1 entry in "cuts" per video:
-{"cuts":[{"title":"...","keep":[{"clip":0,"s":0}],"zoom":[2],"broll":[{"at":3,"clip":1,"from":4.5,"dur":3}],"crop":[{"clip":0,"mode":"cover","x":0.5}],"rank":[0,3,1,2]}]}`
+{"cuts":[{"title":"...","story":{"about":"...","beats":[{"name":"...","at":0}]},"keep":[{"clip":0,"s":0}],"zoom":[2],"broll":[{"at":3,"kind":"clip","clip":1,"from":4.5,"dur":3,"form":"full","idea":"...","why":"...","alts":[]}],"crop":[{"clip":0,"mode":"cover","x":0.5}],"rank":[0,3,1,2]}]}`

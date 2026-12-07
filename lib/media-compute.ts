@@ -12,21 +12,22 @@ function lineSplitter(onLine:(line:string)=>void){let rest='';return{push(chunk:
  * Runs a media script in isolated compute and gives back its result file. With onLine, every line the script prints is handed over
  * the moment it is printed, so a long render can report each step while it works (the sandbox streams the output of a detached command).
  */
-export async function runMediaScript(script:string,input:unknown,o:{vcpus?:2|4;onLine?:(line:string)=>void}={}):Promise<Buffer>{
+export async function runMediaScript(script:string,input:unknown,o:{vcpus?:2|4;onLine?:(line:string)=>void;timeout?:number}={}):Promise<Buffer>{
  if(!process.env.VERCEL){
   const dir=await mkdtemp(join(tmpdir(),'directors-media-'))
   try{
    await writeFile(join(dir,'worker.cjs'),script);await writeFile(join(dir,'input.json'),JSON.stringify(input),{mode:0o600})
    await new Promise<void>((resolve,reject)=>{
     const child=spawn(process.execPath,[join(dir,'worker.cjs')],{cwd:dir,env:{...process.env,FFMPEG_PATH:process.env.FFMPEG_PATH??'ffmpeg'}})
-    const lines=lineSplitter((l)=>o.onLine?.(l)),timer=setTimeout(()=>child.kill('SIGKILL'),240000)
+    const lines=lineSplitter((l)=>o.onLine?.(l)),timer=setTimeout(()=>child.kill('SIGKILL'),o.timeout??240000)
     let err='';child.stdout.setEncoding('utf8');child.stdout.on('data',(c:string)=>lines.push(c));child.stderr.setEncoding('utf8');child.stderr.on('data',(c:string)=>{err=(err+c).slice(-4000)})
     child.on('error',reject);child.on('close',(code)=>{clearTimeout(timer);lines.end();if(code===0)resolve();else{console.error('media script failed',err);reject(new Error('media_processing_failed'))}})
    })
    return await readFile(join(dir,'result.json'))
   }finally{await rm(dir,{recursive:true,force:true})}
  }
- const sandbox=await Sandbox.create({image:'vercel/sandbox/node:22',timeout:300000,resources:{vcpus:o.vcpus??2}})
+ // A render with its look and finish can take longer than the default 5 minutes; the sandbox is billed only for the time it runs.
+ const sandbox=await Sandbox.create({image:'vercel/sandbox/node:22',timeout:o.timeout??300000,resources:{vcpus:o.vcpus??2}})
  try{
   const install=await sandbox.runCommand('npm',['install','--no-audit','--no-fund','ffmpeg-static@5.3.0']);if(install.exitCode!==0)throw new Error('ffmpeg_install_failed')
   await sandbox.writeFiles([{path:'worker.cjs',content:Buffer.from(script)},{path:'input.json',content:Buffer.from(JSON.stringify(input))}])
