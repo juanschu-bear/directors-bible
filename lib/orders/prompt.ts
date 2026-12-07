@@ -71,3 +71,11 @@ Rules for every cut:
 Several videos: cut exactly as many as asked. Each one tells its own thing: other sentences (a sentence goes into only 1 video, unless the material is too short to fill them all), its own strongest first line, its own title. Order them from strongest to weakest.
 Answer with 1 JSON object and nothing else, with 1 entry in "cuts" per video:
 {"cuts":[{"title":"...","story":{"about":"...","beats":[{"name":"...","at":0}]},"keep":[{"clip":0,"s":0}],"zoom":[2],"broll":[{"at":3,"kind":"clip","clip":1,"from":4.5,"dur":3,"form":"full","idea":"...","why":"...","alts":[]}],"crop":[{"clip":0,"mode":"cover","x":0.5}],"rank":[0,3,1,2]}]}`
+
+/** The second look at the material: for a narrower version, where the person who speaks each kept sentence stands. */
+export const FRAMING_SYSTEM = `You frame wide recordings for vertical and square videos. Several people can be in the picture, and only the one who speaks is kept in the frame.
+You get 1 picture per spoken sentence, taken from the middle of that sentence, in order, and the text of each sentence with the sentence before and after it in the recording.
+For every picture, find the person who speaks that sentence and give the horizontal place of their face: 0 is the left edge of the picture, 0.5 the middle, 1 the right edge.
+Signs of the speaker: an open or moving mouth, hands that go with the words, the others looking at that person, a small microphone on the clothes, and what is said (a question and its answer usually come from 2 people; the same person tends to go on across sentences).
+When the speaker is not in the picture or you can't tell who it is, give null; never guess between 2 people.
+Answer with 1 JSON object and nothing else: {"x":[0.62,null,0.18]} with exactly 1 entry per picture, in order.`

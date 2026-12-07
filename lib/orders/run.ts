@@ -1,4 +1,5 @@
 import 'server-only'
+import { z } from 'zod'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import de from '@/app/[lang]/dictionaries/de.json'
 import en from '@/app/[lang]/dictionaries/en.json'
@@ -22,8 +23,8 @@ import { graphicsAss } from './graphics'
 import { clearUnderTitle, graphicsAndSounds } from './pictures'
 import { chooseFree, freeFootageReady, orientationOf, searchFree, storeFree, type Extra, type FreeVideo } from './free-footage'
 import { orderFramesScript } from './frames-script'
-import { jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
-import { cleanTitle, cutParts, cutPlanSchema, fitFor, frameAt, groupsOf, lengthsOf, outputsOf, partsLength, sentences, shorterPlan, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderFrames, type OrderLength, type OrderOutput, type OrderSpec } from './shared'
+import { FRAMING_SYSTEM, jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
+import { cleanTitle, cutParts, cutPlanSchema, fitFor, frameAt, groupsOf, lengthsOf, outputsOf, partsLength, sentences, shorterPlan, steadyFraming, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderFrames, type OrderLength, type OrderOutput, type OrderSpec } from './shared'
 
 /**
  * The director in the cloud. It waits until the clips are read, plans the cut with the model, renders every version on its own,
@@ -174,7 +175,7 @@ export async function planOrder(orderId: string, provider: AIProvider = new Anth
     const planned: OrderGroup[] = []
     const [frames] = await Promise.all([
       lookThrough(o, session, feed, clips, reads, o.spec.broll ? pictures : []),
-      (async () => { for (const g of groups) planned.push(...(await planGroup(o, g.map((i) => clips[i]), reads, pictures, pictureReads, provider, g))) })(),
+      (async () => { for (const g of groups) planned.push(...(await planGroup(o, session, feed, g.map((i) => clips[i]), reads, pictures, pictureReads, provider, g))) })(),
     ])
     const styleNames = DICT[o.lang].series.styleNames as Record<string, string>
     const outputs = outputsOf(o.spec, clips.map((c) => c.name), o.lang, styleNames)
@@ -201,7 +202,7 @@ async function thumbBase64(path: string | null) {
  * The model plans the videos of a group of clips: 1 cut per video, each with its own sentences. If its answer cannot be read,
  * the sentences are shared out in order, so every video still gets its own part of the material: never nothing.
  */
-async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip[], pictureReads: Read[], provider: AIProvider, group: number[]): Promise<OrderGroup[]> {
+async function planGroup(o: Row, session: string, feed: Feed, speaking: Clip[], reads: Read[], pictures: Clip[], pictureReads: Read[], provider: AIProvider, group: number[]): Promise<OrderGroup[]> {
   const all = [...speaking, ...pictures]
   const n = Math.max(1, o.spec.videos ?? 1)
   const cutClips: CutClip[] = all.map((c) => {
@@ -245,6 +246,11 @@ async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip
       const crop = plans.find((p) => p.crop.length)?.crop ?? []
       for (const p of plans) if (!p.crop.length) p.crop = crop
     } catch (e) { console.error('order plan answer unreadable', e instanceof Error ? e.message : 'unknown') }
+    // A narrower version follows the person who speaks. If this look fails, every clip keeps the framing the director gave it.
+    try {
+      const changes = await followSpeakers(o, session, speaking, cutClips, plans, provider)
+      if (changes) feed.push({ step: 'select', kind: 'log', data: { text: L(`Der Ausschnitt folgt dem, der spricht: ${changes} Wechsel`, `The framing follows whoever speaks: ${changes} changes`, `El encuadre sigue a quien habla: ${changes} cambios`) } })
+    } catch (e) { console.error('order framing failed', e instanceof Error ? e.message : 'unknown') }
   }
   // Pictures that are in none of the user's clips are looked for in the free database; what is not found keeps its graphic.
   const extras = o.spec.broll ? await resolveSearches(o, plans, all, cutClips, provider) : {}
@@ -255,6 +261,52 @@ async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip
     // Material without speech is not cut by sentences: each video plays its own window of the material, as long as the order allows.
     return groupOf(o.spec, plan, all, cutClips, extras, limit, { clips: group, video: v, length }, () => wholeParts(speaking.map((c) => Number(c.duration)), limit, v, n))
   }))
+}
+
+const MAX_FRAMED = 40
+
+/**
+ * Where the speaker of every kept sentence stands, for a version narrower than its clip: a wide picture with 2 people far apart can't
+ * show both, so each sentence is framed on the person who speaks it. 1 sharper picture from the middle of each kept sentence, and the
+ * model names the place of the speaker's face; the cut follows with a hard cut where the speaker changes, and stays put on small moves.
+ * Returns how often the framing changes in the first video. Without pictures or a readable answer nothing changes.
+ */
+async function followSpeakers(o: Row, session: string, speaking: Clip[], cutClips: CutClip[], plans: CutPlan[], provider: AIProvider): Promise<number> {
+  const narrowest = Math.min(...o.spec.formats.map((f) => FORMATS[f].width / FORMATS[f].height))
+  const wide = (i: number) => i < speaking.length && Number(speaking[i].width) / Math.max(1, Number(speaking[i].height)) > narrowest + 0.1
+  const keyOf = (k: { clip: number; s: number }) => `${k.clip}:${k.s}`
+  const asked = [...new Map(plans.flatMap((p) => p.keep).filter((k) => wide(k.clip) && cutClips[k.clip]?.sentences[k.s]).map((k) => [keyOf(k), { clip: k.clip, s: k.s }])).values()].slice(0, MAX_FRAMED)
+  if (asked.length < 2) return 0
+  const uploads = await cutUploads(o.user_id, session, asked.map((_, i) => `who${i}.jpg`))
+  const used = new Set(asked.map((k) => k.clip))
+  const sources = await Promise.all(speaking.map((c, i) => (used.has(i) ? signed(c.file_path) : '')))
+  const got: (string | null)[] = asked.map(() => null)
+  await runMediaScript(orderFramesScript, { sources, width: 640, shots: asked.map((k, i) => { const x = cutClips[k.clip].sentences[k.s]; return { source: k.clip, t: (x.from + x.to) / 2, url: uploads[i].url } }) }, {
+    onLine: (line) => {
+      if (!line.startsWith('@@')) return
+      try { const m = JSON.parse(line.slice(2)) as { k: string; i: number }; if (m.k === 'shot' && m.i >= 0 && m.i < asked.length) got[m.i] = uploads[m.i].path } catch { /* a broken line is skipped */ }
+    },
+  })
+  const pictures = await Promise.all(got.map((path) => thumbBase64(path)))
+  const shown = asked.map((k, i) => ({ k, b: pictures[i] })).filter((x): x is { k: { clip: number; s: number }; b: string } => !!x.b)
+  if (shown.length < 2) return 0
+  const said = (clip: number, s: number) => (cutClips[clip].sentences[s]?.text ?? '').slice(0, 180)
+  const prompt = shown.map(({ k }, i) => `Picture ${i + 1}, clip ${k.clip}: "${said(k.clip, k.s)}"\n  before: "${said(k.clip, k.s - 1)}"\n  after: "${said(k.clip, k.s + 1)}"`).join('\n')
+  const result = await provider.stream({ system: FRAMING_SYSTEM, prompt, images: shown.map((x) => ({ base64: x.b, mime: 'image/jpeg' as const })), maxTokens: 2000 }, () => {})
+  const read = z.object({ x: z.array(z.number().min(0).max(1).nullable()) }).safeParse(jsonOf(result.text))
+  if (!read.success) return 0
+  const where = new Map(shown.map((x, i) => [keyOf(x.k), read.data.x[i] ?? null]))
+  if (![...where.values()].some((x) => x !== null)) return 0
+  let first = 0
+  plans.forEach((p, v) => {
+    const base = (clip: number) => p.crop.find((c) => c.clip === clip)?.x ?? 0.5
+    const xs = steadyFraming(p.keep.map((k) => ({ clip: k.clip, x: wide(k.clip) ? (where.get(keyOf(k)) ?? null) : null })), base)
+    p.keep = p.keep.map((k, i) => (wide(k.clip) ? { ...k, x: xs[i] } : k))
+    // Following the speaker replaces showing the whole wide picture small: the clip is filled and framed on whoever speaks.
+    p.crop = p.crop.map((c) => (wide(c.clip) ? { ...c, mode: 'cover' as const } : c))
+    if (v === 0) first = xs.filter((x, i) => i > 0 && p.keep[i].clip === p.keep[i - 1].clip && wide(p.keep[i].clip) && x !== xs[i - 1]).length
+  })
+  return first
 }
 
 /**

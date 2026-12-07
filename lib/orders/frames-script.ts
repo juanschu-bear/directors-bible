@@ -7,7 +7,7 @@ const fs=require('node:fs');const {pipeline}=require('node:stream/promises');con
  const p=JSON.parse(fs.readFileSync('input.json','utf8'));
  const ff=process.env.FFMPEG_PATH||require('ffmpeg-static');
  const say=(o)=>process.stdout.write('@@'+JSON.stringify(o)+'\n');
- const grab=(file,t,out)=>new Promise((ok,bad)=>{const c=spawn(ff,['-hide_banner','-loglevel','error','-ss',String(Math.max(0,t)),'-i',file,'-frames:v','1','-vf','scale=360:-2','-q:v','5','-y',out]);const k=setTimeout(()=>c.kill('SIGKILL'),60000);c.on('error',bad);c.on('close',(code)=>{clearTimeout(k);code===0&&fs.existsSync(out)?ok():bad(Error('frame_failed'))})});
+ const grab=(file,t,out)=>new Promise((ok,bad)=>{const c=spawn(ff,['-hide_banner','-loglevel','error','-ss',String(Math.max(0,t)),'-i',file,'-frames:v','1','-vf','scale='+(p.width||360)+':-2','-q:v','5','-y',out]);const k=setTimeout(()=>c.kill('SIGKILL'),60000);c.on('error',bad);c.on('close',(code)=>{clearTimeout(k);code===0&&fs.existsSync(out)?ok():bad(Error('frame_failed'))})});
  const put=async(url,file)=>{const r=await fetch(url,{method:'PUT',headers:{'Content-Type':'image/jpeg'},body:fs.readFileSync(file)});if(!r.ok)throw Error('upload_failed')};
  // The clips in the order their pictures are asked for: the first clip's pictures go out while the next clip still loads.
  const order=[...new Set(p.shots.map((s)=>s.source))];

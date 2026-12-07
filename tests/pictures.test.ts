@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cutParts, cutPlanSchema, pictureSchema, shorterPlan, type CutClip, type CutPlan } from '../lib/orders/shared'
+import { cutParts, cutPlanSchema, pictureSchema, shorterPlan, steadyFraming, type CutClip, type CutPlan } from '../lib/orders/shared'
 import { applyChange, clearUnderTitle, gapPrompt, graphicsAndSounds, pickFile } from '../lib/orders/pictures'
 import { countable, graphicsAss, quoted } from '../lib/orders/graphics'
 import { orderRenderScript } from '../lib/orders/render-script'
@@ -120,6 +120,19 @@ test('under the title board a graphic plays without the circle and a circle pict
   assert.equal(out[2].cover?.form, 'full')
   assert.equal(out[3].graphic?.circle, true)
   assert.equal(parts[1].graphic?.circle, true)
+})
+
+test('the framing follows the speaker without jitter and waits on the first one found', () => {
+  const list = [{ clip: 0, x: null }, { clip: 0, x: 0.2 }, { clip: 0, x: 0.24 }, { clip: 0, x: 0.6 }, { clip: 0, x: null }, { clip: 1, x: null }]
+  assert.deepEqual(steadyFraming(list, () => 0.5), [0.2, 0.2, 0.2, 0.6, 0.6, 0.5])
+})
+
+test('a change of speaker is a cut of its own, the same speaker stays 1 stretch', () => {
+  const p: CutPlan = { ...plan([]), keep: [{ clip: 0, s: 0, x: 0.2 }, { clip: 0, s: 1, x: 0.2 }, { clip: 0, s: 2, x: 0.6 }] }
+  const parts = cutParts(p, [speaking], { pauses: false, zoom: false, broll: false, maxS: null })
+  assert.deepEqual(parts.map((x) => x.x), [0.2, 0.6])
+  assert.equal(parts[0].to, parts[1].from)
+  assert.ok(orderRenderScript.includes("look(part.source,part.zoom,part.x)"))
 })
 
 test('the copied clip is the smallest mp4 with a short side of at least 720', () => {

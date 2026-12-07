@@ -196,7 +196,8 @@ export type Story = z.infer<typeof storySchema>
 /** The plan the model writes for 1 version: which sentences stay in which order, where to move in on the speaker, where a picture covers the speaker. */
 export const cutPlanSchema = z.object({
   title: z.string().max(70).catch(''),
-  keep: z.array(z.object({ clip: z.number().int().min(0), s: z.number().int().min(0) })).min(1).max(400),
+  /** x: where the speaker of the sentence stands in its clip, 0 left to 1 right; set after the plan, when a narrower version follows the speaker. */
+  keep: z.array(z.object({ clip: z.number().int().min(0), s: z.number().int().min(0), x: z.number().min(0).max(1).optional() })).min(1).max(400),
   zoom: z.array(z.number().int().min(0)).max(200).catch([]),
   broll: z.array(pictureSchema).max(24).catch([]),
   story: storySchema.optional().catch(undefined),
@@ -237,7 +238,7 @@ export function shorterPlan(plan: CutPlan, clips: CutClip[], maxS: number, o: { 
 
 export type CutClip = { duration: number; words: Word[]; sentences: Sentence[]; video: boolean }
 /** 1 stretch of the finished film: from where in which clip, how close, and maybe a covering picture from another clip with the voice going on underneath. */
-export type CutPart = { source: number; from: number; to: number; zoom?: number; cover?: { source: number; from: number; form?: Exclude<PictureForm, 'graphic'>; x?: number }; graphic?: Graphic & { circle: boolean }; pic?: number; /** The kept sentence it belongs to. */ keep?: number }
+export type CutPart = { source: number; from: number; to: number; zoom?: number; /** The speaker's place in the clip, when the cut follows who speaks. */ x?: number; cover?: { source: number; from: number; form?: Exclude<PictureForm, 'graphic'>; x?: number }; graphic?: Graphic & { circle: boolean }; pic?: number; /** The kept sentence it belongs to. */ keep?: number }
 const PAD_IN = 0.08, PAD_OUT = 0.15, ZOOM = 1.12
 const r3 = (n: number) => Math.round(n * 1000) / 1000
 const tidy = (p: CutPart): CutPart => ({ ...p, from: r3(p.from), to: r3(p.to), ...(p.cover ? { cover: { ...p.cover, from: r3(p.cover.from) } } : {}) })
@@ -263,16 +264,18 @@ export function cutParts(plan: CutPlan, clips: CutClip[], o: { pauses: boolean; 
       const last = spans.at(-1)
       // Without cutting pauses, sentences that follow each other in the clip stay 1 stretch with their natural pause.
       const joins = last && last.source === k.clip && (o.pauses ? from - last.to < 0.2 : keep[i - 1]?.clip === k.clip && keep[i - 1]?.s === k.s - 1) && from >= last.from
-      if (joins && !!last.zoom === zoomed.has(i) && (!pictured.has(i) || last.keep === i)) { last.to = Math.max(last.to, to); continue }
+      // A change of speaker is a cut of its own: the framing jumps to the other person instead of sliding across the room.
+      if (joins && !!last.zoom === zoomed.has(i) && last.x === k.x && (!pictured.has(i) || last.keep === i)) { last.to = Math.max(last.to, to); continue }
       // Padding must never play a word twice: a stretch that follows its neighbour in the same clip starts where that one ends.
-      const start = last && last.source === k.clip && from < last.to && from >= last.from ? last.to : from
-      if (to - start > 0.05) spans.push({ source: k.clip, from: start, to, keep: i, ...(zoomed.has(i) ? { zoom: ZOOM } : {}) })
+      // Where pauses stay and only the zoom, the picture or the speaker changes, the new stretch takes the pause along, so nothing is lost.
+      const start = (joins && !o.pauses) || (last && last.source === k.clip && from < last.to && from >= last.from) ? last!.to : from
+      if (to - start > 0.05) spans.push({ source: k.clip, from: start, to, keep: i, ...(zoomed.has(i) ? { zoom: ZOOM } : {}), ...(k.x !== undefined ? { x: k.x } : {}) })
     }
   })
   // The film stops at the last whole stretch that still fits.
   let total = 0
   const fitted = o.maxS === null ? spans : spans.filter((s) => (total += s.to - s.from) <= o.maxS! + 0.5)
-  const part = (s: Span): CutPart => ({ source: s.source, from: s.from, to: s.to, keep: s.keep, ...(s.zoom ? { zoom: s.zoom } : {}), ...(s.cover ? { cover: s.cover } : {}) })
+  const part = (s: Span): CutPart => ({ source: s.source, from: s.from, to: s.to, keep: s.keep, ...(s.zoom ? { zoom: s.zoom } : {}), ...(s.x !== undefined ? { x: s.x } : {}), ...(s.cover ? { cover: s.cover } : {}) })
   if (!o.broll || !plan.broll.length) return fitted.map(part).map(tidy)
   // A picture lies over the stretch of its sentence, from a moment in, for as long as the sentence lasts, while the voice goes on.
   const out: CutPart[] = []
@@ -285,9 +288,9 @@ export function cutParts(plan: CutPlan, clips: CutClip[], o: { pauses: boolean; 
     const start = Math.min(0.4, len / 4)
     const shown = asGraphic(b)
     const dur = Math.min(b.dur, len - start - 0.2, shown ? Infinity : clips[b.clip!].duration - b.from)
-    const base = { source: s.source, keep: s.keep, ...(s.zoom ? { zoom: s.zoom } : {}) }
+    const base = { source: s.source, keep: s.keep, ...(s.zoom ? { zoom: s.zoom } : {}), ...(s.x !== undefined ? { x: s.x } : {}) }
     out.push({ ...base, from: s.from, to: s.from + start })
-    out.push({ source: s.source, from: s.from + start, to: s.from + start + dur, keep: s.keep, pic: j, ...(shown ? { graphic: { ...shown, circle: true } } : { cover: { source: b.clip!, from: b.from, form: b.form === 'graphic' ? 'full' : b.form, ...(b.x !== undefined ? { x: b.x } : {}) } }) })
+    out.push({ source: s.source, from: s.from + start, to: s.from + start + dur, keep: s.keep, pic: j, ...(s.x !== undefined ? { x: s.x } : {}), ...(shown ? { graphic: { ...shown, circle: true } } : { cover: { source: b.clip!, from: b.from, form: b.form === 'graphic' ? 'full' : b.form, ...(b.x !== undefined ? { x: b.x } : {}) } }) })
     if (s.from + start + dur < s.to - 0.05) out.push({ ...base, from: s.from + start + dur, to: s.to })
   }
   return out.map(tidy)
@@ -348,6 +351,22 @@ export function frameAt(frames: OrderFrames, clipId: string, t: number) {
   return best.path
 }
 
+/**
+ * The framing of every kept sentence in the order the film plays them, so a narrow version follows the speaker without jitter.
+ * Where the speaker couldn't be found, the last framing of that clip stays; a move smaller than `min` of the picture's width stays put.
+ */
+export function steadyFraming(list: { clip: number; x: number | null }[], base: (clip: number) => number, min = 0.08): number[] {
+  const last = new Map<number, number>()
+  // Before the first sentence of a clip with a found speaker, the framing waits on that speaker instead of the middle of the room.
+  const first = new Map<number, number>()
+  for (const { clip, x } of list) if (x !== null && !first.has(clip)) first.set(clip, x)
+  return list.map(({ clip, x }) => {
+    const prev = last.get(clip) ?? first.get(clip) ?? base(clip)
+    const next = x === null || Math.abs(x - prev) < min ? prev : x
+    last.set(clip, next)
+    return Math.round(next * 1000) / 1000
+  })
+}
 
 /**
  * How a clip fills a version of another shape. A version wider than the clip (a vertical clip in 16:9) shows the whole picture

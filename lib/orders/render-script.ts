@@ -44,8 +44,9 @@ ${lookCode}
   const cover='scale='+w+':'+h+':force_original_aspect_ratio=increase,crop='+w+':'+h+':(iw-'+w+')*'+x+':(ih-'+h+')/2';
   return f.fit==='frame'?'split[a][b];[a]scale='+w+':'+h+':force_original_aspect_ratio=increase,crop='+w+':'+h+',boxblur=40:4,eq=brightness=-0.1[bg];[b]scale='+w+':'+h+':force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2':cover;
  };
- const look=(src,zoom)=>{
-  let vf=grade(src)+fill(src,W,H);
+ // at: where the speaker of this piece stands, when the cut follows who speaks; otherwise the clip's own framing.
+ const look=(src,zoom,at)=>{
+  let vf=grade(src)+fill(src,W,H,at);
   // Moving in on the speaker: a little closer, a little above the middle, where faces are.
   if(zoom&&zoom>1)vf+=',scale=trunc(iw*'+zoom+'/2)*2:-2,crop='+W+':'+H+':(iw-'+W+')/2:(ih-'+H+')*0.38';
   return vf+',setsar=1,fps=30';
@@ -79,19 +80,19 @@ ${lookCode}
   const cs=part.cover?part.cover.source:0,cx2=part.cover?part.cover.x:undefined;
   if(part.graphic&&!ringed){
    // A graphic under the title: the speaker stays blurred and darker behind it, without the circle.
-   fc='[0:v]'+grade(part.source)+fill(part.source,W,H)+',boxblur=22:3,eq=brightness=-0.24:saturation=0.75,setsar=1,fps=30[v]';
+   fc='[0:v]'+grade(part.source)+fill(part.source,W,H,part.x)+',boxblur=22:3,eq=brightness=-0.24:saturation=0.75,setsar=1,fps=30[v]';
   }else if(part.graphic){
    // A graphic: the speaker stays, blurred and darker, small and sharp in the circle; the graphic itself is burned in later.
-   fc='[0:v]split[s1][s2];[s1]'+grade(part.source)+fill(part.source,W,H)+',boxblur=22:3,eq=brightness=-0.24:saturation=0.75,setsar=1[gbg];[s2]'+close(part.source,S,S,0.34)+'[face];'+ringOn('gbg','face',m,rg,'v');
+   fc='[0:v]split[s1][s2];[s1]'+grade(part.source)+fill(part.source,W,H,part.x)+',boxblur=22:3,eq=brightness=-0.24:saturation=0.75,setsar=1[gbg];[s2]'+close(part.source,S,S,0.34,part.x)+'[face];'+ringOn('gbg','face',m,rg,'v');
   }else if(form==='split'){
    // The picture above the speaker (side by side in a wide frame), a gold seam between them.
-   if(tall){const h2=even(H/2);fc='[1:v]'+(cs===part.source?close(cs,W,h2,0.46,cx2):grade(cs)+fill(cs,W,h2,cx2))+',setsar=1[top];[0:v]'+close(part.source,W,H-h2,0.46)+'[bot];[top][bot]vstack,drawbox=x=0:y='+(h2-4)+':w='+W+':h=8:color=0xF6C445:t=fill,setsar=1,fps=30[v]'}
-   else{const w2=even(W/2);fc='[1:v]'+(cs===part.source?close(cs,w2,H,0.46,cx2):grade(cs)+fill(cs,w2,H,cx2))+',setsar=1[top];[0:v]'+close(part.source,W-w2,H,0.46)+'[bot];[top][bot]hstack,drawbox=x='+(w2-4)+':y=0:w=8:h='+H+':color=0xF6C445:t=fill,setsar=1,fps=30[v]'}
+   if(tall){const h2=even(H/2);fc='[1:v]'+(cs===part.source?close(cs,W,h2,0.46,cx2):grade(cs)+fill(cs,W,h2,cx2))+',setsar=1[top];[0:v]'+close(part.source,W,H-h2,0.46,part.x)+'[bot];[top][bot]vstack,drawbox=x=0:y='+(h2-4)+':w='+W+':h=8:color=0xF6C445:t=fill,setsar=1,fps=30[v]'}
+   else{const w2=even(W/2);fc='[1:v]'+(cs===part.source?close(cs,w2,H,0.46,cx2):grade(cs)+fill(cs,w2,H,cx2))+',setsar=1[top];[0:v]'+close(part.source,W-w2,H,0.46,part.x)+'[bot];[top][bot]hstack,drawbox=x='+(w2-4)+':y=0:w=8:h='+H+':color=0xF6C445:t=fill,setsar=1,fps=30[v]'}
   }else if(form==='circle'){
-   fc='[1:v]'+grade(cs)+fill(cs,W,H,cx2)+',setsar=1[cbg];[0:v]'+close(part.source,S,S,0.34)+'[face];'+ringOn('cbg','face',m,rg,'v');
+   fc='[1:v]'+grade(cs)+fill(cs,W,H,cx2)+',setsar=1[cbg];[0:v]'+close(part.source,S,S,0.34,part.x)+'[face];'+ringOn('cbg','face',m,rg,'v');
   }else if(part.cover){
    fc='[1:v]'+grade(cs)+fill(cs,W,H,cx2)+',setsar=1,fps=30[v]';
-  }else fc='[0:v]'+look(part.source,part.zoom)+'[v]';
+  }else fc='[0:v]'+look(part.source,part.zoom,part.x)+'[v]';
   // The voice of every piece to the same level: a guest without a microphone as present as a host with one. Measured with a little of
   // the sound around it, so short pieces get a steady value. Where it has to be lifted a lot, the room noise that comes up with it is taken down.
   let lift='';
