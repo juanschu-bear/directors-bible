@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cutParts, cutPlanSchema, pictureSchema, shorterPlan, type CutClip, type CutPlan } from '../lib/orders/shared'
-import { applyChange, gapPrompt, graphicsAndSounds, pickFile } from '../lib/orders/pictures'
-import { countable, graphicsAss } from '../lib/orders/graphics'
+import { applyChange, clearUnderTitle, gapPrompt, graphicsAndSounds, pickFile } from '../lib/orders/pictures'
+import { countable, graphicsAss, quoted } from '../lib/orders/graphics'
 import { orderRenderScript } from '../lib/orders/render-script'
+import type { CutPart } from '../lib/orders/shared'
 import type { Word } from '../lib/moments/shared'
 
 // 4 sentences of 3 words, each about 3 seconds long, 1 second apart.
@@ -97,6 +98,30 @@ test('numbers count up in their own way of writing them', () => {
   assert.equal(graphicsAss({ width: 1080, height: 1920, items: [] }), '')
 })
 
+test('a quote gets 1 pair of marks of its language and long cards break into lines', () => {
+  assert.equal(quoted('«Actúa como el inversionista»'), '“Actúa como el inversionista”')
+  assert.equal(quoted('Ich übe das Gespräch vorher'), '„Ich übe das Gespräch vorher“')
+  assert.equal(quoted('Practice it before'), '“Practice it before”')
+  const ass = graphicsAss({ width: 1080, height: 1920, items: [{ at: 1, dur: 3, g: { type: 'quote', text: 'Actúa como el inversionista', sub: 'una semana' } }, { at: 5, dur: 3, g: { type: 'card', text: 'Dónde se quebró tu confianza', sub: 'Tu reporte' } }] })
+  assert.match(ass, /}“Actúa como el\\Ninversionista”$/m)
+  assert.match(ass, /}Dónde se quebró tu\\Nconfianza$/m)
+})
+
+test('under the title board a graphic plays without the circle and a circle picture fills the frame', () => {
+  const g = { type: 'number' as const, text: '$2.000.000', sub: '', circle: true }
+  const parts: CutPart[] = [
+    { source: 0, from: 10, to: 10.4 },
+    { source: 0, from: 10.4, to: 12.5, graphic: g },
+    { source: 0, from: 12.5, to: 14, cover: { source: 1, from: 3, form: 'circle' } },
+    { source: 0, from: 14, to: 17, graphic: g },
+  ]
+  const out = clearUnderTitle(parts)
+  assert.equal(out[1].graphic?.circle, false)
+  assert.equal(out[2].cover?.form, 'full')
+  assert.equal(out[3].graphic?.circle, true)
+  assert.equal(parts[1].graphic?.circle, true)
+})
+
 test('the copied clip is the smallest mp4 with a short side of at least 720', () => {
   const f = (w: number, h: number) => ({ file_type: 'video/mp4', width: w, height: h, link: `https://x.test/${w}x${h}.mp4`, quality: 'hd' })
   assert.equal(pickFile({ video_files: [f(2160, 3840), f(720, 1280), f(1080, 1920), f(360, 640)] })?.width, 720)
@@ -114,4 +139,7 @@ test('the render script starts after the look code instead of being swallowed by
   assert.match(orderRenderScript, /\n;\(async\(\)=>\{/)
   assert.ok(orderRenderScript.includes('function makeCube('))
   assert.ok(!orderRenderScript.includes('${'))
+  // Voices are brought to 1 level and the music is measured, so a guest without a microphone isn't buried under it.
+  assert.ok(orderRenderScript.includes("lift='volume='"))
+  assert.ok(orderRenderScript.includes("volume='+mdb.toFixed(1)+'dB"))
 })

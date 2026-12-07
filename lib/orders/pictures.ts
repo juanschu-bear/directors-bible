@@ -1,5 +1,6 @@
 import { PICTURE_FORMS, type CutPart, type CutPlan, type Picture, type PictureForm } from './shared'
 import type { GraphicItem } from './graphics'
+import { TITLE_SECONDS } from '../series/captions'
 
 /** Pure rules for the pictures of a video: changing a picture in the plan, the sounds and graphics a cut carries, the clip to copy, the prompt of a gap. */
 
@@ -35,6 +36,22 @@ export function applyChange(plan: CutPlan, pic: number, change: PictureChange, s
     next.form = change.form
   }
   return { ...plan, broll: plan.broll.map((x, i) => (i === pic ? next : x)) }
+}
+
+/**
+ * The title board stands at the top for the first seconds, where the speaker's circle sits too. A graphic that starts under the title plays
+ * without the circle, and a picture meant with the speaker in a circle fills the frame instead, so the title stays readable.
+ */
+export function clearUnderTitle(parts: CutPart[], seconds = TITLE_SECONDS): CutPart[] {
+  let t = 0
+  return parts.map((p) => {
+    const at = t
+    t += p.to - p.from
+    if (at >= seconds) return p
+    if (p.graphic?.circle) return { ...p, graphic: { ...p.graphic, circle: false } }
+    if (p.cover?.form === 'circle') return { ...p, cover: { ...p.cover, form: 'full' } }
+    return p
+  })
 }
 
 /** The graphics of a video and its sounds: a whoosh into every picture, a hit under every graphic, never 2 sounds closer than a second. */

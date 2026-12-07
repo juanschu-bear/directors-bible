@@ -19,7 +19,7 @@ import { FORMATS } from '../series/plan'
 import { createSeriesFor, startSeriesFor } from '../series/data'
 import { orderRenderScript } from './render-script'
 import { graphicsAss } from './graphics'
-import { graphicsAndSounds } from './pictures'
+import { clearUnderTitle, graphicsAndSounds } from './pictures'
 import { chooseFree, freeFootageReady, orientationOf, searchFree, storeFree, type Extra, type FreeVideo } from './free-footage'
 import { orderFramesScript } from './frames-script'
 import { jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
@@ -463,7 +463,7 @@ function timelineEvents(g: OrderGroup, reads: Read[], frames: OrderFrames, spec:
     ev.push({ step: 'music', kind: 'music', data: { name: music, example: false } })
     // The music comes in, sits low under the voice and goes out with the film.
     for (const [t, level] of [[0, 0.1], [0.6, 0.75], [1.2, 0.4], [Math.max(1.3, duration - 1.6), 0.4], [duration, 0.05]] as const) ev.push({ step: 'music', kind: 'mix_point', data: { t: r2(t), level } })
-    ev.push({ step: 'music', kind: 'move', data: { from: 1.2, to: r2(Math.max(1.3, duration - 1.6)), db: -9, why: L('Unter der Stimme leiser', 'Lower under the voice', 'Más bajo bajo la voz') } })
+    ev.push({ step: 'music', kind: 'move', data: { from: 1.2, to: r2(Math.max(1.3, duration - 1.6)), db: -16, why: L('Unter der Stimme leiser', 'Lower under the voice', 'Más bajo bajo la voz') } })
   }
   return ev
 }
@@ -501,7 +501,9 @@ export async function renderOutput(orderId: string, index: number, after: number
     const words = wordsOnTimeline(g.parts.map((p) => ({ from: p.from, to: p.to, words: reads.find((r) => r.clip_id === g.sources[p.source])?.words ?? [] })))
     const duration = partsLength(g.parts)
     const ass = out.style ? buildAss({ width, height, duration, words, style: out.style, title: g.title }) : ''
-    const { items, sfx } = graphicsAndSounds(g.parts)
+    // Under the title board of the first seconds no circle: it would sit behind the title.
+    const parts = ass && g.title ? clearUnderTitle(g.parts) : g.parts
+    const { items, sfx } = graphicsAndSounds(parts)
     const gfx = graphicsAss({ width, height, items })
     let music: { url: string; gain: number } | undefined, musicLabel = ''
     if (o.spec.musicId) {
@@ -515,7 +517,7 @@ export async function renderOutput(orderId: string, index: number, after: number
     if (upThumb.error) throw upThumb.error
     const frames = session ? await cutUploads(o.user_id, session, Array.from({ length: 6 }, (_, i) => `o${index}-f${i}.jpg`)) : []
     const result = JSON.parse((await runMediaScript(orderRenderScript, {
-      sources: await Promise.all(clips.map((c) => signed(c.file_path))), parts: g.parts, width, height, fits, ass, gfx, sfx, look: true, fonts: captionFonts, music, speech: words.length > 0,
+      sources: await Promise.all(clips.map((c) => signed(c.file_path))), parts, width, height, fits, ass, gfx, sfx, look: true, fonts: captionFonts, music, speech: words.length > 0,
       upload: up.data.signedUrl, thumbUpload: upThumb.data.signedUrl, thumbAt: 1.2, frameUploads: frames.map((f) => f.url),
     }, { vcpus: 4, timeout: 720000, onLine: (line) => { if (lead && line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null }
     const subtitles = !out.style ? 'none' : ['cinema', 'quote', 'quiet', 'type', 'board'].includes(out.style) ? 'sentences' : 'words'

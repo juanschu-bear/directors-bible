@@ -25,11 +25,21 @@ export function countable(text: string): { prefix: string; value: number; sep: s
 }
 const grouped = (n: number, sep: string) => (sep ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, sep) : String(n))
 
-/** Breaks a quote into lines of about `max` characters without splitting words. */
+/** Breaks a text into lines of about `max` characters without splitting words. */
 function wrap(text: string, max: number) {
   const out: string[] = []
   for (const w of text.split(' ')) { const last = out.at(-1); if (last && (last + ' ' + w).length <= max) out[out.length - 1] = last + ' ' + w; else out.push(w) }
-  return out.join('\\N')
+  return out
+}
+
+/**
+ * A quote in the marks of its language: German ones for German text, otherwise the ones English and Spanish both read. The director may
+ * already have put marks around it; they are taken off first, so there is only 1 pair.
+ */
+export function quoted(text: string): string {
+  const bare = text.replace(/^[«»"“”„‚‘’'\s]+|[«»"“”„‚‘’'\s]+$/g, '')
+  const german = /[äöüß]/i.test(bare) || /\b(und|ich|nicht|das|ist|du|wir|mit|auf|sich|dass)\b/i.test(bare)
+  return german ? `„${bare}“` : `“${bare}”`
 }
 
 export function graphicsAss(o: { width: number; height: number; items: GraphicItem[] }): string {
@@ -44,9 +54,9 @@ export function graphicsAss(o: { width: number; height: number; items: GraphicIt
     '[V4+ Styles]', 'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
     style('Big', FONTS.headline, tall ? 230 : 190, GOLD, INK, SHADE, 1, 8, 5),
     style('Label', FONTS.cinema, tall ? 60 : 50, WHITE, INK, SHADE, 1, 4, 2),
-    style('Quote', FONTS.quote, tall ? 96 : 80, WHITE, INK, SHADE, 1, 5, 4),
-    style('CardTitle', FONTS.headline, tall ? 84 : 70, GOLD, CARD, '&H00000000', 3, 34, 0),
-    style('CardSub', FONTS.cinema, tall ? 50 : 42, MUTED, INK, SHADE, 1, 3, 2),
+    style('Quote', FONTS.quote, tall ? 124 : 96, WHITE, INK, SHADE, 1, 5, 4),
+    style('CardTitle', FONTS.headline, tall ? 108 : 84, GOLD, CARD, '&H00000000', 3, 34, 0),
+    style('CardSub', FONTS.cinema, tall ? 58 : 46, MUTED, INK, SHADE, 1, 3, 2),
     '', '[Events]', 'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
   ]
   const ev: string[] = []
@@ -67,13 +77,16 @@ export function graphicsAss(o: { width: number; height: number; items: GraphicIt
       line(at + run, end, 'Big', `{\\an5\\pos(${cx},${Math.round(y)})\\fad(${c ? 0 : 120},160)${c ? '\\fscx112\\fscy112\\t(0,160,\\fscx100\\fscy100)' : ''}}${text}`)
       if (sub) line(at + 0.15, end, 'Label', `{\\an5\\pos(${cx},${Math.round(y + r(tall ? 175 : 150))})\\fad(160,160)}${sub.toUpperCase()}`)
     } else if (g.type === 'quote') {
-      const y = H * (tall ? 0.42 : 0.44)
-      line(at, end, 'Quote', `${pop(y)}„${wrap(text, tall ? 16 : 28)}“`)
-      if (sub) line(at + 0.2, end, 'Label', `{\\an5\\pos(${cx},${Math.round(y + r(tall ? 240 : 170))})\\fad(160,160)}${sub}`)
+      // Big enough to read on a phone at a glance; the line under it moves down with every line of the quote.
+      const y = H * (tall ? 0.4 : 0.42), rows = wrap(quoted(text), tall ? 15 : 26)
+      line(at, end, 'Quote', `${pop(y)}${rows.join('\\N')}`)
+      if (sub) line(at + 0.2, end, 'Label', `{\\an5\\pos(${cx},${Math.round(y + r((tall ? 75 : 58) * rows.length + 70))})\\fad(160,160)}${sub}`)
     } else {
-      const y = H * (tall ? 0.36 : 0.4)
-      line(at, end, 'CardTitle', `${pop(y)}${text}`)
-      if (sub) line(at + 0.15, end, 'CardSub', `{\\an5\\pos(${cx},${Math.round(y + r(tall ? 130 : 110))})\\fad(160,160)}${sub}`)
+      // A long title breaks into lines on the card instead of running off the frame; the line under it sits below the last one.
+      const y = H * (tall ? 0.36 : 0.4), rows = wrap(text, tall ? 18 : 30)
+      line(at, end, 'CardTitle', `${pop(y)}${rows.join('\\N')}`)
+      const under = wrap(sub, tall ? 30 : 48)
+      if (sub) line(at + 0.15, end, 'CardSub', `{\\an5\\pos(${cx},${Math.round(y + r((tall ? 66 : 52) * rows.length + 90 + (tall ? 35 : 28) * (under.length - 1)))})\\fad(160,160)}${under.join('\\N')}`)
     }
   }
   return [...head, ...ev].join('\n') + '\n'

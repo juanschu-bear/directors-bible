@@ -4,8 +4,8 @@ import { lookCode } from './look-script'
 // Cuts 1 version of an order: every clip gets its own colour correction and the film grade, the parts follow in order, each brought to the
 // format with its own framing, moved in on the speaker where planned. Pictures lie over the speaker while the voice goes on: filling the frame,
 // above the speaker, with the speaker small in a circle, or a graphic over the blurred speaker. Then the finish, the graphics and captions,
-// a cleaned voice, music under it, a sound on every picture, loudness for social feeds. It leaves a few pictures of the finished film for the
-// cutting table and measures the loudness it ended at.
+// every voice brought to 1 level and cleaned, music measured and set under it, a sound on every picture, loudness for social feeds.
+// It leaves a few pictures of the finished film for the cutting table and measures the loudness it ended at.
 export const orderRenderScript = String.raw`
 const fs=require('node:fs');const {pipeline}=require('node:stream/promises');const {execFileSync,spawnSync,spawn}=require('node:child_process');
 ${lookCode}
@@ -24,6 +24,10 @@ ${lookCode}
  say({k:'loaded'});
  const info=p.sources.map((_,i)=>{const e=spawnSync(ff,['-hide_banner','-i','source'+i],{encoding:'utf8'}).stderr||'';const d=/Video:.*?\b(\d{2,5})x(\d{2,5})\b/.exec(e);return {audio:/Audio:/.test(e),w:d?Number(d[1]):1920,h:d?Number(d[2]):1080}});
  const W=p.width,H=p.height,tall=H>=W,even=(n)=>Math.max(2,Math.round(n/2)*2);
+ // The loudness of a stretch of sound in LUFS, or null when it is silent or too short to measure.
+ const loud=(input)=>{const m=spawnSync(ff,['-hide_banner','-nostats',...input,'-af','ebur128=framelog=quiet','-f','null','-'],{encoding:'utf8',maxBuffer:16*1024*1024});const I=/I:\s*(-?[\d.]+)\s*LUFS/.exec(m.stderr||'');const v=I?Number(I[1]):NaN;return Number.isFinite(v)&&v>-60?v:null};
+ // Every voice is brought to 1 level before it is cleaned; the voice chain lifts it to about -17, the music bed sits 16 under that.
+ const VOICE=-20,BED=-33;
  // The colour of every clip, measured on the stretch the film really uses.
  const luts=p.sources.map((_,i)=>{
   if(!p.look)return false;
@@ -69,11 +73,14 @@ ${lookCode}
   let n=1,a=info[part.source].audio?'0:a:0':null,fc;
   const form=part.cover?(part.cover.form||'full'):null;
   if(part.cover){args.push('-ss',String(part.cover.from),'-t',String(d),'-i','source'+part.cover.source);n++}
-  const shape=part.graphic||form==='circle';
+  const ringed=!!part.graphic&&part.graphic.circle!==false,shape=ringed||form==='circle';
   let m=-1,rg=-1;if(shape){args.push('-loop','1','-i','mask.png','-loop','1','-i','ring.png');m=n;rg=n+1;n+=2}
   if(!a){args.push('-f','lavfi','-t',String(d),'-i','anullsrc=r=48000:cl=stereo');a=n+':a:0';n++}
   const cs=part.cover?part.cover.source:0,cx2=part.cover?part.cover.x:undefined;
-  if(part.graphic){
+  if(part.graphic&&!ringed){
+   // A graphic under the title: the speaker stays blurred and darker behind it, without the circle.
+   fc='[0:v]'+grade(part.source)+fill(part.source,W,H)+',boxblur=22:3,eq=brightness=-0.24:saturation=0.75,setsar=1,fps=30[v]';
+  }else if(part.graphic){
    // A graphic: the speaker stays, blurred and darker, small and sharp in the circle; the graphic itself is burned in later.
    fc='[0:v]split[s1][s2];[s1]'+grade(part.source)+fill(part.source,W,H)+',boxblur=22:3,eq=brightness=-0.24:saturation=0.75,setsar=1[gbg];[s2]'+close(part.source,S,S,0.34)+'[face];'+ringOn('gbg','face',m,rg,'v');
   }else if(form==='split'){
@@ -85,8 +92,12 @@ ${lookCode}
   }else if(part.cover){
    fc='[1:v]'+grade(cs)+fill(cs,W,H,cx2)+',setsar=1,fps=30[v]';
   }else fc='[0:v]'+look(part.source,part.zoom)+'[v]';
+  // The voice of every piece to the same level: a guest without a microphone as present as a host with one. Measured with a little of
+  // the sound around it, so short pieces get a steady value. Where it has to be lifted a lot, the room noise that comes up with it is taken down.
+  let lift='';
+  if(p.speech&&info[part.source].audio){const pad=1.2,from=Math.max(0,part.from-pad);const I=loud(['-ss',String(from),'-t',String(d+2*pad),'-i','source'+part.source,'-map','0:a:0']);if(I!==null){const g=Math.max(-10,Math.min(20,VOICE-I));lift='volume='+g.toFixed(1)+'dB,'+(g>9?'afftdn=nr=10:nf=-50,':'')}}
   // Every piece fades its sound in and out over a few milliseconds, so no cut clicks.
-  fc+=';['+a+']afade=t=in:d=0.012,afade=t=out:st='+Math.max(0,d-0.016).toFixed(3)+':d=0.015[a]';
+  fc+=';['+a+']'+lift+'afade=t=in:d=0.012,afade=t=out:st='+Math.max(0,d-0.016).toFixed(3)+':d=0.015[a]';
   args.push('-filter_complex',fc,'-map','[v]','-map','[a]','-t',String(d),'-c:v','libx264','-preset','ultrafast','-crf','16','-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-ac','2','-y','part'+i+'.mp4');
   run(args);
   say({k:'part',i});
@@ -116,10 +127,12 @@ ${lookCode}
  let audio=p.speech?'[0:a]highpass=f=80,deesser=i=0.35,equalizer=f=3200:t=q:w=1.4:g=2.5,acompressor=threshold=0.09:ratio=3:attack=8:release=180:makeup=1.6[vo]':'[0:a]anull[vo]';
  let bed='vo';
  if(music>=0){
+  // The music is measured and set under the voice, or as the main sound when nobody speaks; the given gain only when it can't be measured.
+  const mI=loud(['-t','120','-i','music']),mdb=mI===null?20*Math.log10(p.music.gain||0.3):(p.speech?BED:-16)-mI;
   const fade='afade=t=in:d=0.6,afade=t=out:st='+Math.max(0,D-1.6).toFixed(2)+':d=1.5';
   audio+=p.speech
-   ?';['+music+':a]volume='+p.music.gain+','+fade+'[m];[vo]asplit=2[v1][v2];[m][v1]sidechaincompress=threshold=0.02:ratio=9:attack=15:release=450:makeup=1[md];[v2][md]amix=inputs=2:duration=first:normalize=0[mx]'
-   :';['+music+':a]volume='+p.music.gain+','+fade+'[m];[vo][m]amix=inputs=2:duration=first:normalize=0[mx]';
+   ?';['+music+':a]volume='+mdb.toFixed(1)+'dB,'+fade+'[m];[vo]asplit=2[v1][v2];[m][v1]sidechaincompress=threshold=0.02:ratio=9:attack=15:release=450:makeup=1[md];[v2][md]amix=inputs=2:duration=first:normalize=0[mx]'
+   :';['+music+':a]volume='+mdb.toFixed(1)+'dB,'+fade+'[m];[vo][m]amix=inputs=2:duration=first:normalize=0[mx]';
   bed='mx';
  }
  if(fx>=0){audio+=';['+fx+':a]volume=0.8[fx];['+bed+'][fx]amix=inputs=2:duration=first:normalize=0[fm]';bed='fm'}
@@ -142,8 +155,6 @@ ${lookCode}
   run(['-ss',at.toFixed(2),'-i','clip.mp4','-frames:v','1','-vf','scale=360:-2','-q:v','4','-y','f'+i+'.jpg']);
   await put(frames[i],'f'+i+'.jpg','image/jpeg');
  }
- const m=spawnSync(ff,['-hide_banner','-nostats','-i','clip.mp4','-af','ebur128=framelog=quiet','-f','null','-'],{encoding:'utf8',maxBuffer:16*1024*1024});
- const I=/I:\s*(-?[\d.]+)\s*LUFS/.exec(m.stderr||'');
- fs.writeFileSync('result.json',JSON.stringify({bytes:fs.statSync('clip.mp4').size,duration:Math.round(D*100)/100,lufs:I?Number(I[1]):null}));
+ fs.writeFileSync('result.json',JSON.stringify({bytes:fs.statSync('clip.mp4').size,duration:Math.round(D*100)/100,lufs:loud(['-i','clip.mp4'])}));
 })().catch((e)=>{console.error('order_render_failed',String(e&&e.message||e));process.exit(1)});
 `
