@@ -4,11 +4,12 @@ import { revalidatePath } from 'next/cache'
 import { start } from 'workflow/api'
 import { z } from 'zod'
 import { requireUser } from '@/lib/auth'
-import { changePicture, gapOf, keyOf, markJob, queueAgain } from '@/lib/orders/bildplan'
-import { gapPrompt, type PictureChange } from '@/lib/orders/pictures'
+import { changeKeep, changePicture, gapOf, keyOf, markJob, queueAgain } from '@/lib/orders/bildplan'
+import { attachAngleJob, failAngleJob, quoteAngle, startAngle } from '@/lib/orders/angles'
+import { gapPrompt, ZOOMS, type KeepChange, type PictureChange } from '@/lib/orders/pictures'
 import { quoteGeneration, startGeneration } from '@/lib/production-actions'
 import { PICTURE_FORMS } from '@/lib/orders/shared'
-import { rerenderOrder } from '@/workflows/order'
+import { makeAngle, rerenderOrder } from '@/workflows/order'
 
 export type PlanResult = { ok: true } | { ok: false; code: string }
 const done = () => revalidatePath('/[lang]/gallery', 'layout')
@@ -19,6 +20,46 @@ const changeSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('graphic') }),
   z.object({ kind: z.literal('remove') }),
 ])
+
+const keepSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('person'), x: z.number().min(0).max(1) }),
+  z.object({ kind: z.literal('room') }),
+  z.object({ kind: z.literal('zoom'), z: z.union([z.literal(ZOOMS[0]), z.literal(ZOOMS[1]), z.literal(ZOOMS[2])]) }),
+  z.object({ kind: z.literal('angle'), on: z.boolean() }),
+  z.object({ kind: z.literal('lips'), dir: z.enum(['early', 'late']) }),
+])
+const keepIndex = z.number().int().min(0).max(399)
+
+/** Frames 1 sentence differently. The video is cut again only on "Neu rendern". */
+export async function changeKeepAction(variantId: string, keep: number, change: KeepChange): Promise<PlanResult> {
+  try {
+    const { userId } = await requireUser()
+    await changeKeep(userId, z.uuid().parse(variantId), keepIndex.parse(keep), keepSchema.parse(change))
+    done()
+    return { ok: true }
+  } catch (e) { return { ok: false, code: codeOf(e) } }
+}
+
+/** What a new camera angle for 1 sentence costs. Nothing is made yet. */
+export async function quoteAngleAction(variantId: string, keep: number): Promise<{ ok: true; seconds: number; usd: number } | { ok: false; code: string }> {
+  try {
+    const { userId } = await requireUser()
+    const q = await quoteAngle(userId, z.uuid().parse(variantId), keepIndex.parse(keep))
+    return { ok: true, ...q }
+  } catch (e) { return { ok: false, code: codeOf(e) } }
+}
+
+/** Makes the new angle at the price that was shown. When it is back (and no other angle of the video still runs), the video is cut again. */
+export async function generateAngleAction(variantId: string, keep: number, usd: number): Promise<PlanResult> {
+  try {
+    const { userId } = await requireUser()
+    const id = await startAngle(userId, z.uuid().parse(variantId), keepIndex.parse(keep), z.number().nonnegative().max(50).parse(usd))
+    // Nothing is paid before the workflow runs; if it cannot start, the sentence is freed again.
+    try { await start(makeAngle, [id]) } catch (e) { await failAngleJob(id, 'not_started'); await attachAngleJob(id); throw e }
+    done()
+    return { ok: true }
+  } catch (e) { return { ok: false, code: codeOf(e) } }
+}
 
 /** Swaps a picture, changes how it sits, turns it into its graphic or takes it out. The video is cut again only on "Neu rendern". */
 export async function changePictureAction(variantId: string, pic: number, change: PictureChange): Promise<PlanResult> {

@@ -38,17 +38,24 @@ ${lookCode}
  });
  const grade=(i)=>luts[i]?'lut3d=file=lut'+i+'.cube:interp=tetrahedral,':'';
  const fitOf=(src)=>p.fits[src]||{fit:'cover',x:0.5};
- // Cover fills the frame and keeps the part of the picture the director chose; frame keeps the whole picture over a blurred copy of it.
- const fill=(src,w,h,at)=>{
-  const f=fitOf(src),x=Math.max(0,Math.min(1,at===undefined?f.x:at)).toFixed(3);
-  const cover='scale='+w+':'+h+':force_original_aspect_ratio=increase,crop='+w+':'+h+':(iw-'+w+')*'+x+':(ih-'+h+')/2';
-  return f.fit==='frame'?'split[a][b];[a]scale='+w+':'+h+':force_original_aspect_ratio=increase,crop='+w+':'+h+',boxblur=40:4,eq=brightness=-0.1[bg];[b]scale='+w+':'+h+':force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2':cover;
+ // Where a person stands (0 left to 1 right) gives the crop that puts them in the middle, as far as the picture reaches.
+ const centre=(p,full,win)=>Math.max(0,Math.min(full-win,p*full-win/2));
+ const where=(src,at)=>Math.max(0,Math.min(1,at===undefined?fitOf(src).x:at));
+ // Cover fills the frame around the person the director chose; frame keeps the whole picture over a blurred copy of it (also for 1 sentence
+ // that shows the whole room).
+ const fill=(src,w,h,at,mode)=>{
+  const f=fitOf(src),s=info[src],sw=s.w*Math.max(w/s.w,h/s.h),left=Math.round(centre(where(src,at),sw,w));
+  const cover='scale='+w+':'+h+':force_original_aspect_ratio=increase,crop='+w+':'+h+':'+left+':(ih-'+h+')/2';
+  return (mode||f.fit)==='frame'?'split[a][b];[a]scale='+w+':'+h+':force_original_aspect_ratio=increase,crop='+w+':'+h+',boxblur=40:4,eq=brightness=-0.1[bg];[b]scale='+w+':'+h+':force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2':cover;
  };
  // at: where the speaker of this piece stands, when the cut follows who speaks; otherwise the clip's own framing.
- const look=(src,zoom,at)=>{
-  let vf=grade(src)+fill(src,W,H,at);
-  // Moving in on the speaker: a little closer, a little above the middle, where faces are.
-  if(zoom&&zoom>1)vf+=',scale=trunc(iw*'+zoom+'/2)*2:-2,crop='+W+':'+H+':(iw-'+W+')/2:(ih-'+H+')*0.38';
+ const look=(src,zoom,at,mode)=>{
+  let vf=grade(src)+fill(src,W,H,at,mode);
+  // Moving in on the speaker: closer, a little above the middle where faces are, and still around the person where the crop put them.
+  if(zoom&&zoom>1&&(mode||fitOf(src).fit)!=='frame'){
+   const s=info[src],sw=s.w*Math.max(W/s.w,H/s.h),p=where(src,at),r=(p*sw-centre(p,sw,W))/W,zw=even(W*zoom);
+   vf+=',scale='+zw+':-2,crop='+W+':'+H+':'+Math.round(centre(r,zw,W))+':(ih-'+H+')*0.38';
+  }
   return vf+',setsar=1,fps=30';
  };
  // Closer on the speaker, for a half of the frame or a circle: a region around the person, in the upper part of the picture where faces are.
@@ -59,7 +66,7 @@ ${lookCode}
   let rh=s.h*(wide?k:Math.min(0.9,k*1.25)),rw=rh*aspect;if(rw>s.w){rw=s.w;rh=rw/aspect}
   rw=even(rw);rh=even(rh);
   const x=Math.max(0,Math.min(1,at===undefined?f.x:at));
-  const left=Math.round(Math.max(0,Math.min(s.w-rw,(s.w-rw)*x))),top=Math.round(Math.max(0,Math.min(s.h-rh,s.h*(wide?0.38:0.3)-rh*0.42)));
+  const left=Math.round(centre(x,s.w,rw)),top=Math.round(Math.max(0,Math.min(s.h-rh,s.h*(wide?0.38:0.3)-rh*0.42)));
   return grade(src)+'crop='+rw+':'+rh+':'+left+':'+top+',scale='+w+':'+h+',setsar=1';
  };
  // The circle and its gold ring are made once, as pictures with a transparent outside.
@@ -92,7 +99,7 @@ ${lookCode}
    fc='[1:v]'+grade(cs)+fill(cs,W,H,cx2)+',setsar=1[cbg];[0:v]'+close(part.source,S,S,0.34,part.x)+'[face];'+ringOn('cbg','face',m,rg,'v');
   }else if(part.cover){
    fc='[1:v]'+grade(cs)+fill(cs,W,H,cx2)+',setsar=1,fps=30[v]';
-  }else fc='[0:v]'+look(part.source,part.zoom,part.x)+'[v]';
+  }else fc='[0:v]'+look(part.source,part.zoom,part.x,part.fit)+'[v]';
   // The voice of every piece to the same level: a guest without a microphone as present as a host with one. Measured with a little of
   // the sound around it, so short pieces get a steady value. Where it has to be lifted a lot, the room noise that comes up with it is taken down.
   let lift='';

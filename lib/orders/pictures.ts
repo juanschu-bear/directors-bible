@@ -1,4 +1,4 @@
-import { PICTURE_FORMS, type CutPart, type CutPlan, type Picture, type PictureForm } from './shared'
+import { PICTURE_FORMS, type CutPart, type CutPlan, type Keep, type Picture, type PictureForm } from './shared'
 import type { GraphicItem } from './graphics'
 import { TITLE_SECONDS } from '../series/captions'
 
@@ -82,3 +82,62 @@ export function gapPrompt(b: Picture, vertical: boolean) {
   return `${what}. Realistic, cinematic footage with natural light and gentle camera movement, ${vertical ? 'vertical framing' : 'wide framing'}, no text, no logos, nobody looks into the camera.`.slice(0, 900)
 }
 
+
+/** How close a sentence can be framed: wide fills the height, medium and close move in on the face. */
+export const ZOOMS = [1, 1.4, 2] as const
+/** 1 step of the lips control: about 1 frame at 25 fps. */
+export const LIPS_STEP = 0.04
+
+/** A copy of an object without some of its keys. */
+export function without<T extends object, K extends keyof T>(o: T, ...keys: K[]): Omit<T, K> {
+  const c = { ...o }
+  for (const k of keys) delete c[k]
+  return c
+}
+
+export type KeepChange =
+  | { kind: 'person'; x: number }
+  | { kind: 'room' }
+  | { kind: 'zoom'; z: (typeof ZOOMS)[number] }
+  | { kind: 'angle'; on: boolean }
+  | { kind: 'lips'; dir: 'early' | 'late' }
+
+/**
+ * Changes how 1 kept sentence is framed: on another person, the whole room, how close, its generated angle on or off, or its angle a frame
+ * earlier or later against the voice. Lips that come too early mean the picture has to come later, so less of its lag is taken back.
+ */
+export function applyKeepChange(plan: CutPlan, i: number, c: KeepChange): CutPlan {
+  const k = plan.keep[i]
+  if (!k) throw new Error('sentence_missing')
+  let next: Keep
+  if (c.kind === 'person') next = { ...without(k, 'room', 'u'), x: Math.round(Math.max(0, Math.min(1, c.x)) * 1000) / 1000 }
+  else if (c.kind === 'room') next = { ...k, room: true }
+  else if (c.kind === 'zoom') next = { ...without(k, 'room'), z: c.z }
+  else {
+    if (!k.angle) throw new Error('angle_missing')
+    if (c.kind === 'angle') next = { ...k, angle: c.on ? without(k.angle, 'off') : { ...k.angle, off: true } }
+    else next = { ...k, angle: { ...k.angle, lag: Math.round(Math.max(-0.2, Math.min(0.5, k.angle.lag + (c.dir === 'early' ? -LIPS_STEP : LIPS_STEP))) * 1000) / 1000 } }
+  }
+  return { ...plan, keep: plan.keep.map((x, j) => (j === i ? next : x)) }
+}
+
+/**
+ * The people a wide clip shows, from where its sentences frame the speaker: places closer than 0.15 of the width are 1 person. Left to
+ * right, at most 4; each with the middle of its places.
+ */
+export function peopleOf(xs: number[], gap = 0.15): number[] {
+  const sorted = [...xs].filter((x) => Number.isFinite(x)).sort((a, b) => a - b)
+  const groups: number[][] = []
+  for (const x of sorted) { const g = groups.at(-1); if (g && x - g.at(-1)! < gap) g.push(x); else groups.push([x]) }
+  const centres = groups.map((g) => Math.round((g.reduce((n, x) => n + x, 0) / g.length) * 1000) / 1000)
+  // More than 4 places: the 4 with the most sentences, still left to right.
+  if (centres.length <= 4) return centres
+  return groups.map((g, i) => ({ c: centres[i], n: g.length })).sort((a, b) => b.n - a.n).slice(0, 4).map((g) => g.c).sort((a, b) => a - b)
+}
+/** The person a place belongs to: the nearest, if it is close enough. */
+export function personAt(people: number[], x: number | undefined, gap = 0.15): number | null {
+  if (x === undefined || !people.length) return null
+  let best = 0
+  people.forEach((p, i) => { if (Math.abs(p - x) < Math.abs(people[best] - x)) best = i })
+  return Math.abs(people[best] - x) <= gap ? best : null
+}

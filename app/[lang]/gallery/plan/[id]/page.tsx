@@ -19,7 +19,7 @@ export default async function BildplanPage({ params }: PageProps<'/[lang]/galler
   const lang = await getLocale()
   return (
     <>
-      {(plan.rendering || plan.rows.some((r) => r.job)) && <AutoRefresh seconds={8} />}
+      {(plan.rendering || plan.rows.some((r) => r.job) || plan.keeps.some((k) => k.making)) && <AutoRefresh seconds={8} />}
       <BildplanView plan={plan} t={dict.bildplan} lang={lang} />
     </>
   )

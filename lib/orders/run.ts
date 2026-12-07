@@ -296,12 +296,18 @@ async function followSpeakers(o: Row, session: string, speaking: Clip[], cutClip
   const read = z.object({ x: z.array(z.number().min(0).max(1).nullable()) }).safeParse(jsonOf(result.text))
   if (!read.success) return 0
   const where = new Map(shown.map((x, i) => [keyOf(x.k), read.data.x[i] ?? null]))
+  // The picture of each moment stays with the sentence: the plan shows it, so a wrong framing is seen and changed with 1 tap.
+  const pictureOf = new Map(asked.map((k, i) => [keyOf(k), got[i]]))
   if (![...where.values()].some((x) => x !== null)) return 0
   let first = 0
   plans.forEach((p, v) => {
     const base = (clip: number) => p.crop.find((c) => c.clip === clip)?.x ?? 0.5
     const xs = steadyFraming(p.keep.map((k) => ({ clip: k.clip, x: wide(k.clip) ? (where.get(keyOf(k)) ?? null) : null })), base)
-    p.keep = p.keep.map((k, i) => (wide(k.clip) ? { ...k, x: xs[i] } : k))
+    p.keep = p.keep.map((k, i) => {
+      if (!wide(k.clip)) return k
+      const f = pictureOf.get(keyOf(k)), seen = where.get(keyOf(k))
+      return { ...k, x: xs[i], ...(seen === null || seen === undefined ? { u: true } : {}), ...(f ? { f } : {}) }
+    })
     // Following the speaker replaces showing the whole wide picture small: the clip is filled and framed on whoever speaks.
     p.crop = p.crop.map((c) => (wide(c.clip) ? { ...c, mode: 'cover' as const } : c))
     if (v === 0) first = xs.filter((x, i) => i > 0 && p.keep[i].clip === p.keep[i - 1].clip && wide(p.keep[i].clip) && x !== xs[i - 1]).length

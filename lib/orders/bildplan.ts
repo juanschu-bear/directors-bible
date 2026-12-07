@@ -4,7 +4,10 @@ import { adminClient } from '../supabase/admin'
 import { MEDIA_BUCKET } from '../media'
 import { sentences, frameAt, type CutPlan, type Graphic, type OrderFrames, type OrderOutput, type OrderSpec, type Picture, type PictureForm } from './shared'
 import { cutClipsOf, groupOf, type GroupCut, type OrderGroup, type OrderPlan } from './run'
-import { applyChange, type PictureChange } from './pictures'
+import { applyChange, applyKeepChange, peopleOf, personAt, ZOOMS, type KeepChange, type PictureChange } from './pictures'
+import { FORMATS } from '../series/plan'
+import { angleReady } from '../higgsfield'
+import { anglesOf } from './angles'
 import type { Extra } from './free-footage'
 
 /**
@@ -20,18 +23,31 @@ export type PlanRow = {
   pic: number; at: number; to: number; quote: string; idea: string; why: string; form: PictureForm; source: PlanSource; folder: string | null; name: string
   thumb: string | null; graphic: Graphic | null; credit: { name: string; url: string } | null; alts: PlanAlt[]; beat: number; job: string | null
 }
+/**
+ * 1 kept sentence as the framing panel shows it: where it starts in the video, what is said, a picture of its moment, who it is framed on
+ * (or the whole room), how close, and its generated angle with what it cost.
+ */
+export type PlanKeep = {
+  i: number; at: number; text: string; frame: string | null; wide: boolean; ar: number; inCut: boolean
+  person: number | null; x: number | null; unsure: boolean; room: boolean; z: (typeof ZOOMS)[number]; soft: boolean
+  angle: { on: boolean; lag: number; thumb: string | null; usd: number | null } | null
+  making: boolean; failed: string | null
+}
+export type PlanPerson = { x: number; frame: string | null; count: number; from: number; to: number }
 export type Bildplan = {
   variantId: string; orderId: string; index: number; title: string; format: string; duration: number; thumb: string | null; video: string | null
   about: string; read: number; beats: { name: string; from: number; to: number }[]; track: { from: number; to: number; source: PlanSource | 'speaker' }[]
   rows: PlanRow[]; changed: boolean; rendering: boolean; editable: boolean; lang: 'de' | 'en' | 'es'
+  keeps: PlanKeep[]; people: PlanPerson[]; lane: { from: number; to: number; who: number | 'room' | 'one' }[]; narrow: number
+  angleReady: boolean; angles: { count: number; usd: number }
 }
 
-type OrderRow = { id: string; user_id: string; project_id: string; status: string; lang: 'de' | 'en' | 'es'; spec: OrderSpec; plan: OrderPlan | null; outputs: OrderOutput[]; updated_at: string }
-type ClipRow = { id: string; name: string; folder: string | null; thumbnail_path: string | null; duration: number }
+export type OrderRow = { id: string; user_id: string; project_id: string; status: string; lang: 'de' | 'en' | 'es'; spec: OrderSpec; plan: OrderPlan | null; outputs: OrderOutput[]; updated_at: string }
+type ClipRow = { id: string; name: string; folder: string | null; thumbnail_path: string | null; duration: number; width: number; height: number }
 
 export const keyOf = (x: { clips: number[]; video?: number; length?: OrderGroup['length'] }) => `${x.clips.join('+')}|${x.video ?? 0}|${x.length ?? '-'}`
 
-async function orderOfVariant(userId: string, variantId: string) {
+export async function orderOfVariant(userId: string, variantId: string) {
   const { data: v, error } = await db().from('variants').select('id,plan,title,format,duration,thumbnail_path,file_path').eq('id', variantId).eq('user_id', userId).maybeSingle()
   if (error) throw error
   const ref = (v?.plan ?? null) as { order?: string; output?: string } | null
@@ -75,7 +91,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
   const plan: CutPlan | undefined = cut?.plan
   const ids = cut ? cut.all : group?.sources ?? []
   const own = ids.filter((id) => !id.startsWith('x:'))
-  const { data: clipData } = own.length ? await db().from('source_clips').select('id,name,folder,thumbnail_path,duration').eq('user_id', userId).in('id', own) : { data: [] }
+  const { data: clipData } = own.length ? await db().from('source_clips').select('id,name,folder,thumbnail_path,duration,width,height').eq('user_id', userId).in('id', own) : { data: [] }
   const clips = (clipData ?? []) as ClipRow[]
   const speaking = new Set(plan ? plan.keep.map((k) => ids[k.clip]) : [])
   const { data: readData } = speaking.size ? await db().from('clip_readings').select('clip_id,words').in('clip_id', [...speaking].filter((x) => x && !x.startsWith('x:'))) : { data: [] }
@@ -122,10 +138,65 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
   const spans = beats.map((b, i) => ({ ...b, to: beats[i + 1]?.from ?? t }))
   for (const r of rows) spans.forEach((b, i) => { if (b.from <= r.at + 0.01) r.beat = i })
 
+  // Who is in the picture: every kept sentence with its moment, its person and how close it is framed.
+  const narrow = Math.min(...order.spec.formats.map((f) => FORMATS[f].width / FORMATS[f].height))
+  const jobs = group ? await anglesOf(order.id, keyOf(group)) : []
+  const keepList = plan?.keep ?? []
+  const arOf = (id: string | undefined) => { const c = clips.find((x) => x.id === id); return c ? Number(c.width) / Math.max(1, Number(c.height)) : 16 / 9 }
+  const wideOf = (k: (typeof keepList)[number]) => arOf(ids[k.clip]) > narrow + 0.1
+  const people = peopleOf(keepList.filter((k) => wideOf(k) && !k.room && k.x !== undefined).map((k) => k.x!))
+  const textOf = (k: (typeof keepList)[number]) => sentences(reads.find((r) => r.clip_id === ids[k.clip])?.words ?? [])[k.s]
+  // Where a sentence starts in the video: its own stretch, or (where sentences run together as 1 stretch) inside the stretch that holds it.
+  const starts: number[] = []
+  parts.reduce((n, p) => (starts.push(n), n + p.to - p.from), 0)
+  const timeOf = (i: number, id: string, from: number | undefined) => {
+    if (keepAt.has(i)) return keepAt.get(i)!
+    if (from === undefined) return null
+    const j = parts.findIndex((p) => group?.sources[p.source] === id && from >= p.from - 0.1 && from < p.to)
+    return j >= 0 ? starts[j] + Math.max(0, from - parts[j].from) : null
+  }
+  const keeps: PlanKeep[] = keepList.map((k, i) => {
+    const id = ids[k.clip], sent = textOf(k), mid = sent ? (sent.from + sent.to) / 2 : 0, at = timeOf(i, id, sent?.from)
+    const frame = k.f ?? frameAt(frames, id, mid) ?? clips.find((c) => c.id === id)?.thumbnail_path ?? null
+    if (frame) want.add(frame)
+    const job = jobs.find((j) => j.keep === i)
+    const angleUsd = k.angle ? jobs.find((j) => j.keep === i && j.status === 'done')?.usd ?? null : null
+    const angleThumb = k.angle ? extras[ids[k.angle.clip]]?.preview ?? null : null
+    if (angleThumb) want.add(angleThumb)
+    const wide = wideOf(k), z = k.room ? 1 : k.z ?? 1
+    const zl = (ZOOMS.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a)))
+    const h = Number(clips.find((c) => c.id === id)?.height ?? 1080)
+    return {
+      i, at: at ?? -1, text: sent?.text ?? '', frame, wide, ar: arOf(id), inCut: at !== null,
+      person: wide && !k.room ? personAt(people, k.x) : null, x: k.x ?? null, unsure: !!k.u, room: !!k.room, z: zl,
+      soft: zl === 2 && h <= 1080 && !(k.angle && !k.angle.off),
+      angle: k.angle ? { on: !k.angle.off, lag: k.angle.lag, thumb: angleThumb, usd: angleUsd === null ? null : Number(angleUsd) } : null,
+      making: !!k.angleJob, failed: !k.angleJob && !k.angle && job?.status === 'failed' ? job.error ?? 'failed' : null,
+    }
+  })
+  const peopleOut: PlanPerson[] = people.map((x, n) => {
+    const mine = keeps.filter((k) => k.person === n && k.inCut)
+    return { x, frame: mine[0]?.frame ?? null, count: mine.length, from: mine.length ? Math.min(...mine.map((k) => k.at)) : 0, to: 0 }
+  })
+  const lane: Bildplan['lane'] = []
+  let lt = 0
+  for (const p of parts) {
+    const d = p.to - p.from, k = p.keep !== undefined ? keeps[p.keep] : undefined
+    const who: number | 'room' | 'one' = !k || !k.wide ? 'one' : k.room ? 'room' : k.person ?? 'one'
+    const last = lane.at(-1)
+    if (last && last.who === who) last.to = lt + d
+    else lane.push({ from: lt, to: lt + d, who })
+    lt += d
+  }
+  for (const pp of peopleOut) pp.to = lane.filter((l) => l.who === peopleOut.indexOf(pp)).reduce((n, l) => Math.max(n, l.to), 0)
+  const done = jobs.filter((j) => j.status === 'done')
+
   const paths = [...want, ...(v.thumbnail_path ? [v.thumbnail_path] : []), v.file_path].filter((p) => p.startsWith(`${userId}/`))
   const { data: signedData } = paths.length ? await db().storage.from(MEDIA_BUCKET).createSignedUrls(paths, 3600) : { data: [] }
   const url = (p: string | null) => (p ? signedData?.find((s) => s.path === p)?.signedUrl ?? null : null)
   for (const r of rows) { r.thumb = url(r.thumb); for (const a of r.alts) a.thumb = url(a.thumb) }
+  for (const k of keeps) { k.frame = url(k.frame); if (k.angle) k.angle.thumb = url(k.angle.thumb) }
+  for (const pp of peopleOut) pp.frame = url(pp.frame)
   const read = [...speaking].reduce((n, id) => n + Number(clips.find((c) => c.id === id)?.duration ?? 0), 0)
   const siblings = order.outputs.filter((x) => keyOf(x) === keyOf(out))
   const rendering = siblings.some((x) => x.status === 'queued' || x.status === 'rendering')
@@ -133,11 +204,12 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     variantId, orderId: order.id, index, title: v.title, format: v.format, duration: Number(v.duration), thumb: url(v.thumbnail_path), video: url(v.file_path),
     about: plan?.story?.about ?? '', read, beats: spans, track, rows,
     changed: siblings.some((x) => x.changed), rendering, editable: !!cut && order.status !== 'running' && !rendering, lang: order.lang,
+    keeps, people: peopleOut, lane, narrow, angleReady: angleReady(), angles: { count: done.length, usd: Math.round(done.reduce((n, j) => n + Number(j.usd), 0) * 100) / 100 },
   }
 }
 
 /** Writes the order again only if nobody wrote in between; otherwise reads it again and repeats the change. */
-async function changeOrder(userId: string, orderId: string, fn: (o: OrderRow) => Promise<Partial<OrderRow> | null>) {
+export async function changeOrder(userId: string, orderId: string, fn: (o: OrderRow) => Promise<Partial<OrderRow> | null>) {
   for (let attempt = 0; attempt < 12; attempt++) {
     const { data, error } = await db().from('orders').select('id,user_id,project_id,status,lang,spec,plan,outputs,updated_at').eq('id', orderId).eq('user_id', userId).single()
     if (error) throw error
@@ -178,6 +250,20 @@ export async function changePicture(userId: string, variantId: string, pic: numb
     if (o.outputs.some((x) => keyOf(x) === keyOf(g) && (x.status === 'queued' || x.status === 'rendering'))) throw new Error('order_rendering')
     const speakingIdx = new Set(g.cut.plan.keep.map((k) => k.clip))
     return rebuildVideo(userId, o, gi, applyChange(g.cut.plan, pic, change, speakingIdx))
+  })
+}
+
+/** Frames 1 kept sentence differently: another person, the whole room, closer or wider, its angle on or off, its lips a frame earlier or later. */
+export async function changeKeep(userId: string, variantId: string, keep: number, change: KeepChange) {
+  const found = await orderOfVariant(userId, variantId)
+  if (!found || found.gi < 0 || !found.group?.cut) throw new Error('plan_missing')
+  const gi = found.gi
+  await changeOrder(userId, found.order.id, async (o) => {
+    if (o.status === 'running') throw new Error('order_running')
+    const g = o.plan!.groups[gi]
+    if (!g?.cut) throw new Error('plan_missing')
+    if (o.outputs.some((x) => keyOf(x) === keyOf(g) && (x.status === 'queued' || x.status === 'rendering'))) throw new Error('order_rendering')
+    return rebuildVideo(userId, o, gi, applyKeepChange(g.cut.plan, keep, change))
   })
 }
 
