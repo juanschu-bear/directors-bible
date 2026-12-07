@@ -45,12 +45,23 @@ export type OrderSpec = z.infer<typeof orderSpec>
 
 export const DEFAULT_SPEC: OrderSpec = { target: 'cut', formats: ['9:16'], length: 'full', group: 'each', videos: 1, captions: ['glow'], pauses: true, zoom: true, broll: false, behind: false, musicId: null, count: 8, summary: '', suggestions: [] }
 
+/** A length as the model may write it: 60, "60", "60 s", "60 Sekunden", "full", "ganz", "completo". Anything else is no length. */
+export function readLength(v: unknown): 'full' | number | null {
+  if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? v : null
+  if (typeof v !== 'string') return null
+  if (/^\s*(full|ganz|ganzes|komplett|completo|completa|entero)/i.test(v)) return 'full'
+  const n = /(\d+(?:[.,]\d+)?)/.exec(v)
+  if (!n) return null
+  const value = Number(n[1].replace(',', '.'))
+  return /min/i.test(v) ? value * 60 : value
+}
+
 /** What the model gives back when it reads the wish. Loose on purpose: anything missing falls back to the defaults, anything unknown is dropped. */
 export const understoodSchema = z.object({
   target: z.enum(TARGETS).catch('cut'),
   formats: z.array(z.string()).catch([]),
-  length: z.union([z.literal('full'), z.number()]).catch('full'),
-  lengths: z.array(z.union([z.literal('full'), z.number()])).catch([]),
+  length: z.unknown().optional().transform((v) => readLength(v) ?? 'full'),
+  lengths: z.array(z.unknown()).optional().catch([]).transform((list) => (list ?? []).map(readLength).filter((l): l is 'full' | number => l !== null)),
   group: z.enum(['each', 'together']).catch('each'),
   videos: z.number().catch(1),
   captions: z.array(z.string()).catch([]),

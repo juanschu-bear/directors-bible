@@ -208,7 +208,7 @@ async function planGroup(o: Row, speaking: Clip[], reads: Read[], pictures: Clip
     const prompt = [
       `Videos to cut: ${n}.`,
       `Order: ${o.spec.summary || o.wish}`,
-      `Length limit per video: ${maxS ? `${maxS} s` : 'none, keep everything that carries'}.${lengths.length > 1 ? ` Each video also comes in shorter lengths (${lengths.slice(1).map((l) => `${l} s`).join(', ')}), made from your ranking: rank every kept sentence.` : ''} Pauses out: ${o.spec.pauses}. Move in on the speaker: ${o.spec.zoom}. Pictures over the speaker: ${o.spec.broll && pictures.length > 0}. Captions: ${o.spec.captions.length > 0}.`,
+      `Length limit per video: ${maxS ? `${maxS} s, aim for ${Math.round(maxS * 0.8)} to ${maxS} s` : 'none, keep everything that carries'}.${lengths.length > 1 ? ` Each video also comes in shorter lengths (${lengths.slice(1).map((l) => `${l} s`).join(', ')}), made from your ranking: rank every kept sentence.` : ''} Pauses out: ${o.spec.pauses}. Move in on the speaker: ${o.spec.zoom}. Pictures over the speaker: ${o.spec.broll && pictures.length > 0}. Captions: ${o.spec.captions.length > 0}.`,
       ...speaking.map((c, i) => {
         const r = reads.find((x) => x.clip_id === c.id)
         const moments = (r?.moments ?? []).map((m) => `  ${m.kind} ${m.from.toFixed(1)}-${m.to.toFixed(1)}: ${m.title}`).join('\n')
