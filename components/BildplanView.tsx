@@ -126,7 +126,7 @@ export function BildplanView({ plan, t, lang }: { plan: Bildplan; t: T; lang: st
   const router = useRouter()
   const [busy, start] = useTransition()
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null)
-  const errorText = (code: string) => (code === 'order_busy' ? t.busy : code === 'model_catalog_stale' ? t.stale : code === 'order_running' ? t.running : t.failed)
+  const errorText = (code: string) => (code === 'order_busy' ? t.busy : code === 'model_catalog_stale' ? t.stale : code === 'order_running' ? t.running : code === 'order_rendering' ? t.recutting : t.failed)
   const run: Run = (fn) => start(async () => {
     const r = await fn()
     setNote(r.ok ? { text: t.saved } : { text: errorText(r.code), bad: true })
@@ -171,7 +171,7 @@ export function BildplanView({ plan, t, lang }: { plan: Bildplan; t: T; lang: st
               </div>
             )}
             <div className="bp-legend">{(['med', 'same', 'free', 'graf', 'gap', 'speaker'] as const).map((s) => <Source key={s} s={s} t={t} />)}</div>
-            {!plan.editable && plan.rows.length > 0 && <p className="bp-alert">{t.running}</p>}
+            {!plan.editable && plan.rows.length > 0 && <p className="bp-alert" role="status">{plan.rendering ? t.recutting : t.running}</p>}
             {plan.changed && !plan.rendering && <p className="bp-alert c">{t.changed}</p>}
             {gaps.length > 0 && (
               <div className="bp-alert gap">

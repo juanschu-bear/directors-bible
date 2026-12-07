@@ -46,7 +46,14 @@ async function orderOfVariant(userId: string, variantId: string) {
   if (index < 0) return null
   const out = order.outputs[index]
   const gi = order.plan?.groups.findIndex((g) => keyOf(g) === keyOf(out)) ?? -1
-  return { v: v as { id: string; title: string; format: string; duration: number; thumbnail_path: string | null; file_path: string }, order, index, out, gi, group: gi >= 0 ? order.plan!.groups[gi] : null }
+  type V = { id: string; title: string; format: string; duration: number; thumbnail_path: string | null; file_path: string }
+  // After a new cut the version is another video: the plan shows and plays that one, even when it was opened from the old one.
+  let current = v as V
+  if (out.variantId && out.variantId !== variantId) {
+    const { data: now } = await db().from('variants').select('id,plan,title,format,duration,thumbnail_path,file_path').eq('id', out.variantId).eq('user_id', userId).maybeSingle()
+    if (now) current = now as V
+  }
+  return { v: current, order, index, out, gi, group: gi >= 0 ? order.plan!.groups[gi] : null }
 }
 
 /** Where a picture comes from, as the plan shows it. */
@@ -121,10 +128,11 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
   for (const r of rows) { r.thumb = url(r.thumb); for (const a of r.alts) a.thumb = url(a.thumb) }
   const read = [...speaking].reduce((n, id) => n + Number(clips.find((c) => c.id === id)?.duration ?? 0), 0)
   const siblings = order.outputs.filter((x) => keyOf(x) === keyOf(out))
+  const rendering = siblings.some((x) => x.status === 'queued' || x.status === 'rendering')
   return {
     variantId, orderId: order.id, index, title: v.title, format: v.format, duration: Number(v.duration), thumb: url(v.thumbnail_path), video: url(v.file_path),
     about: plan?.story?.about ?? '', read, beats: spans, track, rows,
-    changed: siblings.some((x) => x.changed), rendering: siblings.some((x) => x.status === 'queued' || x.status === 'rendering'), editable: !!cut && order.status !== 'running', lang: order.lang,
+    changed: siblings.some((x) => x.changed), rendering, editable: !!cut && order.status !== 'running' && !rendering, lang: order.lang,
   }
 }
 
@@ -166,6 +174,8 @@ export async function changePicture(userId: string, variantId: string, pic: numb
     if (o.status === 'running') throw new Error('order_running')
     const g = o.plan!.groups[gi]
     if (!g?.cut) throw new Error('plan_missing')
+    // While this video is being cut again, a change would miss the cut that is running and then count as done.
+    if (o.outputs.some((x) => keyOf(x) === keyOf(g) && (x.status === 'queued' || x.status === 'rendering'))) throw new Error('order_rendering')
     const speakingIdx = new Set(g.cut.plan.keep.map((k) => k.clip))
     return rebuildVideo(userId, o, gi, applyChange(g.cut.plan, pic, change, speakingIdx))
   })

@@ -44,12 +44,15 @@ export async function cutAgain(variantId: string): Promise<PlanResult> {
 /** What a generated clip for a gap costs. Nothing is generated yet; the job waits for the click with this price. */
 export async function quoteGap(variantId: string, pic: number): Promise<{ ok: true; jobId: string; credits: number; priceKnown: boolean } | { ok: false; code: string }> {
   try {
-    const { userId } = await requireUser()
+    const { userId, supabase } = await requireUser()
     const { found, b } = await gapOf(userId, z.uuid().parse(variantId), z.number().int().min(0).max(40).parse(pic))
     const format = found.out.format
+    // The clip model under the exact name the model list keeps for it (it has been written "magi-2" and "Magi-2").
+    const { data: magi } = await supabase.from('model_catalog').select('id').ilike('id', 'magi-2').limit(1)
+    const model = magi?.[0]?.id ?? 'magi-2'
     const job = await quoteGeneration({
       projectId: found.order.project_id, orderId: found.order.id, orderPicture: `${keyOf(found.out)}#${pic}`.slice(0, 200),
-      model: 'Magi-2', prompt: gapPrompt(b, format === '9:16'), resolution: '1080p', aspectRatio: format, duration: 4,
+      model, prompt: gapPrompt(b, format === '9:16'), resolution: '1080p', aspectRatio: format, duration: 4,
     })
     return { ok: true, jobId: String(job.id), credits: Number(job.maximumCredits), priceKnown: !!job.priceKnown }
   } catch (e) { return { ok: false, code: codeOf(e) } }
