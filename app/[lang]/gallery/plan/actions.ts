@@ -40,8 +40,9 @@ export async function changeKeepAction(variantId: string, keep: number, change: 
   } catch (e) { return { ok: false, code: codeOf(e) } }
 }
 
-/** What a new camera angle for 1 sentence costs. Nothing is made yet. */
-export async function quoteAngleAction(variantId: string, keep: number): Promise<{ ok: true; seconds: number; usd: number } | { ok: false; code: string }> {
+type Price = { seconds: number; usd: number }
+/** What several cameras for 1 sentence cost: its first 3 seconds, and the whole sentence when it is longer. Nothing is made yet. */
+export async function quoteAngleAction(variantId: string, keep: number): Promise<{ ok: true; short: Price; full: Price | null; whole: boolean } | { ok: false; code: string }> {
   try {
     const { userId } = await requireUser()
     const q = await quoteAngle(userId, z.uuid().parse(variantId), keepIndex.parse(keep))
@@ -50,10 +51,10 @@ export async function quoteAngleAction(variantId: string, keep: number): Promise
 }
 
 /** Makes the new angle at the price that was shown. When it is back (and no other angle of the video still runs), the video is cut again. */
-export async function generateAngleAction(variantId: string, keep: number, usd: number): Promise<PlanResult> {
+export async function generateAngleAction(variantId: string, keep: number, length: 'short' | 'full', usd: number): Promise<PlanResult> {
   try {
     const { userId } = await requireUser()
-    const id = await startAngle(userId, z.uuid().parse(variantId), keepIndex.parse(keep), z.number().nonnegative().max(50).parse(usd))
+    const id = await startAngle(userId, z.uuid().parse(variantId), keepIndex.parse(keep), z.enum(['short', 'full']).parse(length), z.number().nonnegative().max(50).parse(usd))
     // Nothing is paid before the workflow runs; if it cannot start, the sentence is freed again.
     try { await start(makeAngle, [id]) } catch (e) { await failAngleJob(id, 'not_started'); await attachAngleJob(id); throw e }
     done()

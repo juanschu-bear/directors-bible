@@ -73,6 +73,13 @@ Answer with 1 JSON object and nothing else, with 1 entry in "cuts" per video:
 {"cuts":[{"title":"...","story":{"about":"...","beats":[{"name":"...","at":0}]},"keep":[{"clip":0,"s":0}],"zoom":[2],"broll":[{"at":3,"kind":"clip","clip":1,"from":4.5,"dur":3,"form":"full","idea":"...","why":"...","alts":[]}],"crop":[{"clip":0,"mode":"cover","x":0.5}],"rank":[0,3,1,2]}]}`
 
 /** The second look at the material: for a narrower version, where the person who speaks each kept sentence stands. */
+export const ANGLE_SYSTEM = `You plan a multi-camera version of 1 spoken sentence of a video: the same moment, filmed again from positions that were never filmed.
+You get 1 picture from the moment and the number of camera positions to plan.
+Write who speaks in a few plain words that tell them apart in the picture (clothing, place in the room, what they hold), never a name or a guess about who they are; the place in a few words (light, room or landscape); whether it is outside.
+Then pick the camera positions, in order, from these ids only: side (profile), low (low angle close to the face), high (high three-quarter from above), behind (over the shoulder), wide (further away, the whole place), drone (aerial, circling; only outside or in very large spaces), push (slow push-in from the other side).
+Choose what suits this place and makes it look filmed by a crew: outside, a drone or a wide shot gives the place; in a small room, side, low and high stay close. Never the same position twice.
+Answer with 1 JSON object and nothing else: {"who":"the man in the white t-shirt at the laptop","place":"warm evening living room with hanging lamps","outdoor":false,"views":["side","low","high"]}`
+
 export const FRAMING_SYSTEM = `You frame wide recordings for vertical and square videos. Several people can be in the picture, and only the one who speaks is kept in the frame.
 You get 1 picture per spoken sentence, taken from the middle of that sentence, in order, and the text of each sentence with the sentence before and after it in the recording.
 For every picture, find the person who speaks that sentence and give the horizontal place of their face: 0 is the left edge of the picture, 0.5 the middle, 1 the right edge.

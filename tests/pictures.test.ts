@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cutParts, cutPlanSchema, pictureSchema, shorterPlan, steadyFraming, type CutClip, type CutPlan } from '../lib/orders/shared'
-import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile } from '../lib/orders/pictures'
-import { anglePrice, anglePrompt, angleSpan, partsWithAngle } from '../lib/orders/angle-plan'
+import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture } from '../lib/orders/pictures'
+import { anglePrice, anglePrompt, angleQuote, angleSpan, partsWithAngle } from '../lib/orders/angle-plan'
 import { angleScript, syncCode } from '../lib/orders/angle-script'
 import { countable, graphicsAss, quoted } from '../lib/orders/graphics'
 import { orderRenderScript } from '../lib/orders/render-script'
@@ -161,10 +161,11 @@ test('the render script starts after the look code instead of being swallowed by
 
 test('a sentence can be framed on another person, the whole room, closer, and its angle switched and moved against the voice', () => {
   const p: CutPlan = { ...plan([]), keep: [{ clip: 0, s: 0, x: 0.2, u: true }, { clip: 0, s: 1, x: 0.6, angle: { clip: 1, from: 3.6, lag: 0.13 } }] }
-  assert.deepEqual(applyKeepChange(p, 0, { kind: 'person', x: 0.61234 }).keep[0], { clip: 0, s: 0, x: 0.612 })
+  assert.deepEqual(applyKeepChange(p, 0, { kind: 'person', x: 0.61234 }).keep[0], { clip: 0, s: 0, x: 0.612, d: { x: 0.2 } })
   const room = applyKeepChange(p, 0, { kind: 'room' })
   assert.equal(room.keep[0].room, true)
-  assert.deepEqual(applyKeepChange(room, 0, { kind: 'zoom', z: 2 }).keep[0], { clip: 0, s: 0, x: 0.2, u: true, z: 2 })
+  // What the director chose stays from the first change by hand on.
+  assert.deepEqual(applyKeepChange(room, 0, { kind: 'zoom', z: 2 }).keep[0], { clip: 0, s: 0, x: 0.2, u: true, z: 2, d: { x: 0.2 } })
   const off = applyKeepChange(p, 1, { kind: 'angle', on: false })
   assert.equal(off.keep[1].angle?.off, true)
   assert.deepEqual(applyKeepChange(off, 1, { kind: 'angle', on: true }).keep[1].angle, { clip: 1, from: 3.6, lag: 0.13 })
@@ -198,9 +199,13 @@ test('a generated angle lies over its sentence, shifted by its lag, and the orig
   assert.equal(parts.filter((x) => x.keep === 1).length, 1)
   const off = cutParts({ ...plan([]), keep: keep.map((k) => (k.angle ? { ...k, angle: { ...k.angle, off: true } } : k)) }, [speaking, angleClip], o)
   assert.ok(off.every((x) => !x.cover))
-  // An angle too short for its stretch leaves the speaker.
-  const short = cutParts({ ...plan([]), keep }, [speaking, { ...angleClip, duration: 2 }], o)
-  assert.ok(short.every((x) => !x.cover))
+  // A short angle (3 seconds of a long sentence) covers the start of its stretch; the rest keeps the speaker.
+  const short = cutParts({ ...plan([]), keep }, [speaking, { ...angleClip, duration: 2 }], o).filter((x) => x.keep === 1)
+  assert.equal(short.length, 2)
+  assert.equal(short[0].cover?.source, 1)
+  assert.ok(short[0].cover!.from + (short[0].to - short[0].from) <= 2.05)
+  assert.equal(short[1].cover, undefined)
+  assert.equal(short[1].from, short[0].to)
 })
 
 test('the places a wide clip frames make its people, left to right', () => {
@@ -233,4 +238,41 @@ test('the crop centres the person, moves in around them and can show the whole r
   assert.ok(!angleScript.includes('${'))
   assert.ok(angleScript.includes("p.mode==='cut'") && angleScript.includes("p.mode==='take'"))
   assert.ok(syncCode.includes('const LAG_USUAL=0.13;'))
+})
+
+test('several cameras film the first 3 seconds or the whole sentence, with positions that suit the place', () => {
+  const parts: CutPart[] = [{ source: 0, from: 3.92, to: 9.4, keep: 1 }]
+  assert.deepEqual(angleSpan(parts, 1, 60, 'short'), { from: 3.52, seconds: 3 })
+  assert.deepEqual(angleSpan(parts, 1, 60, 'full'), { from: 3.52, seconds: 7 })
+  const inside = anglePrompt(6, { who: 'the man in the white t-shirt at the laptop', place: 'warm living room', outdoor: false, views: ['drone', 'behind', 'low'] })
+  assert.match(inside, /the man in the white t-shirt at the laptop keeps saying/)
+  assert.match(inside, /Same warm living room, same light/)
+  // A drone only outside: inside it is left out and the usual positions fill up.
+  assert.ok(!inside.includes('drone'))
+  assert.match(inside, /from behind over the shoulder, then a low angle close to the face, then from the side in profile/)
+  const outside = anglePrompt(10, { outdoor: true, views: ['drone', 'wide', 'behind', 'side'] })
+  assert.match(outside, /an aerial drone shot slowly circling above, then a wide shot/)
+  assert.match(outside, /the person keeps saying/)
+  assert.equal(anglePrompt(3, { views: ['side', 'side', 'low'] }).split(', then ').length, 2)
+})
+
+test('a clip too short for the whole sentence still offers its first 3 seconds', () => {
+  // 4.5 s of a 5 s clip: the whole sentence needs 6 s and does not fit, the first 3 s do.
+  const long: CutPart[] = [{ source: 0, from: 0.3, to: 4.8, keep: 2 }]
+  assert.deepEqual(angleQuote(long, 2, 5), { short: { seconds: 3, usd: 0.69 }, full: null, whole: false })
+  // The same sentence in a long clip offers both.
+  assert.deepEqual(angleQuote(long, 2, 60), { short: { seconds: 3, usd: 0.69 }, full: { seconds: 6, usd: 1.38 }, whole: false })
+  // A short sentence: the 3 seconds are the whole sentence.
+  assert.deepEqual(angleQuote([{ source: 0, from: 1, to: 2.6, keep: 0 }], 0, 60), { short: { seconds: 3, usd: 0.69 }, full: null, whole: true })
+  // Not even 3 seconds in the clip: no price at all.
+  assert.equal(angleQuote([{ source: 0, from: 0.2, to: 2.2, keep: 0 }], 0, 2.5), null)
+})
+
+test('wide clips keep their own picture budget for the speaker look', () => {
+  const kept = [...Array.from({ length: 45 }, (_, s) => ({ clip: 0, s })), ...Array.from({ length: 5 }, (_, s) => ({ clip: 1, s }))]
+  const asked = sentencesToPicture(kept, (clip) => clip === 1, 40)
+  // The 5 sentences of the wide clip are all asked, though 45 narrow ones come first.
+  assert.equal(asked.filter((k) => k.clip === 1).length, 5)
+  assert.deepEqual(asked.slice(0, 5).map((k) => k.clip), [1, 1, 1, 1, 1])
+  assert.equal(asked.filter((k) => k.clip === 0).length, 40)
 })

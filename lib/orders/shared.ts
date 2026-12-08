@@ -197,7 +197,8 @@ export type Story = z.infer<typeof storySchema>
  * 1 kept sentence. Set after the plan, for a version narrower than its clip: x, where its speaker stands (0 left to 1 right), u when that
  * could not be seen; f, a sharper picture of the moment; z, how close the frame goes (1 wide, 1.4 medium, 2 close); room, the whole picture
  * instead of 1 person; angle, a generated new camera angle of the sentence (its clip, the second of the source it starts at, how far
- * its picture lags behind the voice, and off when the sentence went back to the original); angleJob while that angle is being made.
+ * its picture lags behind the voice, and off when the sentence went back to the original); angleJob while that angle is being made;
+ * d, what the director had chosen before the first change by hand, so the plan can show where it was overruled.
  */
 export const keepSchema = z.object({
   clip: z.number().int().min(0), s: z.number().int().min(0),
@@ -205,6 +206,7 @@ export const keepSchema = z.object({
   z: z.number().min(1).max(2.5).optional(), room: z.boolean().optional(),
   angle: z.object({ clip: z.number().int().min(0), from: z.number().min(0), lag: z.number().min(-1).max(1), off: z.boolean().optional() }).optional(),
   angleJob: z.string().max(60).optional(),
+  d: z.object({ x: z.number().min(0).max(1).optional(), z: z.number().min(1).max(2.5).optional(), room: z.boolean().optional() }).optional(),
 })
 export type Keep = z.infer<typeof keepSchema>
 
@@ -296,31 +298,41 @@ export function cutParts(plan: CutPlan, clips: CutClip[], o: { pauses: boolean; 
   let total = 0
   const fitted = o.maxS === null ? spans : spans.filter((s) => (total += s.to - s.from) <= o.maxS! + 0.5)
   // A sentence with a generated angle shows that clip over the speaker, shifted by the lag its picture has behind the voice.
-  const angled = (s: Span, from: number, to: number): CutPart['cover'] | undefined => {
-    if (!s.ang) return undefined
-    // Up to a few frames before the angle's first frame start at its first frame; a stretch that runs past its end keeps the speaker.
-    const at = from - s.ang.from + s.ang.lag
-    return at > -0.3 && Math.max(0, at) + (to - from) <= (clips[s.ang.clip]?.duration ?? 0) + 0.05 ? { source: s.ang.clip, from: r3(Math.max(0, at)), form: 'full' } : undefined
+  // Where the angle reaches, in seconds of the source: from its start (a few frames before its first frame start at that frame) to its end.
+  const reach = (s: Span) => {
+    if (!s.ang) return null
+    const a = s.ang.from - s.ang.lag, b = a + (clips[s.ang.clip]?.duration ?? 0) - 0.04
+    return b - a > 0.3 ? { a: a - 0.3, b } : null
   }
-  const part = (s: Span, from = s.from, to = s.to): CutPart => {
-    const cover = angled(s, from, to)
+  const one = (s: Span, from: number, to: number, angle: boolean): CutPart => {
+    const cover: CutPart['cover'] | undefined = angle && s.ang ? { source: s.ang.clip, from: r3(Math.max(0, from - s.ang.from + s.ang.lag)), form: 'full' } : undefined
     return { source: s.source, from, to, keep: s.keep, ...(s.zoom && !cover ? { zoom: s.zoom } : {}), ...(s.x !== undefined ? { x: s.x } : {}), ...(s.fit && !cover ? { fit: s.fit } : {}), ...(cover ? { cover } : {}) }
   }
-  if (!o.broll || !plan.broll.length) return fitted.map((s) => part(s)).map(tidy)
+  // A sentence with a generated angle shows it as far as it reaches (a 3 second angle covers the start of a long sentence); the rest
+  // of the stretch keeps the speaker as framed.
+  const part = (s: Span, from = s.from, to = s.to): CutPart[] => {
+    const r = reach(s)
+    if (!r || to <= r.a + 0.3 || from >= r.b - 0.3) return [one(s, from, to, false)]
+    const a = r.a - from > 0.3 ? r.a : from, b = Math.min(to, r.b)
+    const mid = one(s, a, b, true)
+    if (mid.cover!.from + (b - a) > (clips[s.ang!.clip]?.duration ?? 0) + 0.05) return [one(s, from, to, false)]
+    return [...(a > from ? [one(s, from, a, false)] : []), mid, ...(to - b > 0.02 ? [one(s, b, to, false)] : [])]
+  }
+  if (!o.broll || !plan.broll.length) return fitted.flatMap((s) => part(s)).map(tidy)
   // A picture lies over the stretch of its sentence, from a moment in, for as long as the sentence lasts, while the voice goes on.
   const out: CutPart[] = []
   const used = new Set<number>()
   for (const s of fitted) {
     const j = plan.broll.findIndex((x, k) => !used.has(k) && x.at === s.keep && pictureFits(x, s, clips))
     const b = plan.broll[j], len = s.to - s.from
-    if (!b || len < 2) { out.push(part(s)); continue }
+    if (!b || len < 2) { out.push(...part(s)); continue }
     used.add(j)
     const start = Math.min(0.4, len / 4)
     const shown = asGraphic(b)
     const dur = Math.min(b.dur, len - start - 0.2, shown ? Infinity : clips[b.clip!].duration - b.from)
-    out.push(part(s, s.from, s.from + start))
+    out.push(...part(s, s.from, s.from + start))
     out.push({ source: s.source, from: s.from + start, to: s.from + start + dur, keep: s.keep, pic: j, ...(s.x !== undefined ? { x: s.x } : {}), ...(shown ? { graphic: { ...shown, circle: true } } : { cover: { source: b.clip!, from: b.from, form: b.form === 'graphic' ? 'full' : b.form, ...(b.x !== undefined ? { x: b.x } : {}) } }) })
-    if (s.from + start + dur < s.to - 0.05) out.push(part(s, s.from + start + dur, s.to))
+    if (s.from + start + dur < s.to - 0.05) out.push(...part(s, s.from + start + dur, s.to))
   }
   return out.map(tidy)
 }

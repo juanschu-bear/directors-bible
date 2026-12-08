@@ -110,6 +110,8 @@ export function applyKeepChange(plan: CutPlan, i: number, c: KeepChange): CutPla
   const k = plan.keep[i]
   if (!k) throw new Error('sentence_missing')
   let next: Keep
+  // The first change by hand keeps what the director had chosen.
+  const d = k.d ?? { ...(k.x !== undefined ? { x: k.x } : {}), ...(k.z !== undefined ? { z: k.z } : {}), ...(k.room ? { room: true } : {}) }
   if (c.kind === 'person') next = { ...without(k, 'room', 'u'), x: Math.round(Math.max(0, Math.min(1, c.x)) * 1000) / 1000 }
   else if (c.kind === 'room') next = { ...k, room: true }
   else if (c.kind === 'zoom') next = { ...without(k, 'room'), z: c.z }
@@ -118,6 +120,7 @@ export function applyKeepChange(plan: CutPlan, i: number, c: KeepChange): CutPla
     if (c.kind === 'angle') next = { ...k, angle: c.on ? without(k.angle, 'off') : { ...k.angle, off: true } }
     else next = { ...k, angle: { ...k.angle, lag: Math.round(Math.max(-0.2, Math.min(0.5, k.angle.lag + (c.dir === 'early' ? -LIPS_STEP : LIPS_STEP))) * 1000) / 1000 } }
   }
+  if (c.kind === 'person' || c.kind === 'room' || c.kind === 'zoom') next = { ...next, d }
   return { ...plan, keep: plan.keep.map((x, j) => (j === i ? next : x)) }
 }
 
@@ -140,4 +143,12 @@ export function personAt(people: number[], x: number | undefined, gap = 0.15): n
   let best = 0
   people.forEach((p, i) => { if (Math.abs(p - x) < Math.abs(people[best] - x)) best = i })
   return Math.abs(people[best] - x) <= gap ? best : null
+}
+
+/**
+ * Which kept sentences get a sharp picture: those of wide clips first, up to their own budget, because only they are read for who speaks;
+ * then those of narrow clips for the monitor. Sentences of narrow clips that come first never push a wide clip out of the speaker look.
+ */
+export function sentencesToPicture<K extends { clip: number }>(kept: K[], wide: (clip: number) => boolean, max = 40): K[] {
+  return [...kept.filter((k) => wide(k.clip)).slice(0, max), ...kept.filter((k) => !wide(k.clip)).slice(0, max)]
 }

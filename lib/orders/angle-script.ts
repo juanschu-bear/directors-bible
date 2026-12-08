@@ -52,6 +52,8 @@ const fs=require('node:fs');const {pipeline}=require('node:stream/promises');con
   run(['-ss',String(p.from),'-t',String(p.seconds),'-i',src,'-map','0:v:0','-map','0:a:0?','-vf',crop+'scale='+w+':'+h+',fps=30,setsar=1,format=yuv420p','-c:v','libx264','-preset','veryfast','-crf','17','-c:a','aac','-b:a','192k','-ar','48000','-ac','2','-movflags','+faststart','-t',String(p.seconds),'-y','in.mp4']);
   await put(p.upload,'in.mp4','video/mp4');
   const o=probe('in.mp4');
+  // 1 picture of the moment: the director looks at it to choose camera positions that suit the place.
+  if(p.thumbUpload){run(['-ss',String(Math.min(1.2,o.duration/2)),'-i','in.mp4','-frames:v','1','-vf','scale=720:-2','-q:v','4','-y','in.jpg']);await put(p.thumbUpload,'in.jpg','image/jpeg')}
   fs.writeFileSync('result.json',JSON.stringify({width:o.w,height:o.h,duration:o.duration}));
   return;
  }
@@ -60,6 +62,9 @@ const fs=require('node:fs');const {pipeline}=require('node:stream/promises');con
   const o=probe('out.mp4');if(!o.w||!o.h)throw Error('no_picture');
   run(['-ss',String(Math.min(1,o.duration/2)),'-i','out.mp4','-frames:v','1','-vf','scale=540:-2','-q:v','4','-y','out.jpg']);
   await put(p.upload,'out.mp4','video/mp4');await put(p.thumbUpload,'out.jpg','image/jpeg');
+  // 4 pictures across the angle: the plan shows the new camera positions it got.
+  const shots=(p.frameUploads||[]).slice(0,6);
+  for(let i=0;i<shots.length;i++){const t=o.duration*(i+0.5)/shots.length;run(['-ss',t.toFixed(2),'-i','out.mp4','-frames:v','1','-vf','scale=360:-2','-q:v','4','-y','f'+i+'.jpg']);await put(shots[i],'f'+i+'.jpg','image/jpeg')}
   const sync=o.audio?lagOf(ff,'in.mp4','out.mp4'):{lag:LAG_USUAL,shift:0,sure:false};
   fs.writeFileSync('result.json',JSON.stringify({width:o.w,height:o.h,duration:o.duration,sync}));
   return;
