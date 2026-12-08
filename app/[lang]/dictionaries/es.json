@@ -2115,6 +2115,11 @@
     "guide2t": "Revisa persona y distancia",
     "guide2": "¿Persona equivocada o muy lejos? 1 toque basta.",
     "guide3t": "Realza los momentos fuertes",
-    "guide3": "Varias cámaras donde lo recomienda el Director. Después «Renderizar de nuevo»."
+    "guide3": "Varias cámaras donde lo recomienda el Director. Después «Renderizar de nuevo».",
+    "stripCap": "Cada imagen es 1 frase de tu video. Toca una para cambiarla.",
+    "stripCapShort": "Cada imagen es 1 frase. Toca para cambiar.",
+    "legendTip": "Consejo del Director",
+    "legendCam": "Varias cámaras",
+    "legendUnsure": "Revísalo"
   }
 }

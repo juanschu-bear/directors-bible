@@ -2115,6 +2115,11 @@
     "guide2t": "Person und Nähe prüfen",
     "guide2": "Falsch erkannt oder zu weit weg? 1 Tipp genügt.",
     "guide3t": "Stärkste Momente veredeln",
-    "guide3": "Mehrere Kameras dort, wo der Director es empfiehlt. Danach „Neu rendern“."
+    "guide3": "Mehrere Kameras dort, wo der Director es empfiehlt. Danach „Neu rendern“.",
+    "stripCap": "Jedes Bild ist 1 Satz deines Videos. Tippe einen an, um ihn zu ändern.",
+    "stripCapShort": "Jedes Bild ist 1 Satz. Antippen zum Ändern.",
+    "legendTip": "Director-Tipp",
+    "legendCam": "Mehrere Kameras",
+    "legendUnsure": "Bitte prüfen"
   }
 }

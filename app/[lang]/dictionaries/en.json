@@ -2115,6 +2115,11 @@
     "guide2t": "Check person and distance",
     "guide2": "Wrong person or too far away? 1 tap is enough.",
     "guide3t": "Lift the strongest moments",
-    "guide3": "Several cameras where the director recommends it. Then “Render again”."
+    "guide3": "Several cameras where the director recommends it. Then “Render again”.",
+    "stripCap": "Each picture is 1 sentence of your video. Tap one to change it.",
+    "stripCapShort": "Each picture is 1 sentence. Tap to change.",
+    "legendTip": "Director tip",
+    "legendCam": "Several cameras",
+    "legendUnsure": "Please check"
   }
 }

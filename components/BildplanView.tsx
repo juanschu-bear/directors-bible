@@ -316,6 +316,14 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
         </div>
       </div>
       <div className="wb-strip">
+        <div className="wb-stripcap">
+          <p><span className="long">{t.stripCap}</span><span className="short">{t.stripCapShort}</span></p>
+          <ul className="wb-legend">
+            {keeps.some((x) => x.tip && !x.angle) && <li><i className="wb-flag cam" />{t.legendTip}</li>}
+            {keeps.some((x) => x.angle) && <li><i className="wb-flag cam full" />{t.legendCam}</li>}
+            {keeps.some((x) => x.unsure) && <li><i className="wb-flag unsure" />{t.legendUnsure}</li>}
+          </ul>
+        </div>
         <ol>
           {keeps.map((x, j) => {
             const b = plan.beats.find((bb) => x.at >= bb.from - 0.05 && (j === 0 || keeps[j - 1].at < bb.from - 0.05))
