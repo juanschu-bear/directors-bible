@@ -185,10 +185,16 @@ export const pictureSchema = z.object({
   query: z.string().max(80).optional().catch(undefined),
   graphic: graphicSchema.optional().catch(undefined),
   alts: z.array(z.object({ clip: z.number().int().min(0), from: z.number().min(0).catch(0) })).max(3).catch([]),
+  /** How plainly the picture shows what its sentence says, 1 to 5, as the director rates it: under MIN_FIT it is left out. */
+  fit: z.number().int().min(1).max(5).optional().catch(undefined),
   /** The generation job that is making this picture, while it runs. */
   job: z.string().optional().catch(undefined),
 })
 export type Picture = z.infer<typeof pictureSchema>
+/** A picture over the speaker has to show what is said; a loose symbol (a beer tap for "a cultivated lifestyle") makes the video worse. */
+export const MIN_FIT = 4
+/** The pictures that stay: graphics always, footage only when the director rated it at least MIN_FIT. Without a rating it stays. */
+export const fittingPictures = (broll: Picture[]) => broll.filter((b) => b.kind === 'graphic' || b.kind === 'gap' || b.fit === undefined || b.fit >= MIN_FIT)
 /** What the whole video is about and the sections it moves through, read from the full transcript before any picture is chosen. */
 export const storySchema = z.object({ about: z.string().max(320).catch(''), beats: z.array(z.object({ name: z.string().trim().min(1).max(48), at: z.number().int().min(0) })).max(6).catch([]) })
 export type Story = z.infer<typeof storySchema>

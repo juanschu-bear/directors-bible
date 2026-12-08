@@ -2120,6 +2120,10 @@
     "stripCapShort": "Cada imagen es 1 frase. Toca para cambiar.",
     "legendTip": "Consejo del Director",
     "legendCam": "Varias cámaras",
-    "legendUnsure": "Revísalo"
+    "legendUnsure": "Revísalo",
+    "whoIntroFramedPlain": "El Director decidió en cada frase quién sale y qué tan cerca va la imagen. Si quieres algo distinto, toca la frase abajo. El monitor muestra exactamente lo que se verá en el video.",
+    "whoIntroOnePlain": "El Director decidió en cada frase qué tan cerca va la imagen. Si quieres algo distinto, toca la frase abajo. El monitor muestra exactamente lo que se verá en el video.",
+    "guide3tPlain": "Renderizar de nuevo",
+    "guide3Plain": "¿Cambiaste algo? Toca «Renderizar de nuevo» arriba. Después el video muestra tu elección."
   }
 }

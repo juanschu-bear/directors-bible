@@ -2120,6 +2120,10 @@
     "stripCapShort": "Each picture is 1 sentence. Tap to change.",
     "legendTip": "Director tip",
     "legendCam": "Several cameras",
-    "legendUnsure": "Please check"
+    "legendUnsure": "Please check",
+    "whoIntroFramedPlain": "In every sentence the director decided who is in the picture and how close it goes. If you want something different, tap the sentence below. The monitor shows exactly what the video will show.",
+    "whoIntroOnePlain": "In every sentence the director decided how close the picture goes. If you want something different, tap the sentence below. The monitor shows exactly what the video will show.",
+    "guide3tPlain": "Render again",
+    "guide3Plain": "Changed something? Tap “Render again” at the top. Then the video shows your choice."
   }
 }

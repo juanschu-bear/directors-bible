@@ -2120,6 +2120,10 @@
     "stripCapShort": "Jedes Bild ist 1 Satz. Antippen zum Ändern.",
     "legendTip": "Director-Tipp",
     "legendCam": "Mehrere Kameras",
-    "legendUnsure": "Bitte prüfen"
+    "legendUnsure": "Bitte prüfen",
+    "whoIntroFramedPlain": "Der Director hat in jedem Satz entschieden, wer im Bild ist und wie nah es rangeht. Willst du etwas anders, tippst du unten auf den Satz. Der Monitor zeigt genau das, was im Video zu sehen ist.",
+    "whoIntroOnePlain": "Der Director hat in jedem Satz entschieden, wie nah das Bild rangeht. Willst du etwas anders, tippst du unten auf den Satz. Der Monitor zeigt genau das, was im Video zu sehen ist.",
+    "guide3tPlain": "Neu rendern",
+    "guide3Plain": "Hast du etwas geändert, tippst du oben auf „Neu rendern“. Danach zeigt das Video deine Wahl."
   }
 }
