@@ -152,3 +152,19 @@ export function personAt(people: number[], x: number | undefined, gap = 0.15): n
 export function sentencesToPicture<K extends { clip: number }>(kept: K[], wide: (clip: number) => boolean, max = 40): K[] {
   return [...kept.filter((k) => wide(k.clip)).slice(0, max), ...kept.filter((k) => !wide(k.clip)).slice(0, max)]
 }
+
+/**
+ * Where each part of the story starts in the cut video. A part starts at its first sentence that made it into the cut; a part with
+ * none of its sentences in the cut is left out, and of 2 parts that would start at the same moment only the later one stays (the
+ * earlier one has nothing of its own in the cut). Without this a part whose first sentence was cut fell back to 0:00 and named the opening.
+ */
+export function beatSpans(beats: { name: string; at: number }[], keepAt: Map<number, number>, total: number) {
+  const kept = [...keepAt.keys()].sort((a, b) => a - b)
+  const placed = [...beats].sort((a, b) => a.at - b.at).flatMap((b) => {
+    const i = kept.find((k) => k >= b.at)
+    return i === undefined ? [] : [{ name: b.name, from: keepAt.get(i)! }]
+  })
+  const own = placed.filter((b, n) => placed[n + 1]?.from === undefined || Math.abs(placed[n + 1].from - b.from) > 0.01)
+  const sorted = own.sort((a, b) => a.from - b.from)
+  return sorted.map((b, n) => ({ ...b, to: sorted[n + 1]?.from ?? total }))
+}

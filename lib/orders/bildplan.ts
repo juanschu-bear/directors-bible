@@ -4,7 +4,7 @@ import { adminClient } from '../supabase/admin'
 import { MEDIA_BUCKET } from '../media'
 import { sentences, frameAt, type CutPlan, type Graphic, type OrderFrames, type OrderOutput, type OrderSpec, type Picture, type PictureForm } from './shared'
 import { cutClipsOf, groupOf, type GroupCut, type OrderGroup, type OrderPlan } from './run'
-import { applyChange, applyKeepChange, peopleOf, personAt, ZOOMS, type KeepChange, type PictureChange } from './pictures'
+import { applyChange, applyKeepChange, beatSpans, peopleOf, personAt, ZOOMS, type KeepChange, type PictureChange } from './pictures'
 import { FORMATS } from '../series/plan'
 import { angleReady } from '../higgsfield'
 import { anglesOf } from './angles'
@@ -138,8 +138,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     }
     t += d
   }
-  const beats = (plan?.story?.beats ?? []).map((b) => ({ name: b.name, from: keepAt.get(b.at) ?? 0 })).sort((a, b) => a.from - b.from)
-  const spans = beats.map((b, i) => ({ ...b, to: beats[i + 1]?.from ?? t }))
+  const spans = beatSpans(plan?.story?.beats ?? [], keepAt, t)
   for (const r of rows) spans.forEach((b, i) => { if (b.from <= r.at + 0.01) r.beat = i })
 
   // Who is in the picture: every kept sentence with its moment, its person and how close it is framed.
