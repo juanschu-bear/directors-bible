@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cutParts, cutPlanSchema, pictureSchema, shorterPlan, steadyFraming, type CutClip, type CutPlan } from '../lib/orders/shared'
+import { cutParts, cutPlanSchema, fittingPictures, pictureSchema, shorterPlan, steadyFraming, type CutClip, type CutPlan } from '../lib/orders/shared'
 import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture, beatSpans } from '../lib/orders/pictures'
 import { anglePrice, anglePrompt, angleQuote, angleSpan, partsWithAngle } from '../lib/orders/angle-plan'
 import { angleScript, syncCode } from '../lib/orders/angle-script'
@@ -292,4 +292,16 @@ test('a part of the story starts at its first sentence in the cut, never falls b
   assert.deepEqual(beatSpans([{ name: 'A', at: 0 }, { name: 'B', at: 2 }], new Map([[0, 0], [1, 1.1], [2, 2.4]]), 6), [{ name: 'A', from: 0, to: 2.4 }, { name: 'B', from: 2.4, to: 6 }])
   // A part after the last kept sentence is left out.
   assert.deepEqual(beatSpans([{ name: 'A', at: 0 }, { name: 'Z', at: 9 }], new Map([[0, 0], [1, 2]]), 5), [{ name: 'A', from: 0, to: 5 }])
+})
+
+test('the director leaves out pictures that only loosely fit, graphics always stay', () => {
+  const pic = (o: Record<string, unknown>) => pictureSchema.parse({ at: 0, idea: 'x', why: 'y', ...o })
+  const beer = pic({ at: 3, kind: 'clip', clip: 2, fit: 3 })
+  const book = pic({ at: 1, kind: 'clip', clip: 1, fit: 4 })
+  const number = pic({ at: 5, kind: 'graphic', fit: 2, graphic: { type: 'number', text: '100 %' } })
+  const listener = pic({ at: 6, kind: 'same', clip: 0, fit: 2 })
+  const old = pic({ at: 7, kind: 'clip', clip: 3 })
+  assert.deepEqual(fittingPictures([beer, book, number, listener, old]).map((b) => b.at), [1, 5, 7])
+  // A rating outside 1 to 5 is not read as a rating.
+  assert.equal(pic({ kind: 'clip', fit: 9 }).fit, undefined)
 })

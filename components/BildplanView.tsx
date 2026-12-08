@@ -228,7 +228,10 @@ function MultiCam({ k, plan, t, run, lock, lang, beat }: { k: PlanKeep; plan: Bi
  */
 function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run; busy: boolean; lang: string }) {
   const keeps = plan.keeps.filter((k) => k.inCut).sort((a, b) => a.at - b.at)
-  const [sel, setSel] = useState(() => keeps.find((k) => k.angle || k.tip)?.i ?? keeps[0]?.i ?? 0)
+  // Several cameras only show once they can be made, or where some were already made or are being made: an offer nobody can use confuses.
+  const cam = plan.angleReady || keeps.some((x) => x.angle || x.making)
+  const tipOf = (x: PlanKeep) => cam && x.tip
+  const [sel, setSel] = useState(() => keeps.find((k) => k.angle || tipOf(k))?.i ?? keeps[0]?.i ?? 0)
   if (!keeps.length) return null
   const pos = Math.max(0, keeps.findIndex((k) => k.i === sel))
   const k = keeps[pos]
@@ -246,7 +249,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
   const switches = keeps.filter((x, j) => j > 0 && framed && personOf(x) !== personOf(keeps[j - 1])).length
   const closer = keeps.filter((x) => !x.room && x.z > 1).length
   const unsure = keeps.filter((x) => x.unsure).length
-  const tips = keeps.filter((x) => x.tip).length, cams = keeps.filter((x) => x.angle).length
+  const tips = keeps.filter(tipOf).length, cams = keeps.filter((x) => x.angle).length
   const chipWho = playing ? t.mc : k.room ? t.room : framed && k.person !== null ? who[k.person]?.long : [t.zWide, t.zMedium, t.zClose][ZOOMS.indexOf(k.z)]
   const zName = [t.zWide, t.zMedium, t.zClose]
   const pc = (n: number | null | 'room') => (n === 'room' || n === null ? ({ '--pc': 'var(--ink)', '--pcbg': 'var(--surface2)' } as CSSProperties) : ({ '--pc': `var(--${PERSON[n % 4]})`, '--pcbg': `var(--${PERSON[n % 4]}bg)` } as CSSProperties))
@@ -257,13 +260,13 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
       <header className="wb-head">
         <h2 id="wb-h">{t.whoTitle}</h2>
         <p className="wb-ready"><i aria-hidden="true" />{t.whoReady}</p>
-        <p>{framed ? t.whoIntroFramed : t.whoIntroOne}</p>
+        <p>{cam ? (framed ? t.whoIntroFramed : t.whoIntroOne) : framed ? t.whoIntroFramedPlain : t.whoIntroOnePlain}</p>
         <ul className="wb-chips">
           {framed && <li>{one(plan.people.length, t.whoPeopleOne, t.whoPeople)}</li>}
           {switches > 0 && <li>{one(switches, t.whoSwitchesOne, t.whoSwitches)}</li>}
           {closer > 0 && <li>{one(closer, t.whoCloserOne, t.whoCloser)}</li>}
           {unsure > 0 && <li className="warn">{one(unsure, t.whoUnsureOne, t.whoUnsure)}</li>}
-          {(tips > 0 || cams > 0) && <li className="gold">{fill(t.mcChip, { d: cams, r: tips })}</li>}
+          {cam && (tips > 0 || cams > 0) && <li className="gold">{fill(t.mcChip, { d: cams, r: tips })}</li>}
         </ul>
       </header>
       <div className="wb-stage">
@@ -311,7 +314,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
                 {!k.room && !playing && k.soft && <p className="wb-note warn">{t.soft}</p>}
               </fieldset>
             </div>
-            <MultiCam key={k.i} k={k} plan={plan} t={t} run={run} lock={lock} lang={lang} beat={beat?.name ?? null} />
+            {cam && <MultiCam key={k.i} k={k} plan={plan} t={t} run={run} lock={lock} lang={lang} beat={beat?.name ?? null} />}
           </div>
         </div>
       </div>
@@ -319,7 +322,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
         <div className="wb-stripcap">
           <p><span className="long">{t.stripCap}</span><span className="short">{t.stripCapShort}</span></p>
           <ul className="wb-legend">
-            {keeps.some((x) => x.tip && !x.angle) && <li><i className="wb-flag cam" />{t.legendTip}</li>}
+            {keeps.some((x) => tipOf(x) && !x.angle) && <li><i className="wb-flag cam" />{t.legendTip}</li>}
             {keeps.some((x) => x.angle) && <li><i className="wb-flag cam full" />{t.legendCam}</li>}
             {keeps.some((x) => x.unsure) && <li><i className="wb-flag unsure" />{t.legendUnsure}</li>}
           </ul>
@@ -338,7 +341,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
                     <span className={`wb-tile${wholeOf(x, plan.screen) ? ' whole' : ''}`} style={{ aspectRatio: String(plan.screen) }}>
                       <i className="wb-pic" />
                       {playingX && <img className="wb-tcam" src={x.angle!.frames[1] ?? x.angle!.frames[0]} alt="" />}
-                      {(x.tip || x.angle) && <i className={`wb-flag cam${x.angle ? ' full' : ''}`} />}
+                      {(tipOf(x) || x.angle) && <i className={`wb-flag cam${x.angle ? ' full' : ''}`} />}
                       {x.unsure && <i className="wb-flag unsure" />}
                       {x.making && <i className="wb-flag making" />}
                     </span>
@@ -350,7 +353,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
           })}
         </ol>
       </div>
-      <ol className="wb-guide"><li><b>{t.guide1t}</b>{t.guide1}</li><li><b>{t.guide2t}</b>{t.guide2}</li><li><b>{t.guide3t}</b>{t.guide3}</li></ol>
+      <ol className="wb-guide"><li><b>{t.guide1t}</b>{t.guide1}</li><li><b>{t.guide2t}</b>{t.guide2}</li><li><b>{cam ? t.guide3t : t.guide3tPlain}</b>{cam ? t.guide3 : t.guide3Plain}</li></ol>
     </section>
   )
 }

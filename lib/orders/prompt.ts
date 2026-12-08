@@ -62,15 +62,16 @@ Rules for every cut:
   kind: "clip" a listed picture clip (clip = its number, from = second in it); "same" another moment of a speaking clip that shows something else, like a listener reacting (clip = the speaking clip, from at least 3 s away from the sentence, x = where that person stands, 0 left to 1 right); "search" when no listed clip shows it and the free database is available (query = 2 to 5 English words that describe the picture, like "climber alone on cliff"); "graphic" when a number, a sum, a date, a short quote or the name of an offer carries the moment (graphic = {"type":"number"|"quote"|"card","text": at most 6 words,"sub": at most 8 words});
   form: "full" the picture fills the frame; "split" the picture above and the speaker below, for reactions and the person being talked about; "circle" the picture fills the frame and the speaker stays small in a circle, when the speaker should stay present; "graphic" only with kind graphic;
   idea: what the picture must carry, 1 sentence; why: why it fits this moment of the story, 1 sentence;
+  fit: 1 to 5, how plainly the picture shows what this sentence says to someone who only sees the picture: 5 exactly that, 4 clearly that, 3 only a loose symbol, 1 to 2 something else. Pictures under 4 are left out, so give the honest number;
   every "search" also gets a graphic, used when nothing fitting is found;
   alts: up to 2 other listed clips that could carry it too ({"clip","from"}).
-  None is better than a wrong one.
+  None is better than a wrong one. No far-fetched symbols: a beer tap for "a cultivated lifestyle" or a party crowd for "culture" make the video worse. When no listed clip plainly shows the moment, use search where the free database is available, a graphic where a number or a quote carries it, or leave the speaker.
 - crop: for every speaking clip, how a vertical or square version frames it, from its picture: "cover" with x (0 left, 0.5 middle, 1 right) on the main person, or "frame" when 2 people sit far apart and both must stay visible.
 - title: a short board for the first seconds in the language spoken in the material, at most 6 words, the reason to keep watching; "" when the order has no captions.
 - rank: only when the order asks for shorter lengths: every index into keep (0-based) once, from the most important sentence to the least. A shorter version keeps the first sentence and then the highest ranked ones that fit, played in keep order, so rank the sentences that carry the story first and the ones it can lose last.
 Several videos: cut exactly as many as asked. Each one tells its own thing: other sentences (a sentence goes into only 1 video, unless the material is too short to fill them all), its own strongest first line, its own title. Order them from strongest to weakest.
 Answer with 1 JSON object and nothing else, with 1 entry in "cuts" per video:
-{"cuts":[{"title":"...","story":{"about":"...","beats":[{"name":"...","at":0}]},"keep":[{"clip":0,"s":0}],"zoom":[2],"broll":[{"at":3,"kind":"clip","clip":1,"from":4.5,"dur":3,"form":"full","idea":"...","why":"...","alts":[]}],"crop":[{"clip":0,"mode":"cover","x":0.5}],"rank":[0,3,1,2]}]}`
+{"cuts":[{"title":"...","story":{"about":"...","beats":[{"name":"...","at":0}]},"keep":[{"clip":0,"s":0}],"zoom":[2],"broll":[{"at":3,"kind":"clip","clip":1,"from":4.5,"dur":3,"form":"full","idea":"...","why":"...","fit":5,"alts":[]}],"crop":[{"clip":0,"mode":"cover","x":0.5}],"rank":[0,3,1,2]}]}`
 
 /** The second look at the material: for a narrower version, where the person who speaks each kept sentence stands. */
 export const ANGLE_SYSTEM = `You plan a multi-camera version of 1 spoken sentence of a video: the same moment, filmed again from positions that were never filmed.

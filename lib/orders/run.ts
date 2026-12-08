@@ -24,7 +24,7 @@ import { clearUnderTitle, graphicsAndSounds, sentencesToPicture } from './pictur
 import { chooseFree, freeFootageReady, orientationOf, searchFree, storeFree, type Extra, type FreeVideo } from './free-footage'
 import { orderFramesScript } from './frames-script'
 import { FRAMING_SYSTEM, jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
-import { cleanTitle, cutParts, cutPlanSchema, fitFor, frameAt, groupsOf, lengthsOf, outputsOf, partsLength, sentences, shorterPlan, steadyFraming, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderFrames, type OrderLength, type OrderOutput, type OrderSpec } from './shared'
+import { cleanTitle, cutParts, cutPlanSchema, fitFor, fittingPictures, frameAt, groupsOf, lengthsOf, outputsOf, partsLength, sentences, shorterPlan, steadyFraming, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderFrames, type OrderLength, type OrderOutput, type OrderSpec } from './shared'
 
 /**
  * The director in the cloud. It waits until the clips are read, plans the cut with the model, renders every version on its own,
@@ -240,7 +240,7 @@ async function planGroup(o: Row, session: string, feed: Feed, speaking: Clip[], 
       const usable = (k: { clip: number; s: number }) => k.clip < speaking.length && !!cutClips[k.clip]?.sentences[k.s]
       for (let v = 0; v < n; v++) {
         const read = cutPlanSchema.safeParse(cuts[v])
-        if (read.success && read.data.keep.some(usable)) plans[v] = { ...read.data, keep: read.data.keep.filter((k) => k.clip < speaking.length) }
+        if (read.success && read.data.keep.some(usable)) plans[v] = { ...read.data, keep: read.data.keep.filter((k) => k.clip < speaking.length), broll: fittingPictures(read.data.broll) }
       }
       // The framing belongs to the clip, not to 1 video: a video without its own takes the first one given.
       const crop = plans.find((p) => p.crop.length)?.crop ?? []
