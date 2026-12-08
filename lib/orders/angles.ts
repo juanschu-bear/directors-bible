@@ -5,7 +5,10 @@ import { MEDIA_BUCKET } from '../media'
 import { runMediaScript } from '../media-compute'
 import { FORMATS } from '../series/plan'
 import { angleReady, angleStatus, cancelAngle, submitAngle } from '../higgsfield'
-import { anglePrice, anglePrompt, angleSpan, partsWithAngle } from './angle-plan'
+import { z } from 'zod'
+import { AnthropicProvider } from '../ai/anthropic'
+import { anglePrice, anglePrompt, angleSpan, angleViewIds, partsWithAngle, viewsFor, type AngleLength, type AngleLook } from './angle-plan'
+import { ANGLE_SYSTEM, jsonOf } from './prompt'
 import { cutClipsOf } from './run'
 import { angleScript } from './angle-script'
 import { changeOrder, keyOf, orderOfVariant, queueAgain, rebuildVideo, type OrderRow } from './bildplan'
@@ -24,9 +27,10 @@ export type AngleJobRow = {
   id: string; user_id: string; order_id: string; group_key: string; keep: number; status: 'queued' | 'cutting' | 'making' | 'done' | 'failed'
   request_id: string | null; seconds: number; usd: number; from_s: number; input_path: string | null; output_path: string | null
   preview_path: string | null; width: number | null; height: number | null; duration: number | null; lag: number | null; error: string | null; created_at: string
+  length: AngleLength; prompt: string | null; frames: string[] | null
 }
 
-async function sentenceOf(userId: string, variantId: string, keep: number) {
+async function sentenceOf(userId: string, variantId: string, keep: number, length: AngleLength = 'full') {
   const found = await orderOfVariant(userId, variantId)
   const g = found?.group
   if (!found || !g?.cut) throw new Error('plan_missing')
@@ -38,28 +42,29 @@ async function sentenceOf(userId: string, variantId: string, keep: number) {
   if (!c) throw new Error('clip_missing')
   const { cutClips } = await cutClipsOf(userId, g.cut, g.extras ?? {})
   const parts = partsWithAngle(g.cut.plan, cutClips, keep, { pauses: found.order.spec.pauses, zoom: found.order.spec.zoom, broll: true, maxS: g.cut.limit })
-  const span = angleSpan(parts, keep, Number(c.duration))
+  const span = angleSpan(parts, keep, Number(c.duration), length)
   if (!span) throw new Error('sentence_not_in_video')
   return { found, g, k, clip: c as { id: string; duration: number; width: number; height: number; file_path: string }, span }
 }
 
-/** What a new angle for this sentence costs. Nothing is made yet. */
+/** What a new angle for this sentence costs: its first 3 seconds, and all of it when it is longer. Nothing is made yet. */
 export async function quoteAngle(userId: string, variantId: string, keep: number) {
   if (!angleReady()) throw new Error('angle_not_set_up')
-  const { span } = await sentenceOf(userId, variantId, keep)
-  return anglePrice(span.seconds)
+  const { span } = await sentenceOf(userId, variantId, keep, 'full')
+  const full = anglePrice(span.seconds), short = anglePrice(3)
+  return { short, full: full.seconds > short.seconds ? full : null }
 }
 
 /** Starts 1 angle at the price that was shown: its row, the sentence marked as being made. The workflow does the rest. */
-export async function startAngle(userId: string, variantId: string, keep: number, usd: number): Promise<string> {
+export async function startAngle(userId: string, variantId: string, keep: number, length: AngleLength, usd: number): Promise<string> {
   if (!angleReady()) throw new Error('angle_not_set_up')
-  const { found, g, k, span } = await sentenceOf(userId, variantId, keep)
+  const { found, g, k, span } = await sentenceOf(userId, variantId, keep, length)
   const price = anglePrice(span.seconds)
   if (Math.abs(price.usd - usd) > 0.001) throw new Error('price_changed')
   if (k.angleJob) throw new Error('angle_running')
   if (found.order.status === 'running') throw new Error('order_running')
   const key = keyOf(g)
-  const { data: row, error } = await db().from('angle_jobs').insert({ user_id: userId, order_id: found.order.id, group_key: key, keep, status: 'queued', seconds: price.seconds, usd: price.usd, from_s: span.from }).select('id').single()
+  const { data: row, error } = await db().from('angle_jobs').insert({ user_id: userId, order_id: found.order.id, group_key: key, keep, status: 'queued', seconds: price.seconds, usd: price.usd, from_s: span.from, length }).select('id').single()
   if (error) throw error
   const id = String(row.id)
   try {
@@ -111,14 +116,36 @@ export async function cutAngleInput(id: string) {
   if (!c) throw new Error('clip_missing')
   const narrowest = Math.min(...o.spec.formats.map((f) => FORMATS[f].width / FORMATS[f].height))
   const wide = Number(c.width) / Math.max(1, Number(c.height)) > narrowest + 0.1
-  const path = `${j.user_id}/angles/${id}/in.mp4`
+  const path = `${j.user_id}/angles/${id}/in.mp4`, pic = `${j.user_id}/angles/${id}/in.jpg`
   await setJob(id, { status: 'cutting' })
   const r = JSON.parse((await runMediaScript(angleScript, {
     mode: 'cut', url: await signedUrl(String(c.file_path), 3600), from: Number(j.from_s), seconds: j.seconds,
-    aspect: wide && k!.x !== undefined && !k!.room ? narrowest : null, x: k!.x ?? 0.5, upload: await uploadUrl(path),
+    aspect: wide && k!.x !== undefined && !k!.room ? narrowest : null, x: k!.x ?? 0.5, upload: await uploadUrl(path), thumbUpload: await uploadUrl(pic),
   }, { timeout: 300000 })).toString()) as { width: number; height: number; duration: number }
   if (!r.width || r.duration < 2.5) throw new Error('cut_failed')
   await setJob(id, { input_path: path })
+}
+
+const lookSchema = z.object({ who: z.string().max(120).optional(), place: z.string().max(120).optional(), outdoor: z.boolean().optional(), views: z.array(z.enum(angleViewIds as [string, ...string[]])).max(6).optional() })
+
+/**
+ * Step 1b: the director looks at the moment and writes the camera moves for it: who speaks and where, and positions that suit the place
+ * (outside a drone or a wide shot, in a small room close views). If the look fails, the angle still goes with the usual positions.
+ */
+export async function lookAngleJob(id: string) {
+  const j = await jobOf(id)
+  if (j.prompt) return
+  let look: AngleLook = {}
+  try {
+    const f = await db().storage.from(MEDIA_BUCKET).download(`${j.user_id}/angles/${id}/in.jpg`)
+    if (!f.error) {
+      const base64 = Buffer.from(await f.data.arrayBuffer()).toString('base64')
+      const result = await new AnthropicProvider().stream({ system: ANGLE_SYSTEM, prompt: `Camera positions to plan: ${viewsFor(j.seconds)}.`, images: [{ base64, mime: 'image/jpeg' }], maxTokens: 400 }, () => {})
+      const read = lookSchema.safeParse(jsonOf(result.text))
+      if (read.success) look = read.data as AngleLook
+    }
+  } catch { /* the usual positions */ }
+  await setJob(id, { prompt: anglePrompt(j.seconds, look) })
 }
 
 /** Step 2: the paid request. Its key is the row, so a repeated step never pays twice. */
@@ -127,7 +154,7 @@ export async function submitAngleJob(id: string) {
   if (j.request_id) return
   if (!j.input_path) throw new Error('input_missing')
   // The service may fetch the clip only when its turn comes, so the link lives for a day.
-  const requestId = await submitAngle({ prompt: anglePrompt(j.seconds), videoUrl: await signedUrl(j.input_path, 86400), seconds: j.seconds, key: id })
+  const requestId = await submitAngle({ prompt: j.prompt ?? anglePrompt(j.seconds), videoUrl: await signedUrl(j.input_path, 86400), seconds: j.seconds, key: id })
   await setJob(id, { request_id: requestId, status: 'making' })
 }
 
@@ -147,10 +174,12 @@ export async function takeAngleJob(id: string) {
   const s = await angleStatus(j.request_id!)
   if (s.state !== 'done' || !s.url) throw new Error('angle_not_done')
   const out = `${j.user_id}/angles/${id}/out.mp4`, pic = `${j.user_id}/angles/${id}/out.jpg`
+  const frames = [0, 1, 2, 3].map((i) => `${j.user_id}/angles/${id}/f${i}.jpg`)
   const r = JSON.parse((await runMediaScript(angleScript, {
     mode: 'take', output: s.url, input: await signedUrl(j.input_path!, 3600), upload: await uploadUrl(out), thumbUpload: await uploadUrl(pic),
+    frameUploads: await Promise.all(frames.map(uploadUrl)),
   }, { timeout: 300000 })).toString()) as { width: number; height: number; duration: number; sync: { lag: number } }
-  await setJob(id, { status: 'done', output_path: out, preview_path: pic, width: r.width, height: r.height, duration: r.duration, lag: r.sync.lag })
+  await setJob(id, { status: 'done', output_path: out, preview_path: pic, frames, width: r.width, height: r.height, duration: r.duration, lag: r.sync.lag })
 }
 
 export async function failAngleJob(id: string, error: string) {
@@ -192,6 +221,6 @@ export async function attachAngleJob(id: string): Promise<{ orderId: string; ind
 
 /** The angles of 1 video, newest first, for the plan. */
 export async function anglesOf(orderId: string, groupKey: string) {
-  const { data } = await db().from('angle_jobs').select('id,keep,status,usd,error,preview_path,created_at').eq('order_id', orderId).eq('group_key', groupKey).order('created_at', { ascending: false }).limit(200)
-  return (data ?? []) as Pick<AngleJobRow, 'id' | 'keep' | 'status' | 'usd' | 'error' | 'preview_path' | 'created_at'>[]
+  const { data } = await db().from('angle_jobs').select('id,keep,status,usd,error,preview_path,output_path,frames,length,seconds,created_at').eq('order_id', orderId).eq('group_key', groupKey).order('created_at', { ascending: false }).limit(200)
+  return (data ?? []) as Pick<AngleJobRow, 'id' | 'keep' | 'status' | 'usd' | 'error' | 'preview_path' | 'output_path' | 'frames' | 'length' | 'seconds' | 'created_at'>[]
 }

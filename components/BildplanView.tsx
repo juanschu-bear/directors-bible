@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useTransition, type CSSProperties } from 'react'
+import { Fragment, useEffect, useState, useTransition, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import { changeKeepAction, changePictureAction, cutAgain, generateAngleAction, generateGap, quoteAngleAction, quoteGap, type PlanResult } from '@/app/[lang]/gallery/plan/actions'
 import type { Bildplan, PlanKeep, PlanRow, PlanSource } from '@/lib/orders/bildplan'
@@ -141,171 +141,208 @@ function Face({ src, x, cls }: { src: string | null; x: number; cls: string }) {
   return <span className={cls} aria-hidden="true" style={src ? { backgroundImage: `url(${src})`, backgroundPosition: `${(x * 100).toFixed(0)}% 28%` } : undefined} />
 }
 
-/** The window the video shows of the moment: as wide as the narrowest version allows, smaller when it moves in, around the person. */
-function windowOf(k: PlanKeep, narrow: number) {
-  if (k.room) return { left: 0, top: 0, width: 100, height: 100 }
-  const z = k.angle?.on ? 1 : k.z
-  const w = Math.min(1, narrow / k.ar) / z, h = 1 / z, x = k.x ?? 0.5
-  const left = Math.max(0, Math.min(1 - w, x - w / 2)), top = (1 - h) * 0.38
-  return { left: left * 100, top: top * 100, width: w * 100, height: h * 100 }
-}
+type Price = { seconds: number; usd: number }
 
-function AngleBox({ k, plan, t, run, lock, lang }: { k: PlanKeep; plan: Bildplan; t: T; run: Run; lock: boolean; lang: string }) {
-  const [quote, setQuote] = useState<{ seconds: number; usd: number } | null>(null)
-  const [asking, setAsking] = useState(false)
+/**
+ * What the video shows of a moment, as style for a picture: the frame of this version around the person, closer when it moves in. The
+ * page draws it with the same rule as the render, so the monitor shows the cut before it is cut.
+ */
+function viewOf(k: PlanKeep, screen: number, z?: number): CSSProperties {
+  return { '--img': k.frame ? `url("${k.frame}")` : 'none', '--x': String(k.x ?? 0.5), '--z': String(z ?? (k.room ? 1 : k.z)), '--fit': String(Math.min(1, screen / Math.max(0.2, k.ar))) } as CSSProperties
+}
+/** The whole picture over a blurred copy: the room, or a clip narrower than the version. */
+const wholeOf = (k: PlanKeep, screen: number) => k.room || k.ar < screen - 0.1
+
+/** Several cameras for 1 sentence: what it does, its price before the click, while it is made, and the result with its switch. */
+function MultiCam({ k, plan, t, run, lock, lang, beat }: { k: PlanKeep; plan: Bildplan; t: T; run: Run; lock: boolean; lang: string; beat: string | null }) {
+  const [quote, setQuote] = useState<{ short: Price; full: Price | null } | null>(null)
+  const [len, setLen] = useState<'short' | 'full'>('short')
   const [err, setErr] = useState<string | null>(null)
   const errorText = (code: string) => ({ angle_not_set_up: t.angleNotSet, angle_balance: t.angleBalance, sentence_not_in_video: t.angleNotInVideo, price_changed: t.anglePrice, angle_running: t.angleRunning } as Record<string, string>)[code] ?? t.failed
-  if (k.making) return <p className="bp-angle making" role="status"><i aria-hidden="true" />{t.angleMaking}</p>
+  const offer = plan.angleReady && !k.angle && !k.making
+  useEffect(() => {
+    if (!offer) return
+    let live = true
+    quoteAngleAction(plan.variantId, k.i).then((q) => { if (!live) return; if (q.ok) setQuote({ short: q.short, full: q.full }); else setErr(errorText(q.code)) })
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k.i, offer, plan.variantId])
+  const views = [t.mcSide, t.mcLow, t.mcHigh, t.mcFront]
+  if (k.making) return <section className="wb-multi making" aria-label={t.mc}><p className="wb-state"><i aria-hidden="true" />{t.angleMaking}</p><h3>{t.mc}</h3><p>{t.mcWhat}</p></section>
   if (k.angle) {
     const ms = Math.round(k.angle.lag * 1000)
     return (
-      <div className={`bp-angle done${k.angle.on ? '' : ' off'}`}>
-        <p><b>{t.angleDone}</b> {k.angle.usd !== null ? fill(t.angleCost, { usd: money(k.angle.usd, lang) }) : ''}</p>
-        {k.angle.on && (
-          <>
-            <p className="lips">{fill(t.lips, { ms })}</p>
-            <div className="bp-mini" role="group" aria-label={fill(t.lips, { ms })}>
-              <button type="button" disabled={lock} onClick={() => run(() => changeKeepAction(plan.variantId, k.i, { kind: 'lips', dir: 'early' }))}>{t.lipsEarly}</button>
-              <button type="button" disabled={lock} onClick={() => run(() => changeKeepAction(plan.variantId, k.i, { kind: 'lips', dir: 'late' }))}>{t.lipsLate}</button>
-            </div>
-          </>
-        )}
-        <button type="button" className="bp-link" disabled={lock} onClick={() => run(() => changeKeepAction(plan.variantId, k.i, { kind: 'angle', on: !k.angle!.on }))}>{k.angle.on ? t.angleBack : t.angleAgain}</button>
-      </div>
+      <section className="wb-multi done" aria-label={t.mc}>
+        <div className="wb-mbody">
+          <p className="wb-state"><i aria-hidden="true" />{k.angle.usd !== null ? fill(t.mcDoneCost, { usd: money(k.angle.usd, lang) }) : t.mcDone}</p>
+          <h3>{t.mc}</h3>
+          {k.angle.frames.length > 0 && <ol className="wb-board">{k.angle.frames.map((f, j) => <li key={j}><img src={f} alt="" /></li>)}</ol>}
+          <div className="wb-toggle" role="group" aria-label={t.mc}>
+            <button type="button" aria-pressed={!k.angle.on} className={!k.angle.on ? 'on' : ''} disabled={lock || !k.angle.on} onClick={() => run(() => changeKeepAction(plan.variantId, k.i, { kind: 'angle', on: false }))}>{t.mcOrig}</button>
+            <button type="button" aria-pressed={k.angle.on} className={k.angle.on ? 'on gold' : ''} disabled={lock || k.angle.on} onClick={() => run(() => changeKeepAction(plan.variantId, k.i, { kind: 'angle', on: true }))}>{t.mc}</button>
+          </div>
+          {k.angle.on && (
+            <>
+              <p className="wb-fine">{fill(t.lips, { ms })}</p>
+              <div className="wb-mini-btns" role="group" aria-label={fill(t.lips, { ms })}>
+                <button type="button" disabled={lock} onClick={() => run(() => changeKeepAction(plan.variantId, k.i, { kind: 'lips', dir: 'early' }))}>{t.lipsEarly}</button>
+                <button type="button" disabled={lock} onClick={() => run(() => changeKeepAction(plan.variantId, k.i, { kind: 'lips', dir: 'late' }))}>{t.lipsLate}</button>
+              </div>
+            </>
+          )}
+        </div>
+      </section>
     )
   }
-  const ask = async () => {
-    setAsking(true); setErr(null)
-    const q = await quoteAngleAction(plan.variantId, k.i)
-    setAsking(false)
-    if (q.ok) setQuote({ seconds: q.seconds, usd: q.usd })
-    else setErr(errorText(q.code))
-  }
-  if (!plan.angleReady) return <p className="bp-angle"><button type="button" className="btn ghost xs" disabled>{t.angle}</button><span>{t.angleOff}</span></p>
+  const price = len === 'full' && quote?.full ? quote.full : quote?.short
   return (
-    <div className="bp-angle">
-      {k.failed && <p className="bp-cost bad">{k.failed === 'angle_balance' ? t.angleBalance : t.angleFailed}</p>}
-      {!quote ? (
-        <p><button type="button" className="btn ghost xs" disabled={lock || asking} aria-busy={asking} onClick={ask}>{asking ? t.quoting : t.angle}</button><span>{t.angleHint}</span></p>
-      ) : (
-        <>
-          <p className="bp-cost">{fill(t.angleSeconds, { s: quote.seconds })}</p>
-          <div className="bp-btns">
-            <button type="button" className="btn primary xs" disabled={lock} onClick={() => run(async () => { const r = await generateAngleAction(plan.variantId, k.i, quote.usd); if (r.ok) setQuote(null); else setErr(errorText(r.code)); return r })}>{fill(t.angleConfirm, { usd: money(quote.usd, lang) })}</button>
-            <button type="button" className="btn ghost xs" onClick={() => setQuote(null)}>{t.cancel}</button>
-          </div>
-        </>
-      )}
-      {err && <p className="bp-cost bad" role="alert">{err}</p>}
-    </div>
-  )
-}
-
-function Shot({ k, plan, t, run, busy, lang }: { k: PlanKeep; plan: Bildplan; t: T; run: Run; busy: boolean; lang: string }) {
-  const lock = busy || !plan.editable || k.making
-  const who = names(plan.people.length, t)
-  const win = windowOf(k, plan.narrow)
-  const pos = (a: number, size: number) => (size >= 100 ? 50 : (a / (100 - size)) * 100)
-  const zName = [t.zWide, t.zMedium, t.zClose]
-  const change = (c: Parameters<typeof changeKeepAction>[2]) => run(() => changeKeepAction(plan.variantId, k.i, c))
-  return (
-    <figure className={`bp-shot${k.unsure ? ' unsure' : ''}`} style={ptint(k.room ? null : k.person)}>
-      <div className="bp-frame" style={{ aspectRatio: `${Math.min(2.4, Math.max(0.5, k.ar))}`, ...(k.frame ? { '--img': `url(${k.frame})` } : {}) } as CSSProperties}>
-        {k.frame && <span className={`bp-win${k.room ? ' room' : ''}`} style={{ left: `${win.left}%`, top: `${win.top}%`, width: `${win.width}%`, height: `${win.height}%`, backgroundSize: `${(10000 / win.width).toFixed(1)}% ${(10000 / win.height).toFixed(1)}%`, backgroundPosition: `${pos(win.left, win.width).toFixed(1)}% ${pos(win.top, win.height).toFixed(1)}%` }} />}
-        {k.angle?.on && k.angle.thumb && <span className="bp-angle-in"><img src={k.angle.thumb} alt="" /><em>{t.angleBadge}</em></span>}
+    <section className={`wb-multi${k.tip ? ' tip' : ''}`} aria-label={t.mc}>
+      {k.tip && <p className="wb-ribbon">{beat ? fill(t.mcTip, { b: beat }) : t.mcTipPlain}</p>}
+      <div className="wb-mbody">
+        <h3>{t.mc}</h3>
+        <p>{t.mcWhat}</p>
+        <ol className="wb-views" aria-label={t.mcViews}>{views.map((v, j) => <li key={j}><i className={`wb-cam c${j}`} aria-hidden="true" />{v}</li>)}</ol>
+        <p className="wb-fine">{t.mcPlace}</p>
+        {k.failed && <p className="wb-note bad">{k.failed === 'angle_balance' ? t.angleBalance : t.angleFailed}</p>}
+        {!plan.angleReady ? (
+          <p className="wb-cta"><button type="button" className="wb-gold" disabled>{t.mc}</button><span className="wb-fine">{t.angleOff}</span></p>
+        ) : quote ? (
+          <>
+            <div className="wb-lens" role="radiogroup" aria-label={t.mc}>
+              <button type="button" role="radio" aria-checked={len === 'short'} className={len === 'short' ? 'on' : ''} onClick={() => setLen('short')}><b>{quote.full ? t.mcShort : fill(t.mcFull, { s: quote.short.seconds })}</b><span>{money(quote.short.usd, lang)}</span></button>
+              {quote.full && <button type="button" role="radio" aria-checked={len === 'full'} className={len === 'full' ? 'on' : ''} onClick={() => setLen('full')}><b>{fill(t.mcFull, { s: quote.full.seconds })}</b><span>{money(quote.full.usd, lang)}</span></button>}
+            </div>
+            <p className="wb-cta"><button type="button" className="wb-gold" disabled={lock} onClick={() => run(async () => { const r = await generateAngleAction(plan.variantId, k.i, quote.full && len === 'full' ? 'full' : 'short', price!.usd); if (!r.ok) setErr(errorText(r.code)); return r })}>{fill(t.mcGo, { usd: money(price!.usd, lang) })}</button></p>
+            <p className="wb-fine">{t.mcFine}</p>
+          </>
+        ) : !err ? <p className="wb-fine" role="status">{t.quoting}</p> : null}
+        {err && <p className="wb-note bad" role="alert">{err}</p>}
       </div>
-      <figcaption>
-        <b className="bp-at">{clock(Math.max(0, k.at))}</b>
-        {k.text && <q>{k.text.length > 90 ? `${k.text.slice(0, 88).replace(/\s+\S*$/, '')} …` : k.text}</q>}
-        {k.unsure && <p className="bp-unsure">{t.unsure}</p>}
-        {k.wide && plan.people.length > 0 && (
-          <div className="bp-pseg" role="group" aria-label={t.whoLabel} style={{ gridTemplateColumns: `repeat(${plan.people.length}, 1fr) 1.5fr` }}>
-            {plan.people.map((p, n) => {
-              const on = !k.room && k.person === n
-              return <button key={n} type="button" className={on ? 'on' : ''} style={ptint(n)} aria-pressed={on} disabled={lock || on} onClick={() => change({ kind: 'person', x: p.x })}>{who[n].short}</button>
-            })}
-            <button type="button" className={k.room ? 'on room' : ''} aria-pressed={k.room} disabled={lock || k.room} onClick={() => change({ kind: 'room' })}>{t.room}</button>
-          </div>
-        )}
-        <div className="bp-zseg" role="group" aria-label={t.zoomLabel}>
-          {ZOOMS.map((z, n) => {
-            const on = !k.room && k.z === z
-            return <button key={z} type="button" className={on ? 'on' : ''} aria-pressed={on} disabled={lock || on || !!k.angle?.on} onClick={() => change({ kind: 'zoom', z })}>{zName[n]}</button>
-          })}
-        </div>
-        {k.soft && <p className="bp-soft">{t.soft}</p>}
-        <AngleBox k={k} plan={plan} t={t} run={run} lock={lock} lang={lang} />
-      </figcaption>
-    </figure>
+    </section>
   )
 }
 
-/** Who is in the picture, sentence by sentence: the people of the video, then the sentences in runs of 1 person with the hard cut between. */
+/**
+ * Who is in the picture, as 1 monitor: it shows exactly what the video shows of the sentence that is picked below in the film strip.
+ * Everything is already decided by the director; a change by hand is 1 tap, and the plan marks what the director had chosen.
+ */
 function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run; busy: boolean; lang: string }) {
   const keeps = plan.keeps.filter((k) => k.inCut).sort((a, b) => a.at - b.at)
+  const [sel, setSel] = useState(() => keeps.find((k) => k.angle || k.tip)?.i ?? keeps[0]?.i ?? 0)
   if (!keeps.length) return null
-  const framed = keeps.some((k) => k.wide) && plan.people.length > 0
+  const pos = Math.max(0, keeps.findIndex((k) => k.i === sel))
+  const k = keeps[pos]
+  const framed = plan.people.length > 0 && keeps.some((x) => x.wide)
   const who = names(plan.people.length, t)
-  const runs: { person: number | 'room' | null; keeps: PlanKeep[] }[] = []
-  for (const k of keeps) {
-    const p = !framed ? null : k.room ? 'room' : k.person
-    const last = runs.at(-1)
-    if (last && last.person === p) last.keeps.push(k)
-    else runs.push({ person: p, keeps: [k] })
-  }
   const total = plan.track.at(-1)?.to ?? plan.duration
-  const switches = runs.length - 1
-  const closer = keeps.filter((k) => !k.room && k.z > 1).length
-  const unsure = keeps.filter((k) => k.unsure).length
-  const rooms = keeps.filter((k) => k.room).length
-  const label = (p: number | 'room' | null) => (p === 'room' ? t.room : p === null ? '' : who[p]?.long ?? '')
+  const end = keeps[pos + 1]?.at ?? total
+  const beatAt = (at: number) => [...plan.beats].reverse().find((b) => at >= b.from - 0.05) ?? null
+  const beat = beatAt(k.at)
+  const lock = busy || !plan.editable || k.making
+  const change = (c: Parameters<typeof changeKeepAction>[2]) => run(() => changeKeepAction(plan.variantId, k.i, c))
+  const whole = wholeOf(k, plan.screen)
+  const playing = !!(k.angle?.on && k.angle.video)
+  const personOf = (x: PlanKeep) => (x.room ? 'room' : x.person)
+  const switches = keeps.filter((x, j) => j > 0 && framed && personOf(x) !== personOf(keeps[j - 1])).length
+  const closer = keeps.filter((x) => !x.room && x.z > 1).length
+  const unsure = keeps.filter((x) => x.unsure).length
+  const tips = keeps.filter((x) => x.tip).length, cams = keeps.filter((x) => x.angle).length
+  const chipWho = playing ? t.mc : k.room ? t.room : framed && k.person !== null ? who[k.person]?.long : [t.zWide, t.zMedium, t.zClose][ZOOMS.indexOf(k.z)]
+  const zName = [t.zWide, t.zMedium, t.zClose]
+  const pc = (n: number | null | 'room') => (n === 'room' || n === null ? ({ '--pc': 'var(--ink)', '--pcbg': 'var(--surface2)' } as CSSProperties) : ({ '--pc': `var(--${PERSON[n % 4]})`, '--pcbg': `var(--${PERSON[n % 4]}bg)` } as CSSProperties))
+  const go = (j: number) => { const n = keeps[Math.max(0, Math.min(keeps.length - 1, j))]; if (n) setSel(n.i) }
+  const D = <em className="wb-dmark">Director</em>
   return (
-    <section className="bp-who" id="ausschnitt" aria-labelledby="bp-who-h">
-      <header className="bp-who-head">
-        <div>
-          <h2 id="bp-who-h">{t.whoTitle}</h2>
-          <p>{framed ? t.whoWide : t.whoOne}</p>
-        </div>
-        <div className="bp-stats">
-          {framed && <span>{one(plan.people.length, t.whoPeopleOne, t.whoPeople)}</span>}
-          {framed && switches > 0 && <span>{one(switches, t.whoSwitchesOne, t.whoSwitches)}</span>}
-          {closer > 0 && <span>{one(closer, t.whoCloserOne, t.whoCloser)}</span>}
-          {plan.angles.count > 0 && <span className="ang">{fill(plan.angles.count === 1 ? t.whoAnglesOne : t.whoAngles, { n: plan.angles.count, usd: money(plan.angles.usd, lang) })}</span>}
-          {unsure > 0 && <span className="warn">{one(unsure, t.whoUnsureOne, t.whoUnsure)}</span>}
-        </div>
+    <section className="wb" id="ausschnitt" aria-labelledby="wb-h">
+      <header className="wb-head">
+        <h2 id="wb-h">{t.whoTitle}</h2>
+        <p className="wb-ready"><i aria-hidden="true" />{t.whoReady}</p>
+        <p>{framed ? t.whoIntroFramed : t.whoIntroOne}</p>
+        <ul className="wb-chips">
+          {framed && <li>{one(plan.people.length, t.whoPeopleOne, t.whoPeople)}</li>}
+          {switches > 0 && <li>{one(switches, t.whoSwitchesOne, t.whoSwitches)}</li>}
+          {closer > 0 && <li>{one(closer, t.whoCloserOne, t.whoCloser)}</li>}
+          {unsure > 0 && <li className="warn">{one(unsure, t.whoUnsureOne, t.whoUnsure)}</li>}
+          {(tips > 0 || cams > 0) && <li className="gold">{fill(t.mcChip, { d: cams, r: tips })}</li>}
+        </ul>
       </header>
-      {framed && (
-        <div className="bp-cast">
-          {plan.people.map((p, n) => (
-            <div key={n} className="bp-person" style={ptint(n)}>
-              <Face src={p.frame} x={p.x} cls="bp-face" />
-              <div><b>{who[n].long}</b><span>{one(p.count, t.speaksInOne, t.speaksIn)}{p.count ? `, ${clock(p.from)} ${fill(t.until, { t: clock(p.to) })}` : ''}</span></div>
+      <div className="wb-stage">
+        <div key={k.i} className="wb-view" style={{ ...viewOf(k, plan.screen), ...pc(framed ? personOf(k) : 0) }}>
+          <i className="wb-backdrop" aria-hidden="true" />
+          <div className="wb-moncol">
+            <div className={`wb-monitor${whole ? ' whole' : ''}`} style={{ aspectRatio: String(plan.screen) }}>
+              <i className="wb-blur" aria-hidden="true" /><i className="wb-pic" aria-hidden="true" />
+              {playing && <video key={k.angle!.video!} src={k.angle!.video!} autoPlay muted loop playsInline aria-hidden="true" />}
+              <i className="wb-glass" aria-hidden="true" />
+              <span className="wb-tc">{clock(Math.max(0, k.at))}</span>
+              {chipWho && <span className={`wb-chip${playing ? ' gold' : ''}`}>{chipWho}</span>}
+              {k.text && <p className="wb-sub">{k.text}</p>}
             </div>
-          ))}
-          <div className={`bp-person room${rooms ? ' used' : ''}`}>
-            <span className="bp-roomicon" aria-hidden="true"><svg viewBox="0 0 40 24"><rect x="1" y="1" width="38" height="22" rx="4" fill="none" stroke="currentColor" strokeWidth="2" /><circle cx="13" cy="10" r="3.2" fill="currentColor" /><path d="M7 21c1-4 3.5-6 6-6s5 2 6 6" fill="currentColor" /><circle cx="27" cy="10" r="3.2" fill="currentColor" /><path d="M21 21c1-4 3.5-6 6-6s5 2 6 6" fill="currentColor" /></svg></span>
-            <div><b>{t.room}</b><span>{rooms ? fill(t.roomSub, { n: rooms }) : t.roomNone}</span></div>
+            {pos > 0 && <button type="button" className="wb-nav prev" aria-label={t.prevSentence} onClick={() => go(pos - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>}
+            {pos < keeps.length - 1 && <button type="button" className="wb-nav next" aria-label={t.nextSentence} onClick={() => go(pos + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>}
+            <p className="wb-moncap">{t.monCap}</p>
+          </div>
+          <div className="wb-side">
+            <p className="wb-meta"><span>{fill(t.sentenceOf, { i: pos + 1, n: keeps.length })}</span><span>{fill(t.spanTo, { a: clock(Math.max(0, k.at)), b: clock(end) })}</span>{beat && <span className="beat" style={tint(BEAT_COLORS[Math.max(0, plan.beats.indexOf(beat)) % BEAT_COLORS.length])}>{beat.name}</span>}</p>
+            <blockquote>{k.text ? `„${k.text}“` : ''}</blockquote>
+            {k.unsure && <p className="wb-note warn">{t.unsure}</p>}
+            <div className={`wb-controls${framed && k.wide ? '' : ' split'}`}>
+              <figure className="wb-source" style={{ aspectRatio: String(Math.min(2.4, Math.max(0.45, k.ar))) }}><i className="wb-win" aria-hidden="true" /><figcaption>{t.srcCap}</figcaption></figure>
+              {framed && k.wide && (
+                <fieldset className="wb-pick"><legend>{t.whoLabel}</legend>
+                  <div className="wb-persons">
+                    {plan.people.map((p, n) => {
+                      const on = !k.room && k.person === n
+                      return <button key={n} type="button" className={`wb-opt${on ? ' on' : ''}`} style={pc(n)} aria-pressed={on} disabled={lock || on} onClick={() => change({ kind: 'person', x: p.x })}><Face src={p.frame} x={p.x} cls="wb-face" /><b>{who[n].long}</b>{!k.director.room && k.director.person === n && D}</button>
+                    })}
+                    <button type="button" className={`wb-opt room${k.room ? ' on' : ''}`} style={pc('room')} aria-pressed={k.room} disabled={lock || k.room} onClick={() => change({ kind: 'room' })}><i className="wb-face roomface" aria-hidden="true" /><b>{t.room}</b>{k.director.room && D}</button>
+                  </div>
+                </fieldset>
+              )}
+              <fieldset className="wb-pick"><legend>{t.zoomLabel}</legend>
+                <div className="wb-zooms">
+                  {ZOOMS.map((z, n) => {
+                    const on = !k.room && k.z === z
+                    return <button key={z} type="button" className={`wb-zopt${on ? ' on' : ''}`} aria-pressed={on} disabled={lock || on || k.room || playing} onClick={() => change({ kind: 'zoom', z })}><i className="wb-mini" style={{ aspectRatio: String(plan.screen), ...viewOf(k, plan.screen, z) }}><i className="wb-pic" /></i><b>{zName[n]}</b>{!k.director.room && k.director.z === z && D}</button>
+                  })}
+                </div>
+                {k.room && <p className="wb-note">{t.roomNoZoom}</p>}
+                {playing && <p className="wb-note">{t.mcZoomNote}</p>}
+                {!k.room && !playing && k.soft && <p className="wb-note warn">{t.soft}</p>}
+              </fieldset>
+            </div>
+            <MultiCam key={k.i} k={k} plan={plan} t={t} run={run} lock={lock} lang={lang} beat={beat?.name ?? null} />
           </div>
         </div>
-      )}
-      {runs.map((r, j) => {
-        const end = runs[j + 1]?.keeps[0].at ?? total
-        const p = typeof r.person === 'number' ? plan.people[r.person] : null
-        return (
-          <div key={j} className="bp-run" style={ptint(typeof r.person === 'number' ? r.person : null)}>
-            {j > 0 && framed && <div className="bp-switch"><i aria-hidden="true" /><span>{fill(t.switchAt, { t: clock(r.keeps[0].at), who: label(r.person) })}</span><i aria-hidden="true" /></div>}
-            {framed && (
-              <p className="bp-runhead">
-                {p ? <Face src={p.frame} x={p.x} cls="bp-face sm" /> : null}
-                <b>{label(r.person)}</b>
-                <span>{r.keeps.length === 1 ? fill(t.runSpanOne, { from: clock(r.keeps[0].at) }) : fill(t.runSpan, { from: clock(r.keeps[0].at), to: clock(end), n: r.keeps.length })}</span>
-              </p>
-            )}
-            <div className="bp-shots">{r.keeps.map((k) => <Shot key={k.i} k={k} plan={plan} t={t} run={run} busy={busy} lang={lang} />)}</div>
-          </div>
-        )
-      })}
-      <p className="bp-hint"><b>{t.whoHintLabel}</b> {t.whoHint}</p>
+      </div>
+      <div className="wb-strip">
+        <ol>
+          {keeps.map((x, j) => {
+            const b = plan.beats.find((bb) => x.at >= bb.from - 0.05 && (j === 0 || keeps[j - 1].at < bb.from - 0.05))
+            const cut = j > 0 && framed && personOf(x) !== personOf(keeps[j - 1])
+            const playingX = !!(x.angle?.on && x.angle.frames.length)
+            return (
+              <Fragment key={x.i}>
+                {b && <li className="wb-beatmark" style={tint(BEAT_COLORS[Math.max(0, plan.beats.indexOf(b)) % BEAT_COLORS.length])} aria-hidden="true"><span>{b.name}</span></li>}
+                {cut && <li className="wb-cutmark" aria-hidden="true"><span>{t.switchShort}</span></li>}
+                <li>
+                  <button type="button" className={`wb-t${x.i === sel ? ' on' : ''}`} aria-pressed={x.i === sel} aria-label={`${fill(t.sentenceOf, { i: j + 1, n: keeps.length })}, ${clock(Math.max(0, x.at))}`} onClick={() => setSel(x.i)} style={{ ...viewOf(x, plan.screen), ...pc(framed ? personOf(x) : 0) }}>
+                    <span className={`wb-tile${wholeOf(x, plan.screen) ? ' whole' : ''}`} style={{ aspectRatio: String(plan.screen) }}>
+                      <i className="wb-pic" />
+                      {playingX && <img className="wb-tcam" src={x.angle!.frames[1] ?? x.angle!.frames[0]} alt="" />}
+                      {(x.tip || x.angle) && <i className={`wb-flag cam${x.angle ? ' full' : ''}`} />}
+                      {x.unsure && <i className="wb-flag unsure" />}
+                      {x.making && <i className="wb-flag making" />}
+                    </span>
+                    <span className="wb-tt">{clock(Math.max(0, x.at))}</span>
+                  </button>
+                </li>
+              </Fragment>
+            )
+          })}
+        </ol>
+      </div>
+      <ol className="wb-guide"><li><b>{t.guide1t}</b>{t.guide1}</li><li><b>{t.guide2t}</b>{t.guide2}</li><li><b>{t.guide3t}</b>{t.guide3}</li></ol>
     </section>
   )
 }

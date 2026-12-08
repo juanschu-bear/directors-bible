@@ -53,6 +53,7 @@ export async function makeAngle(jobId: string) {
   'use workflow'
   try {
     await angleCutStep(jobId)
+    await angleLookStep(jobId)
     await angleSubmitStep(jobId)
     let state: 'wait' | 'done' | 'failed' = 'wait'
     for (let i = 0; i < 160 && state === 'wait'; i++) {
@@ -75,6 +76,12 @@ async function angleCutStep(jobId: string) {
   return cutAngleInput(jobId)
 }
 angleCutStep.maxRetries = 1
+async function angleLookStep(jobId: string) {
+  'use step'
+  const { lookAngleJob } = await import('../lib/orders/angles')
+  return lookAngleJob(jobId)
+}
+angleLookStep.maxRetries = 1
 async function angleSubmitStep(jobId: string) {
   'use step'
   const { submitAngleJob } = await import('../lib/orders/angles')

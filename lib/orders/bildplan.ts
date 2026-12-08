@@ -30,7 +30,11 @@ export type PlanRow = {
 export type PlanKeep = {
   i: number; at: number; text: string; frame: string | null; wide: boolean; ar: number; inCut: boolean
   person: number | null; x: number | null; unsure: boolean; room: boolean; z: (typeof ZOOMS)[number]; soft: boolean
-  angle: { on: boolean; lag: number; thumb: string | null; usd: number | null } | null
+  /** What the director chose, also after a change by hand: the plan marks it. */
+  director: { person: number | null; room: boolean; z: (typeof ZOOMS)[number] }
+  /** The director's tip for several cameras: the strongest sentence of its part of the story. */
+  tip: boolean
+  angle: { on: boolean; lag: number; thumb: string | null; video: string | null; frames: string[]; usd: number | null; seconds: number | null } | null
   making: boolean; failed: string | null
 }
 export type PlanPerson = { x: number; frame: string | null; count: number; from: number; to: number }
@@ -38,7 +42,7 @@ export type Bildplan = {
   variantId: string; orderId: string; index: number; title: string; format: string; duration: number; thumb: string | null; video: string | null
   about: string; read: number; beats: { name: string; from: number; to: number }[]; track: { from: number; to: number; source: PlanSource | 'speaker' }[]
   rows: PlanRow[]; changed: boolean; rendering: boolean; editable: boolean; lang: 'de' | 'en' | 'es'
-  keeps: PlanKeep[]; people: PlanPerson[]; lane: { from: number; to: number; who: number | 'room' | 'one' }[]; narrow: number
+  keeps: PlanKeep[]; people: PlanPerson[]; lane: { from: number; to: number; who: number | 'room' | 'one' }[]; narrow: number; screen: number
   angleReady: boolean; angles: { count: number; usd: number }
 }
 
@@ -160,20 +164,32 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     const frame = k.f ?? frameAt(frames, id, mid) ?? clips.find((c) => c.id === id)?.thumbnail_path ?? null
     if (frame) want.add(frame)
     const job = jobs.find((j) => j.keep === i)
-    const angleUsd = k.angle ? jobs.find((j) => j.keep === i && j.status === 'done')?.usd ?? null : null
-    const angleThumb = k.angle ? extras[ids[k.angle.clip]]?.preview ?? null : null
-    if (angleThumb) want.add(angleThumb)
+    const doneJob = k.angle ? jobs.find((j) => j.keep === i && j.status === 'done' && ids[k.angle!.clip] === `x:angle-${j.id}`) : undefined
+    const angleExtra = k.angle ? extras[ids[k.angle.clip]] : undefined
+    const angleThumb = angleExtra?.preview ?? null, angleVideo = angleExtra?.path ?? null, angleFrames = doneJob?.frames ?? []
+    for (const p of [angleThumb, angleVideo, ...angleFrames]) if (p) want.add(p)
     const wide = wideOf(k), z = k.room ? 1 : k.z ?? 1
-    const zl = (ZOOMS.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a)))
+    const near = (n: number) => ZOOMS.reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a))
+    const zl = near(z)
+    const dd = k.d ?? { x: k.x, z: k.z, room: k.room }
     const h = Number(clips.find((c) => c.id === id)?.height ?? 1080)
     return {
       i, at: at ?? -1, text: sent?.text ?? '', frame, wide, ar: arOf(id), inCut: at !== null,
       person: wide && !k.room ? personAt(people, k.x) : null, x: k.x ?? null, unsure: !!k.u, room: !!k.room, z: zl,
       soft: zl === 2 && h <= 1080 && !(k.angle && !k.angle.off),
-      angle: k.angle ? { on: !k.angle.off, lag: k.angle.lag, thumb: angleThumb, usd: angleUsd === null ? null : Number(angleUsd) } : null,
+      director: { person: wide && !dd.room ? personAt(people, dd.x) : null, room: !!dd.room, z: dd.room ? 1 : near(dd.z ?? 1) },
+      tip: false,
+      angle: k.angle ? { on: !k.angle.off, lag: k.angle.lag, thumb: angleThumb, video: angleVideo, frames: angleFrames, usd: doneJob ? Number(doneJob.usd) : null, seconds: doneJob ? Number(doneJob.seconds) : null } : null,
       making: !!k.angleJob, failed: !k.angleJob && !k.angle && job?.status === 'failed' ? job.error ?? 'failed' : null,
     }
   })
+  // The director's tips for several cameras: in every part of the story, the sentence it moved in on (its strong moment) that no
+  // picture covers and that lasts long enough; at most 3, never where cameras are already there.
+  const pictured = new Set((plan?.broll ?? []).map((b) => b.at))
+  const strong = (k: PlanKeep) => k.inCut && !k.angle && !k.making && !pictured.has(k.i) && (plan?.zoom.includes(k.i) || (keepList[k.i].d?.z ?? 1) > 1.2) && (textOf(keepList[k.i])?.to ?? 0) - (textOf(keepList[k.i])?.from ?? 0) >= 1.2
+  const bounds = (plan?.story?.beats ?? []).map((b) => b.at).sort((a, b) => a - b)
+  const groupsOf = bounds.length ? bounds.map((a, n) => keeps.filter((k) => k.i >= a && k.i < (bounds[n + 1] ?? Infinity))) : [keeps]
+  for (const g of groupsOf.slice(0, 3)) { const k = g.find(strong); if (k) k.tip = true }
   const peopleOut: PlanPerson[] = people.map((x, n) => {
     const mine = keeps.filter((k) => k.person === n && k.inCut)
     return { x, frame: mine[0]?.frame ?? null, count: mine.length, from: mine.length ? Math.min(...mine.map((k) => k.at)) : 0, to: 0 }
@@ -195,7 +211,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
   const { data: signedData } = paths.length ? await db().storage.from(MEDIA_BUCKET).createSignedUrls(paths, 3600) : { data: [] }
   const url = (p: string | null) => (p ? signedData?.find((s) => s.path === p)?.signedUrl ?? null : null)
   for (const r of rows) { r.thumb = url(r.thumb); for (const a of r.alts) a.thumb = url(a.thumb) }
-  for (const k of keeps) { k.frame = url(k.frame); if (k.angle) k.angle.thumb = url(k.angle.thumb) }
+  for (const k of keeps) { k.frame = url(k.frame); if (k.angle) { k.angle.thumb = url(k.angle.thumb); k.angle.video = url(k.angle.video); k.angle.frames = k.angle.frames.map(url).filter((f): f is string => !!f) } }
   for (const pp of peopleOut) pp.frame = url(pp.frame)
   const read = [...speaking].reduce((n, id) => n + Number(clips.find((c) => c.id === id)?.duration ?? 0), 0)
   const siblings = order.outputs.filter((x) => keyOf(x) === keyOf(out))
@@ -204,7 +220,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     variantId, orderId: order.id, index, title: v.title, format: v.format, duration: Number(v.duration), thumb: url(v.thumbnail_path), video: url(v.file_path),
     about: plan?.story?.about ?? '', read, beats: spans, track, rows,
     changed: siblings.some((x) => x.changed), rendering, editable: !!cut && order.status !== 'running' && !rendering, lang: order.lang,
-    keeps, people: peopleOut, lane, narrow, angleReady: angleReady(), angles: { count: done.length, usd: Math.round(done.reduce((n, j) => n + Number(j.usd), 0) * 100) / 100 },
+    keeps, people: peopleOut, lane, narrow, screen: FORMATS[out.format as keyof typeof FORMATS] ? FORMATS[out.format as keyof typeof FORMATS].width / FORMATS[out.format as keyof typeof FORMATS].height : narrow, angleReady: angleReady(), angles: { count: done.length, usd: Math.round(done.reduce((n, j) => n + Number(j.usd), 0) * 100) / 100 },
   }
 }
 

@@ -275,37 +275,42 @@ async function followSpeakers(o: Row, session: string, speaking: Clip[], cutClip
   const narrowest = Math.min(...o.spec.formats.map((f) => FORMATS[f].width / FORMATS[f].height))
   const wide = (i: number) => i < speaking.length && Number(speaking[i].width) / Math.max(1, Number(speaking[i].height)) > narrowest + 0.1
   const keyOf = (k: { clip: number; s: number }) => `${k.clip}:${k.s}`
-  const asked = [...new Map(plans.flatMap((p) => p.keep).filter((k) => wide(k.clip) && cutClips[k.clip]?.sentences[k.s]).map((k) => [keyOf(k), { clip: k.clip, s: k.s }])).values()].slice(0, MAX_FRAMED)
-  if (asked.length < 2) return 0
+  // A sharp picture of every kept sentence: the plan shows it on its monitor. Only those of wide clips are read for who speaks.
+  const asked = [...new Map(plans.flatMap((p) => p.keep).filter((k) => cutClips[k.clip]?.sentences[k.s] && k.clip < speaking.length).map((k) => [keyOf(k), { clip: k.clip, s: k.s }])).values()].slice(0, MAX_FRAMED)
+  if (!asked.length) return 0
   const uploads = await cutUploads(o.user_id, session, asked.map((_, i) => `who${i}.jpg`))
   const used = new Set(asked.map((k) => k.clip))
   const sources = await Promise.all(speaking.map((c, i) => (used.has(i) ? signed(c.file_path) : '')))
   const got: (string | null)[] = asked.map(() => null)
-  await runMediaScript(orderFramesScript, { sources, width: 640, shots: asked.map((k, i) => { const x = cutClips[k.clip].sentences[k.s]; return { source: k.clip, t: (x.from + x.to) / 2, url: uploads[i].url } }) }, {
+  await runMediaScript(orderFramesScript, { sources, width: 720, shots: asked.map((k, i) => { const x = cutClips[k.clip].sentences[k.s]; return { source: k.clip, t: (x.from + x.to) / 2, url: uploads[i].url } }) }, {
     onLine: (line) => {
       if (!line.startsWith('@@')) return
       try { const m = JSON.parse(line.slice(2)) as { k: string; i: number }; if (m.k === 'shot' && m.i >= 0 && m.i < asked.length) got[m.i] = uploads[m.i].path } catch { /* a broken line is skipped */ }
     },
   })
-  const pictures = await Promise.all(got.map((path) => thumbBase64(path)))
-  const shown = asked.map((k, i) => ({ k, b: pictures[i] })).filter((x): x is { k: { clip: number; s: number }; b: string } => !!x.b)
-  if (shown.length < 2) return 0
+  // The picture of each moment stays with the sentence: the plan shows it, so a wrong framing is seen and changed with 1 tap.
+  const pictureOf = new Map(asked.map((k, i) => [keyOf(k), got[i]]))
+  const withPictures = (p: CutPlan) => { p.keep = p.keep.map((k) => { const f = pictureOf.get(keyOf(k)); return f ? { ...k, f } : k }) }
+  const wideAsked = asked.map((k, i) => ({ k, i })).filter((x) => wide(x.k.clip))
+  if (wideAsked.length < 2) { plans.forEach(withPictures); return 0 }
+  const pictures = await Promise.all(wideAsked.map((x) => thumbBase64(got[x.i])))
+  const shown = wideAsked.map((x, n) => ({ k: x.k, b: pictures[n] })).filter((x): x is { k: { clip: number; s: number }; b: string } => !!x.b)
+  if (shown.length < 2) { plans.forEach(withPictures); return 0 }
   const said = (clip: number, s: number) => (cutClips[clip].sentences[s]?.text ?? '').slice(0, 180)
   const prompt = shown.map(({ k }, i) => `Picture ${i + 1}, clip ${k.clip}: "${said(k.clip, k.s)}"\n  before: "${said(k.clip, k.s - 1)}"\n  after: "${said(k.clip, k.s + 1)}"`).join('\n')
   const result = await provider.stream({ system: FRAMING_SYSTEM, prompt, images: shown.map((x) => ({ base64: x.b, mime: 'image/jpeg' as const })), maxTokens: 2000 }, () => {})
   const read = z.object({ x: z.array(z.number().min(0).max(1).nullable()) }).safeParse(jsonOf(result.text))
-  if (!read.success) return 0
+  if (!read.success) { plans.forEach(withPictures); return 0 }
   const where = new Map(shown.map((x, i) => [keyOf(x.k), read.data.x[i] ?? null]))
-  // The picture of each moment stays with the sentence: the plan shows it, so a wrong framing is seen and changed with 1 tap.
-  const pictureOf = new Map(asked.map((k, i) => [keyOf(k), got[i]]))
-  if (![...where.values()].some((x) => x !== null)) return 0
+  if (![...where.values()].some((x) => x !== null)) { plans.forEach(withPictures); return 0 }
   let first = 0
   plans.forEach((p, v) => {
     const base = (clip: number) => p.crop.find((c) => c.clip === clip)?.x ?? 0.5
     const xs = steadyFraming(p.keep.map((k) => ({ clip: k.clip, x: wide(k.clip) ? (where.get(keyOf(k)) ?? null) : null })), base)
     p.keep = p.keep.map((k, i) => {
-      if (!wide(k.clip)) return k
-      const f = pictureOf.get(keyOf(k)), seen = where.get(keyOf(k))
+      const f = pictureOf.get(keyOf(k))
+      if (!wide(k.clip)) return f ? { ...k, f } : k
+      const seen = where.get(keyOf(k))
       return { ...k, x: xs[i], ...(seen === null || seen === undefined ? { u: true } : {}), ...(f ? { f } : {}) }
     })
     // Following the speaker replaces showing the whole wide picture small: the clip is filled and framed on whoever speaks.

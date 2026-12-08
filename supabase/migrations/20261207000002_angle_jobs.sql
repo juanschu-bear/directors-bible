@@ -19,6 +19,9 @@ create table if not exists public.angle_jobs(
  width int, height int, duration numeric(8,3),
  lag numeric(6,3) check(lag is null or lag between -1 and 1),
  error text check(error is null or char_length(error)<=200),
+ length text not null default 'full' check(length in ('short','full')),
+ prompt text check(prompt is null or char_length(prompt)<=2000),
+ frames text[],
  created_at timestamptz not null default now(),
  updated_at timestamptz not null default now());
 create index if not exists angle_jobs_order on public.angle_jobs(order_id,group_key,created_at desc);
@@ -27,3 +30,7 @@ drop policy if exists own_angle_jobs on public.angle_jobs;
 create policy own_angle_jobs on public.angle_jobs for select to authenticated using(user_id=(select auth.uid()));
 grant select on public.angle_jobs to authenticated;
 revoke all on public.angle_jobs from anon;
+-- Where the table was already made: the length chosen, the camera moves the director wrote, and 4 pictures of the result.
+alter table public.angle_jobs add column if not exists length text not null default 'full' check(length in ('short','full'));
+alter table public.angle_jobs add column if not exists prompt text check(prompt is null or char_length(prompt)<=2000);
+alter table public.angle_jobs add column if not exists frames text[];
