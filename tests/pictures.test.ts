@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cutParts, cutPlanSchema, pictureSchema, shorterPlan, steadyFraming, type CutClip, type CutPlan } from '../lib/orders/shared'
-import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile } from '../lib/orders/pictures'
-import { anglePrice, anglePrompt, angleSpan, partsWithAngle } from '../lib/orders/angle-plan'
+import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture } from '../lib/orders/pictures'
+import { anglePrice, anglePrompt, angleQuote, angleSpan, partsWithAngle } from '../lib/orders/angle-plan'
 import { angleScript, syncCode } from '../lib/orders/angle-script'
 import { countable, graphicsAss, quoted } from '../lib/orders/graphics'
 import { orderRenderScript } from '../lib/orders/render-script'
@@ -254,4 +254,25 @@ test('several cameras film the first 3 seconds or the whole sentence, with posit
   assert.match(outside, /an aerial drone shot slowly circling above, then a wide shot/)
   assert.match(outside, /the person keeps saying/)
   assert.equal(anglePrompt(3, { views: ['side', 'side', 'low'] }).split(', then ').length, 2)
+})
+
+test('a clip too short for the whole sentence still offers its first 3 seconds', () => {
+  // 4.5 s of a 5 s clip: the whole sentence needs 6 s and does not fit, the first 3 s do.
+  const long: CutPart[] = [{ source: 0, from: 0.3, to: 4.8, keep: 2 }]
+  assert.deepEqual(angleQuote(long, 2, 5), { short: { seconds: 3, usd: 0.69 }, full: null, whole: false })
+  // The same sentence in a long clip offers both.
+  assert.deepEqual(angleQuote(long, 2, 60), { short: { seconds: 3, usd: 0.69 }, full: { seconds: 6, usd: 1.38 }, whole: false })
+  // A short sentence: the 3 seconds are the whole sentence.
+  assert.deepEqual(angleQuote([{ source: 0, from: 1, to: 2.6, keep: 0 }], 0, 60), { short: { seconds: 3, usd: 0.69 }, full: null, whole: true })
+  // Not even 3 seconds in the clip: no price at all.
+  assert.equal(angleQuote([{ source: 0, from: 0.2, to: 2.2, keep: 0 }], 0, 2.5), null)
+})
+
+test('wide clips keep their own picture budget for the speaker look', () => {
+  const kept = [...Array.from({ length: 45 }, (_, s) => ({ clip: 0, s })), ...Array.from({ length: 5 }, (_, s) => ({ clip: 1, s }))]
+  const asked = sentencesToPicture(kept, (clip) => clip === 1, 40)
+  // The 5 sentences of the wide clip are all asked, though 45 narrow ones come first.
+  assert.equal(asked.filter((k) => k.clip === 1).length, 5)
+  assert.deepEqual(asked.slice(0, 5).map((k) => k.clip), [1, 1, 1, 1, 1])
+  assert.equal(asked.filter((k) => k.clip === 0).length, 40)
 })

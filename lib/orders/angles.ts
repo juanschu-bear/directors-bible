@@ -7,7 +7,7 @@ import { FORMATS } from '../series/plan'
 import { angleReady, angleStatus, cancelAngle, submitAngle } from '../higgsfield'
 import { z } from 'zod'
 import { AnthropicProvider } from '../ai/anthropic'
-import { anglePrice, anglePrompt, angleSpan, angleViewIds, partsWithAngle, viewsFor, type AngleLength, type AngleLook } from './angle-plan'
+import { anglePrice, anglePrompt, angleQuote, angleSpan, angleViewIds, partsWithAngle, viewsFor, type AngleLength, type AngleLook } from './angle-plan'
 import { ANGLE_SYSTEM, jsonOf } from './prompt'
 import { cutClipsOf } from './run'
 import { angleScript } from './angle-script'
@@ -30,7 +30,7 @@ export type AngleJobRow = {
   length: AngleLength; prompt: string | null; frames: string[] | null
 }
 
-async function sentenceOf(userId: string, variantId: string, keep: number, length: AngleLength = 'full') {
+async function momentOf(userId: string, variantId: string, keep: number) {
   const found = await orderOfVariant(userId, variantId)
   const g = found?.group
   if (!found || !g?.cut) throw new Error('plan_missing')
@@ -42,17 +42,23 @@ async function sentenceOf(userId: string, variantId: string, keep: number, lengt
   if (!c) throw new Error('clip_missing')
   const { cutClips } = await cutClipsOf(userId, g.cut, g.extras ?? {})
   const parts = partsWithAngle(g.cut.plan, cutClips, keep, { pauses: found.order.spec.pauses, zoom: found.order.spec.zoom, broll: true, maxS: g.cut.limit })
-  const span = angleSpan(parts, keep, Number(c.duration), length)
+  return { found, g, k, clip: c as { id: string; duration: number; width: number; height: number; file_path: string }, parts }
+}
+
+async function sentenceOf(userId: string, variantId: string, keep: number, length: AngleLength = 'full') {
+  const m = await momentOf(userId, variantId, keep)
+  const span = angleSpan(m.parts, keep, Number(m.clip.duration), length)
   if (!span) throw new Error('sentence_not_in_video')
-  return { found, g, k, clip: c as { id: string; duration: number; width: number; height: number; file_path: string }, span }
+  return { ...m, span }
 }
 
 /** What a new angle for this sentence costs: its first 3 seconds, and all of it when it is longer. Nothing is made yet. */
 export async function quoteAngle(userId: string, variantId: string, keep: number) {
   if (!angleReady()) throw new Error('angle_not_set_up')
-  const { span } = await sentenceOf(userId, variantId, keep, 'full')
-  const full = anglePrice(span.seconds), short = anglePrice(3)
-  return { short, full: full.seconds > short.seconds ? full : null }
+  const { parts, clip } = await momentOf(userId, variantId, keep)
+  const q = angleQuote(parts, keep, Number(clip.duration))
+  if (!q) throw new Error('sentence_not_in_video')
+  return q
 }
 
 /** Starts 1 angle at the price that was shown: its row, the sentence marked as being made. The workflow does the rest. */

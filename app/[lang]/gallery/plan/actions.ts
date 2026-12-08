@@ -42,7 +42,7 @@ export async function changeKeepAction(variantId: string, keep: number, change: 
 
 type Price = { seconds: number; usd: number }
 /** What several cameras for 1 sentence cost: its first 3 seconds, and the whole sentence when it is longer. Nothing is made yet. */
-export async function quoteAngleAction(variantId: string, keep: number): Promise<{ ok: true; short: Price; full: Price | null } | { ok: false; code: string }> {
+export async function quoteAngleAction(variantId: string, keep: number): Promise<{ ok: true; short: Price; full: Price | null; whole: boolean } | { ok: false; code: string }> {
   try {
     const { userId } = await requireUser()
     const q = await quoteAngle(userId, z.uuid().parse(variantId), keepIndex.parse(keep))

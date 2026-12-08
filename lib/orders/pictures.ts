@@ -144,3 +144,11 @@ export function personAt(people: number[], x: number | undefined, gap = 0.15): n
   people.forEach((p, i) => { if (Math.abs(p - x) < Math.abs(people[best] - x)) best = i })
   return Math.abs(people[best] - x) <= gap ? best : null
 }
+
+/**
+ * Which kept sentences get a sharp picture: those of wide clips first, up to their own budget, because only they are read for who speaks;
+ * then those of narrow clips for the monitor. Sentences of narrow clips that come first never push a wide clip out of the speaker look.
+ */
+export function sentencesToPicture<K extends { clip: number }>(kept: K[], wide: (clip: number) => boolean, max = 40): K[] {
+  return [...kept.filter((k) => wide(k.clip)).slice(0, max), ...kept.filter((k) => !wide(k.clip)).slice(0, max)]
+}

@@ -20,7 +20,7 @@ import { FORMATS } from '../series/plan'
 import { createSeriesFor, startSeriesFor } from '../series/data'
 import { orderRenderScript } from './render-script'
 import { graphicsAss } from './graphics'
-import { clearUnderTitle, graphicsAndSounds } from './pictures'
+import { clearUnderTitle, graphicsAndSounds, sentencesToPicture } from './pictures'
 import { chooseFree, freeFootageReady, orientationOf, searchFree, storeFree, type Extra, type FreeVideo } from './free-footage'
 import { orderFramesScript } from './frames-script'
 import { FRAMING_SYSTEM, jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
@@ -275,8 +275,9 @@ async function followSpeakers(o: Row, session: string, speaking: Clip[], cutClip
   const narrowest = Math.min(...o.spec.formats.map((f) => FORMATS[f].width / FORMATS[f].height))
   const wide = (i: number) => i < speaking.length && Number(speaking[i].width) / Math.max(1, Number(speaking[i].height)) > narrowest + 0.1
   const keyOf = (k: { clip: number; s: number }) => `${k.clip}:${k.s}`
-  // A sharp picture of every kept sentence: the plan shows it on its monitor. Only those of wide clips are read for who speaks.
-  const asked = [...new Map(plans.flatMap((p) => p.keep).filter((k) => cutClips[k.clip]?.sentences[k.s] && k.clip < speaking.length).map((k) => [keyOf(k), { clip: k.clip, s: k.s }])).values()].slice(0, MAX_FRAMED)
+  // A sharp picture of every kept sentence: the plan shows it on its monitor. Only those of wide clips are read for who speaks, with their own budget.
+  const kept = [...new Map(plans.flatMap((p) => p.keep).filter((k) => cutClips[k.clip]?.sentences[k.s] && k.clip < speaking.length).map((k) => [keyOf(k), { clip: k.clip, s: k.s }])).values()]
+  const asked = sentencesToPicture(kept, wide, MAX_FRAMED)
   if (!asked.length) return 0
   const uploads = await cutUploads(o.user_id, session, asked.map((_, i) => `who${i}.jpg`))
   const used = new Set(asked.map((k) => k.clip))

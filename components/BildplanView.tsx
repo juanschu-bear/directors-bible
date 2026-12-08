@@ -155,7 +155,7 @@ const wholeOf = (k: PlanKeep, screen: number) => k.room || k.ar < screen - 0.1
 
 /** Several cameras for 1 sentence: what it does, its price before the click, while it is made, and the result with its switch. */
 function MultiCam({ k, plan, t, run, lock, lang, beat }: { k: PlanKeep; plan: Bildplan; t: T; run: Run; lock: boolean; lang: string; beat: string | null }) {
-  const [quote, setQuote] = useState<{ short: Price; full: Price | null } | null>(null)
+  const [quote, setQuote] = useState<{ short: Price; full: Price | null; whole: boolean } | null>(null)
   const [len, setLen] = useState<'short' | 'full'>('short')
   const [err, setErr] = useState<string | null>(null)
   const errorText = (code: string) => ({ angle_not_set_up: t.angleNotSet, angle_balance: t.angleBalance, sentence_not_in_video: t.angleNotInVideo, price_changed: t.anglePrice, angle_running: t.angleRunning } as Record<string, string>)[code] ?? t.failed
@@ -163,7 +163,7 @@ function MultiCam({ k, plan, t, run, lock, lang, beat }: { k: PlanKeep; plan: Bi
   useEffect(() => {
     if (!offer) return
     let live = true
-    quoteAngleAction(plan.variantId, k.i).then((q) => { if (!live) return; if (q.ok) setQuote({ short: q.short, full: q.full }); else setErr(errorText(q.code)) })
+    quoteAngleAction(plan.variantId, k.i).then((q) => { if (!live) return; if (q.ok) setQuote({ short: q.short, full: q.full, whole: q.whole }); else setErr(errorText(q.code)) })
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [k.i, offer, plan.variantId])
@@ -209,7 +209,7 @@ function MultiCam({ k, plan, t, run, lock, lang, beat }: { k: PlanKeep; plan: Bi
         ) : quote ? (
           <>
             <div className="wb-lens" role="radiogroup" aria-label={t.mc}>
-              <button type="button" role="radio" aria-checked={len === 'short'} className={len === 'short' ? 'on' : ''} onClick={() => setLen('short')}><b>{quote.full ? t.mcShort : fill(t.mcFull, { s: quote.short.seconds })}</b><span>{money(quote.short.usd, lang)}</span></button>
+              <button type="button" role="radio" aria-checked={len === 'short'} className={len === 'short' ? 'on' : ''} onClick={() => setLen('short')}><b>{quote.whole ? fill(t.mcFull, { s: quote.short.seconds }) : t.mcShort}</b><span>{money(quote.short.usd, lang)}</span></button>
               {quote.full && <button type="button" role="radio" aria-checked={len === 'full'} className={len === 'full' ? 'on' : ''} onClick={() => setLen('full')}><b>{fill(t.mcFull, { s: quote.full.seconds })}</b><span>{money(quote.full.usd, lang)}</span></button>}
             </div>
             <p className="wb-cta"><button type="button" className="wb-gold" disabled={lock} onClick={() => run(async () => { const r = await generateAngleAction(plan.variantId, k.i, quote.full && len === 'full' ? 'full' : 'short', price!.usd); if (!r.ok) setErr(errorText(r.code)); return r })}>{fill(t.mcGo, { usd: money(price!.usd, lang) })}</button></p>

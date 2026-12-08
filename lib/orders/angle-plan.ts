@@ -33,6 +33,19 @@ export function angleSpan(parts: CutPart[], keep: number, clipDuration: number, 
   return { from: Math.round(from * 1000) / 1000, seconds }
 }
 
+/**
+ * The 2 prices of several cameras for 1 sentence, each length checked on its own: a clip too short for the whole sentence can still give its
+ * first 3 seconds. `whole` says the 3 seconds already hold the whole sentence. Null when not even 3 seconds fit.
+ */
+export function angleQuote(parts: CutPart[], keep: number, clipDuration: number) {
+  const shortSpan = angleSpan(parts, keep, clipDuration, 'short')
+  if (!shortSpan) return null
+  const fullSpan = angleSpan(parts, keep, clipDuration, 'full')
+  const short = anglePrice(shortSpan.seconds)
+  const whole = !!fullSpan && fullSpan.seconds <= short.seconds
+  return { short, full: fullSpan && !whole ? anglePrice(fullSpan.seconds) : null, whole }
+}
+
 /** The camera positions a new angle can use. The drone only where the place is outside or very large. */
 export const ANGLE_VIEWS = {
   side: 'from the side in profile',
