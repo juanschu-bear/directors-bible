@@ -8,13 +8,16 @@ import {generationInput,modelSpec,estimate} from './buzzy/contracts'
 import {produceMedia} from '../workflows/production'
 import {listPrices} from './prices'
 import {FIGURE_LINE} from './blocks'
+import {worldPrompt} from './world-prompt'
 import {syncModels as sync} from './production'
 export async function syncModelCatalog(){return sync()}
 export async function setMonthlyCreditLimit(projectId:string,limit:number){const {supabase}=await requireUser();const {data,error}=await supabase.from('projects').update({monthly_credit_limit:z.number().nonnegative().max(1000000).parse(limit)}).eq('id',z.uuid().parse(projectId)).select().single();if(error)throw error;return data}
 export async function quoteGeneration(input:z.input<typeof generationInput>){
  const p=generationInput.parse(input),{supabase,userId}=await requireUser(),projectId=await getProjectId(p.projectId)
- const {data:m,error}=await supabase.from('model_catalog').select('*').eq('id',p.model).single();if(error)throw error
- if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw new Error('model_catalog_stale')
+ const read=async()=>{const {data,error}=await supabase.from('model_catalog').select('*').eq('id',p.model).single();if(error)throw error;return data}
+ let m=await read()
+ // A model list older than a day is loaded again here (it costs nothing), instead of sending the film maker to another page to press a button first.
+ if(Date.now()-new Date(m.synced_at).getTime()>86400000){try{await sync()}catch{throw new Error('model_catalog_stale')}m=await read();if(Date.now()-new Date(m.synced_at).getTime()>86400000)throw new Error('model_catalog_stale')}
  const model=modelSpec.parse({...m.spec as object,prices:(await listPrices()).filter(v=>v.model===p.model)});if(model.kind==='voice')throw Error('use_quote_voice_line');
  if(p.blockId&&model.kind==='clip'){const {data:b,error:be}=await supabase.from('video_blocks').select('shot_from,shot_to,resolution').eq('id',p.blockId).eq('project_id',projectId).single();if(be)throw be;if(b.resolution)p.resolution=b.resolution;const {data:ss,error:se}=await supabase.from('shots').select('id,no,vo,tries(kind,decision,file_path)').eq('project_id',projectId).is('archived_at',null).gte('no',b.shot_from).lte('no',b.shot_to).order('no');if(se)throw se;const speaking=ss.filter(s=>s.vo&&s.no!==31);if(speaking.length&&!model.maxAudios)throw Error('model_takes_no_audio');p.audio=speaking.map(s=>{const t=s.tries.find(t=>t.kind==='voice'&&t.decision==='approved');if(!t)throw Error('approved_voice_missing');return t.file_path})}
  if(input.maxAttempts===undefined)p.maxAttempts=model.kind==='image'?3:1;const credits=estimate(model,p)
@@ -47,6 +50,36 @@ export async function quoteCharacterViews(input:{projectId:string;assetId:string
  const {data:busy,error:be}=await supabase.from('production_jobs').select('asset_view_id').in('asset_view_id',views.map(v=>v.id)).in('status',['queued','running','submitting','executing','polling','checking','retry_ready','uncertain']);if(be)throw be
  const todo=views.filter(v=>(p.viewId?v.id===p.viewId:!v.image)&&!busy.some(b=>b.asset_view_id===v.id));if(!todo.length)throw new Error('all_views_present_or_running')
  const quotes=[];for(const v of todo)quotes.push(await quoteGeneration({projectId:p.projectId,assetViewId:v.id,model:p.model,prompt:v.prompt.trim()||`Character reference sheet image of the same person as in the reference images: ${who}. ${line[v.view]} Same face, hair, age, body build and weight, clothing worn the same way, and proportions as in the reference. Only this one person, no location, no scenery, no furniture. Neutral plain light grey studio background, soft even light, no text.`,resolution:p.resolution,aspectRatio:p.aspectRatio,references:refs,maxAttempts:p.viewId?1:p.maxAttempts}))
+ return {quotes,maximumCredits:quotes.reduce((s,q)=>s+q.maximumCredits,0)}
+}
+
+/**
+ * Everything in the world that still has no image, in 1 quote: places and props get their image from the description the writing steps left
+ * (or the film maker typed), figures their 5 views. With assetId only that element, with viewId only that image again.
+ * Nothing starts here; the sum is shown first and each job starts after the confirmation.
+ */
+export async function quoteWorldImages(input:{projectId:string;model:string;resolution:string;ratios:{character:string;location:string;prop:string};assetId?:string;viewId?:string}){
+ const ratio=z.string().min(1),p=z.object({projectId:z.uuid(),model:z.string(),resolution:z.string(),ratios:z.object({character:ratio,location:ratio,prop:ratio}),assetId:z.uuid().optional(),viewId:z.uuid().optional()}).strict().parse(input)
+ const {supabase}=await requireUser(),projectId=await getProjectId(p.projectId)
+ const {data:links,error:le}=await supabase.from('project_assets').select('asset_id').eq('project_id',projectId);if(le)throw le
+ const ids=links.map(l=>l.asset_id).filter(id=>!p.assetId||id===p.assetId);if(!ids.length)return {quotes:[],maximumCredits:0}
+ const {data:assets,error}=await supabase.from('assets').select('*,asset_views(*)').in('id',ids).is('deleted_at',null).order('created_at');if(error)throw error
+ const {data:busy,error:be}=await supabase.from('production_jobs').select('asset_view_id').eq('project_id',projectId).not('asset_view_id','is',null).in('status',['queued','running','submitting','executing','polling','checking','retry_ready','uncertain']);if(be)throw be
+ const running=new Set(busy.map(b=>b.asset_view_id))
+ const quotes=[]
+ for(const a of assets){
+  if(a.kind==='character'){
+   // A figure someone gave fewer than 5 views, or whose views are all there, is simply not part of the sum.
+   try{quotes.push(...(await quoteCharacterViews({projectId,assetId:a.id,model:p.model,resolution:p.resolution,aspectRatio:p.ratios.character,...p.viewId?{viewId:p.viewId}:{}})).quotes)}
+   catch(e){if(!(e instanceof Error&&['character_needs_5_views','all_views_present_or_running'].includes(e.message)))throw e}
+   continue
+  }
+  const what=(a.prompt||a.description||'').trim();if(!what)continue
+  // A place or prop the writing steps created without an image slot gets its 1 slot here.
+  if(!a.asset_views.some(v=>!v.deleted_at)){const {data:v,error:ve}=await supabase.from('asset_views').upsert({asset_id:a.id,user_id:a.user_id,view:'main',deleted_at:null},{onConflict:'asset_id,view'}).select('*').single();if(ve)throw ve;a.asset_views=[v]}
+  const todo=a.asset_views.filter(v=>!v.deleted_at&&(p.viewId?v.id===p.viewId:!v.image)&&!running.has(v.id))
+  for(const v of todo)quotes.push(await quoteGeneration({projectId,assetViewId:v.id,model:p.model,prompt:worldPrompt(a.kind as 'location'|'prop',a.name,v.prompt.trim()||what),resolution:p.resolution,aspectRatio:p.ratios[a.kind as 'location'|'prop'],references:[],maxAttempts:p.viewId?1:3}))
+ }
  return {quotes,maximumCredits:quotes.reduce((s,q)=>s+q.maximumCredits,0)}
 }
 

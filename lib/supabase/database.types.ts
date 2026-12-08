@@ -503,6 +503,56 @@ export type Database = {
         }
         Relationships: []
       }
+      music_tracks: {
+        Row: {
+          archived_at: string | null
+          byte_size: number
+          content_type: string
+          created_at: string
+          duration: number | null
+          file_path: string
+          id: string
+          name: string
+          project_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          byte_size: number
+          content_type: string
+          created_at?: string
+          duration?: number | null
+          file_path: string
+          id?: string
+          name: string
+          project_id: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          byte_size?: number
+          content_type?: string
+          created_at?: string
+          duration?: number | null
+          file_path?: string
+          id?: string
+          name?: string
+          project_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_tracks_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       narration_lines: {
         Row: {
           created_at: string
@@ -1014,6 +1064,249 @@ export type Database = {
           },
         ]
       }
+      cut_events: {
+        Row: {
+          created_at: string
+          data: Json
+          kind: string
+          seq: number
+          session_id: string
+          step: string
+          t: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          kind: string
+          seq: number
+          session_id: string
+          step: string
+          t: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          kind?: string
+          seq?: number
+          session_id?: string
+          step?: string
+          t?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cut_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "cut_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cut_sessions: {
+        Row: {
+          archived_at: string | null
+          event_count: number
+          finished_at: string | null
+          id: string
+          last_at: string
+          project_id: string
+          started_at: string
+          status: string
+          title: string
+          user_id: string
+          variant_id: string | null
+        }
+        Insert: {
+          archived_at?: string | null
+          event_count?: number
+          finished_at?: string | null
+          id?: string
+          last_at?: string
+          project_id: string
+          started_at?: string
+          status?: string
+          title: string
+          user_id: string
+          variant_id?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          event_count?: number
+          finished_at?: string | null
+          id?: string
+          last_at?: string
+          project_id?: string
+          started_at?: string
+          status?: string
+          title?: string
+          user_id?: string
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cut_sessions_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "cut_sessions_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      brand_profiles: {
+        Row: { user_id: string; profile: Json; minds: string[]; updated_at: string }
+        Insert: { user_id: string; profile?: Json; minds?: string[]; updated_at?: string }
+        Update: { user_id?: string; profile?: Json; minds?: string[]; updated_at?: string }
+        Relationships: []
+      }
+      knowledge_items: {
+        Row: { id: string; user_id: string; title: string; category: string; body: string; source: string; archived_at: string | null; created_at: string }
+        Insert: { id?: string; user_id: string; title: string; category?: string; body: string; source?: string; archived_at?: string | null; created_at?: string }
+        Update: { id?: string; user_id?: string; title?: string; category?: string; body?: string; source?: string; archived_at?: string | null; created_at?: string }
+        Relationships: []
+      }
+      inspirations: {
+        Row: {
+          analysis: Json | null
+          archived_at: string | null
+          category: string
+          created_at: string
+          duration: number
+          frames: number
+          id: string
+          input_tokens: number | null
+          language: string
+          liked: string
+          model: string | null
+          output_tokens: number | null
+          project_id: string
+          sheet_paths: string[]
+          status: string
+          title: string
+          user_id: string
+          voice: string
+        }
+        Insert: {
+          analysis?: Json | null
+          archived_at?: string | null
+          category?: string
+          created_at?: string
+          duration: number
+          frames: number
+          id?: string
+          input_tokens?: number | null
+          language?: string
+          liked?: string
+          model?: string | null
+          output_tokens?: number | null
+          project_id: string
+          sheet_paths?: string[]
+          status?: string
+          title: string
+          user_id: string
+          voice?: string
+        }
+        Update: {
+          analysis?: Json | null
+          archived_at?: string | null
+          category?: string
+          created_at?: string
+          duration?: number
+          frames?: number
+          id?: string
+          input_tokens?: number | null
+          language?: string
+          liked?: string
+          model?: string | null
+          output_tokens?: number | null
+          project_id?: string
+          sheet_paths?: string[]
+          status?: string
+          title?: string
+          user_id?: string
+          voice?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inspirations_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      source_clips: {
+        Row: {
+          archived_at: string | null
+          byte_size: number
+          content_type: string
+          created_at: string
+          duration: number
+          file_path: string
+          folder: string
+          height: number
+          id: string
+          name: string
+          project_id: string
+          status: string
+          thumbnail_path: string | null
+          user_id: string
+          width: number
+        }
+        Insert: {
+          archived_at?: string | null
+          byte_size: number
+          content_type: string
+          created_at?: string
+          duration: number
+          file_path: string
+          folder?: string
+          height: number
+          id?: string
+          name: string
+          project_id: string
+          status?: string
+          thumbnail_path?: string | null
+          user_id: string
+          width: number
+        }
+        Update: {
+          archived_at?: string | null
+          byte_size?: number
+          content_type?: string
+          created_at?: string
+          duration?: number
+          file_path?: string
+          folder?: string
+          height?: number
+          id?: string
+          name?: string
+          project_id?: string
+          status?: string
+          thumbnail_path?: string | null
+          user_id?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "source_clips_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       stage_runs: {
         Row: {
           approved_at: string | null
@@ -1410,6 +1703,168 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "projects"
             referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      voice_takes: {
+        Row: {
+          archived_at: string | null
+          byte_size: number
+          created_at: string
+          file_path: string
+          folder: string
+          id: string
+          model: string
+          project_id: string
+          text: string
+          user_id: string
+          voice_id: string
+          voice_name: string
+        }
+        Insert: {
+          archived_at?: string | null
+          byte_size: number
+          created_at?: string
+          file_path: string
+          folder?: string
+          id?: string
+          model: string
+          project_id: string
+          text: string
+          user_id: string
+          voice_id: string
+          voice_name: string
+        }
+        Update: {
+          archived_at?: string | null
+          byte_size?: number
+          created_at?: string
+          file_path?: string
+          folder?: string
+          id?: string
+          model?: string
+          project_id?: string
+          text?: string
+          user_id?: string
+          voice_id?: string
+          voice_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_takes_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      variants: {
+        Row: {
+          archived_at: string | null
+          byte_size: number
+          content_type: string
+          created_at: string
+          duration: number
+          file_path: string
+          fix_note: string | null
+          fixed_note: string | null
+          format: string
+          height: number
+          hook: string
+          id: string
+          music_id: string | null
+          music_label: string
+          plan: Json
+          posted: Json
+          project_id: string
+          replaces: string | null
+          source: string
+          status: string
+          subtitles: string
+          thumbnail_path: string | null
+          title: string
+          updated_at: string
+          user_id: string
+          width: number
+        }
+        Insert: {
+          archived_at?: string | null
+          byte_size: number
+          content_type: string
+          created_at?: string
+          duration: number
+          file_path: string
+          fix_note?: string | null
+          fixed_note?: string | null
+          format: string
+          height: number
+          hook?: string
+          id?: string
+          music_id?: string | null
+          music_label?: string
+          plan?: Json
+          posted?: Json
+          project_id: string
+          replaces?: string | null
+          source: string
+          status?: string
+          subtitles?: string
+          thumbnail_path?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+          width: number
+        }
+        Update: {
+          archived_at?: string | null
+          byte_size?: number
+          content_type?: string
+          created_at?: string
+          duration?: number
+          file_path?: string
+          fix_note?: string | null
+          fixed_note?: string | null
+          format?: string
+          height?: number
+          hook?: string
+          id?: string
+          music_id?: string | null
+          music_label?: string
+          plan?: Json
+          posted?: Json
+          project_id?: string
+          replaces?: string | null
+          source?: string
+          status?: string
+          subtitles?: string
+          thumbnail_path?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "variants_music_id_fkey"
+            columns: ["music_id"]
+            isOneToOne: false
+            referencedRelation: "music_tracks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "variants_project_id_user_id_fkey"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "variants_replaces_fkey"
+            columns: ["replaces"]
+            isOneToOne: false
+            referencedRelation: "variants"
+            referencedColumns: ["id"]
           },
         ]
       }

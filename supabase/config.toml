@@ -382,3 +382,7 @@ s3_region = "env(S3_REGION)"
 s3_access_key = "env(S3_ACCESS_KEY)"
 # Configures AWS_SECRET_ACCESS_KEY for S3 bucket
 s3_secret_key = "env(S3_SECRET_KEY)"
+
+# The editor function checks its own key (EDITOR_API_KEY), so the platform JWT check is off.
+[functions.editor]
+verify_jwt = false

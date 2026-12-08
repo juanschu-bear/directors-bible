@@ -13,7 +13,7 @@ import { CharacterViewsButton } from '@/components/CharacterViewsButton'
 import { UploadDrop } from '@/components/UploadDrop'
 import { AutoRefresh } from '@/components/AutoRefresh'
 import { VoiceScript } from '@/components/VoiceScript'
-import { setupBlock, split, merge, decide, finalCut, setNarrator } from './actions'
+import { setupBlock, split, merge, decide, finalCut, setNarrator, layOut, setLine, addVoiceOnly } from './actions'
 import { VoiceCast } from '@/components/VoiceCast'
 import { NarrationPanel } from '@/components/NarrationPanel'
 import { listNarration } from '@/lib/narration'
@@ -28,7 +28,8 @@ export const instant = false
 const fill = (s: string, v: Record<string, string | number>) =>
   Object.entries(v).reduce((acc, [k, x]) => acc.replace(`{${k}}`, String(x)), s)
 
-export default async function VideoPage() {
+export default async function VideoPage({ searchParams }: PageProps<'/[lang]/video'>) {
+  const laid = (await searchParams).blocks
   const lang = await getLocale()
   const dict = await getDictionary()
   const t = dict.video
@@ -42,7 +43,11 @@ export default async function VideoPage() {
   // Clip jobs that are still on their way, by block. The block shows the state itself and the page keeps refreshing.
   const live = new Map(jobs.filter((j) => j.block_id && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status)).map((j) => [j.block_id as string, j]))
   const failed = new Map(jobs.filter((j) => j.block_id && ['failed', 'needs_juan'].includes(j.status)).reverse().map((j) => [j.block_id as string, j]))
-  const totalDuration = shots.reduce((sum, s) => sum + s.dur, 0)
+  const filmDuration = shots.reduce((sum, s) => sum + s.dur, 0)
+  // What the blocks cover: the whole film, or the shots picked for a short version.
+  const inBlocks = shots.filter((s) => blocks.some((b) => s.no >= b.shot_from && s.no <= b.shot_to))
+  const totalDuration = blocks.length ? inBlocks.reduce((sum, s) => sum + s.dur, 0) : filmDuration
+  const hasClips = blocks.some((b) => b.tries.length > 0) || jobs.some((j) => j.block_id)
   const sec = (n: number) => formatSeconds(n, lang)
   const df = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' })
   const running = exportsList.some((e) => e.status === 'pending' || e.status === 'running')
@@ -60,6 +65,18 @@ export default async function VideoPage() {
         <div className="shotgrid">
           <div className="stack">
             <p className="note">{fill(t.sum, { n: blocks.length, dur: sec(totalDuration) })}</p>
+            {shots.length > 0 && (
+              <form action={layOut} className="pickbox" style={{ padding: '1.25rem 1.5rem', display: 'grid', gap: 10, borderColor: blocks.length === 0 ? 'var(--brass)' : undefined }}>
+                <input type="hidden" name="lang" value={lang} />
+                <strong style={{ fontSize: '1.15rem' }}>{blocks.length === 0 ? t.layTitle : t.pickTitle}</strong>
+                <p className="note" style={{ margin: 0 }}>{fill(t.pickText, { n: shots.length, dur: sec(filmDuration) })}</p>
+                {laid === 'done' && <p role="status" style={{ margin: 0, color: 'var(--teal)', fontWeight: 650 }}>{fill(t.pickDone, { n: blocks.length, shots: inBlocks.length, dur: sec(totalDuration) })}</p>}
+                {laid === 'no_shots' && <p role="alert" style={{ margin: 0, color: 'var(--coral)', fontWeight: 650 }}>{t.pickNone}</p>}
+                {hasClips && <p className="note" style={{ margin: 0 }}>{t.pickKeeps}</p>}
+                <div className="field"><label htmlFor="pick-shots">{t.pickLabel}</label><input className="input" id="pick-shots" name="shots" placeholder={t.pickHint} inputMode="text" autoComplete="off" /></div>
+                <SubmitButton className="btn primary" style={{ justifySelf: 'start' }}>{t.pickDo}</SubmitButton>
+              </form>
+            )}
             <div className="pickbox" style={{ padding: '1.25rem 1.5rem', display: 'grid', gap: 10 }}>
               <strong style={{ fontSize: '1.15rem' }}>{t.handTitle}</strong>
               <p className="note" style={{ margin: 0 }}>{t.handText}</p>
@@ -97,6 +114,22 @@ export default async function VideoPage() {
                   <div className="stepno">1</div>
                   <h3 style={{ margin: '6px 0' }}>{t.vStep1}</h3>
                   <p className="note">{t.vStep1Text}</p>
+                  <form action={addVoiceOnly} className="lock" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', margin: '8px 0' }}>
+                    <span style={{ flex: '1 1 16rem' }}><b>{t.voTitle}</b><br /><span className="note">{t.voText}</span></span>
+                    <input className="input" name="name" required maxLength={200} defaultValue={figures.some((a) => a.name === 'Extended Expert') ? '' : 'Extended Expert'} placeholder={t.voName} aria-label={t.voName} style={{ minWidth: '14rem' }} />
+                    <SubmitButton className="btn ghost">{t.voAdd}</SubmitButton>
+                  </form>
+                  <details className="help" style={{ margin: '8px 0 4px' }}>
+                    <summary>{t.lineEdit}</summary>
+                    <p className="note">{t.lineEditText}</p>
+                    {voiceLines.map((l) => (
+                      <form key={l.shotId} action={setLine.bind(null, l.shotId)} style={{ display: 'grid', gap: 8, padding: '10px 0' }}>
+                        <label htmlFor={`line-${l.shotId}`}><b>Shot {l.no}</b></label>
+                        <textarea className="input" id={`line-${l.shotId}`} name="line" defaultValue={l.line} required style={{ minHeight: 70 }}></textarea>
+                        <SubmitButton className="btn ghost" style={{ justifySelf: 'start' }}>{t.lineSave}</SubmitButton>
+                      </form>
+                    ))}
+                  </details>
                   {voiceLines.filter((l) => !l.speakerId).map((l) => (
                     <form key={l.shotId} action={setNarrator.bind(null, l.shotId)} style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', padding: '10px 0' }}>
                       <span style={{ flex: '1 1 16rem' }}><b>Shot {l.no}:</b> {l.line}</span>
@@ -183,6 +216,24 @@ export default async function VideoPage() {
                     <div className="actions">{/* eslint-disable-next-line @next/next/no-html-link-for-pages */}<a className="btn primary" href={`/api/exports?format=handover&block=${b.id}`} download>{t.handBlock}</a>{agentText && <CopyButton text={agentText} label={t.agentCopy} done={t.copied} />}</div>
                   </div>
                   <div className="sub"><span><b>{fill(t.shots, { a: b.shot_from, b: b.shot_to })}</b></span><span>{sec(b.plan.duration)}</span>{b.generation_duration && <span>{fill(t.genDuration, { x: sec(b.generation_duration) })}</span>}</div>
+                  <div style={{ display: 'grid', gap: 12 }}>
+                    {clips.some((x) => x.decision === 'pending') && <p className="lock" role="status" style={{ borderColor: 'var(--teal)', background: 'var(--tealbg)', fontWeight: 650 }}>{t.clipReady}</p>}
+                    {clips.length > 0 && <div className="note">{t.clips}</div>}
+                    {clips.map((x, i) => (
+                      <div className="att" key={x.id}>
+                        {x.signedUrl ? <video src={x.signedUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 10 }}></video> : <div className="ph"></div>}
+                        <div>
+                          <h3>{fill(dict.shot.clipTry, { n: clips.length - i })} {x.decision === 'approved' && <span className="chip s-frei">{t.approved}</span>}{x.decision === 'rejected' && <span className="chip s-korrigieren">{t.rejected}</span>}</h3>
+                          <p className="note">{df.format(new Date(x.created_at))}</p>
+                          <div className="row" style={{ marginTop: 10 }}>
+                            {x.decision !== 'approved' && <form action={decide.bind(null, x.id, 'approved')}><SubmitButton className="btn primary">{t.approveClip}</SubmitButton></form>}
+                            {x.decision !== 'rejected' && <form action={decide.bind(null, x.id, 'rejected')}><SubmitButton className="btn ghost">{t.rejectClip}</SubmitButton></form>}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                    <details className="help"><summary>{t.clipOwn}</summary><div style={{ marginTop: 10 }}><UploadDrop kind="clip" target={{ blockId: b.id }} labels={upLabels} /></div></details>
+                  </div>
                   <div>
                     <div className="note" style={{ marginBottom: 8 }}>{t.cuts}</div>
                     <div className="trim" role="img" aria-label={t.cuts} style={{ height: 'auto', minHeight: 40 }}>
@@ -229,7 +280,10 @@ export default async function VideoPage() {
                         <SubmitButton className="btn ghost" style={{ justifySelf: 'start' }}>{t.saveSetup}</SubmitButton>
                       </form>
                     )}
-                    <div className="row" style={{ marginTop: 14, alignItems: 'end' }}>
+                    <details className="help" style={{ marginTop: 14 }}>
+                    <summary>{t.reshape}</summary>
+                    <p className="note">{t.reshapeText}</p>
+                    <div className="row" style={{ marginTop: 10, alignItems: 'end' }}>
                       {b.shot_to > b.shot_from && (
                         <form action={split.bind(null, b.id)} style={{ display: 'flex', gap: 8, alignItems: 'end' }}>
                           <div className="field"><label htmlFor={`sp-${b.id}`}>{t.split}</label><select className="input" id={`sp-${b.id}`} name="afterShot">{list.slice(0, -1).map((s) => <option key={s.no} value={s.no}>{s.no}</option>)}</select></div>
@@ -238,6 +292,7 @@ export default async function VideoPage() {
                       )}
                       {next && <form action={merge.bind(null, b.id, next.id)}><SubmitButton className="btn ghost">{t.mergeNext}</SubmitButton></form>}
                     </div>
+                    </details>
                   </details>
 
                   {ready ? (
@@ -251,25 +306,8 @@ export default async function VideoPage() {
                         input={{ projectId, blockId: b.id, model: model.id, prompt: b.prompt || b.plan.prompt, resolution: b.resolution ?? resOf(model, b.quality), aspectRatio: pick(model.aspectRatios, ['16:9']), duration: b.generation_duration, references: refs }}
                         labels={{ quote: g.clip, quoting: g.quoting, max: g.maxClip, confirm: g.confirm, cancel: g.cancel, started: t.runStarted, error: g.error, unknown: dict.production.priceUnknown }} /></>}
                     </div>
-                  ) : models.length > 0 && <p className="note">{t.notSetup}</p>}
+                  ) : models.length > 0 && <p className="lock" style={{ borderColor: 'var(--brass)' }}>{t.notSetup}</p>}
 
-                  <div style={{ display: 'grid', gap: 12 }}>
-                    <div className="note">{t.clips}</div>
-                    <UploadDrop kind="clip" target={{ blockId: b.id }} labels={upLabels} />
-                    {clips.map((x, i) => (
-                      <div className="att" key={x.id}>
-                        {x.signedUrl ? <video src={x.signedUrl} controls preload="metadata" style={{ width: '100%', borderRadius: 10 }}></video> : <div className="ph"></div>}
-                        <div>
-                          <h3>{fill(dict.shot.clipTry, { n: clips.length - i })} {x.decision === 'approved' && <span className="chip s-frei">{t.approved}</span>}{x.decision === 'rejected' && <span className="chip s-korrigieren">{t.rejected}</span>}</h3>
-                          <p className="note">{df.format(new Date(x.created_at))}</p>
-                          <div className="row" style={{ marginTop: 10 }}>
-                            {x.decision !== 'approved' && <form action={decide.bind(null, x.id, 'approved')}><SubmitButton className="btn primary">{t.approveClip}</SubmitButton></form>}
-                            {x.decision !== 'rejected' && <form action={decide.bind(null, x.id, 'rejected')}><SubmitButton className="btn ghost">{t.rejectClip}</SubmitButton></form>}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
                 </article>
               )
             })}

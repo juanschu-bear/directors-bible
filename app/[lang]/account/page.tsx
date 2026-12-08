@@ -2,7 +2,7 @@ import { SubmitButton } from '@/components/SubmitButton'
 import { redirect } from 'next/navigation'
 import { getDictionary, getLocale } from '../dictionaries'
 import { createClient } from '@/lib/supabase/server'
-import { changePassword, pickProject, addProject } from './actions'
+import { changePassword, pickProject, addProject, saveName } from './actions'
 import { listProjects, getProjectId } from '@/lib/projects'
 
 export const instant = false
@@ -16,12 +16,19 @@ export default async function AccountPage({ searchParams }: PageProps<'/[lang]/a
   const { state } = await searchParams
   const [projects, activeId] = await Promise.all([listProjects(), getProjectId().catch(() => null)])
   const email = typeof data.claims.email === 'string' ? data.claims.email : ''
+  const meta = data.claims.user_metadata as { name?: unknown } | undefined
+  const name = typeof meta?.name === 'string' ? meta.name : ''
 
   return (
     <section className="screen" id="account">
       <div className="wrap" style={{ paddingTop: 48 }}>
         <div className="panel login">
           <div><h2>{t.title}</h2>{email && <p className="note">{t.signedInAs.replace('{x}', email)}</p>}</div>
+          {state === 'named' && <p role="status" style={{ color: 'var(--teal)', fontWeight: 600 }}>{t.nameSaved}</p>}
+          <form action={saveName.bind(null, lang)} style={{ display: 'grid', gap: 16 }}>
+            <div className="field"><label htmlFor="name">{t.name}</label><input className="input" id="name" name="name" type="text" autoComplete="name" defaultValue={name} maxLength={80} /><span className="note">{t.nameHint}</span></div>
+            <SubmitButton className="btn ghost">{t.nameSave}</SubmitButton>
+          </form>
           {state === 'saved' && <p role="status" style={{ color: 'var(--teal)', fontWeight: 600 }}>{t.saved}</p>}
           {state === 'mismatch' && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 600 }}>{t.mismatch}</p>}
           {state === 'invalid' && <p role="alert" style={{ color: 'var(--coral)', fontWeight: 600 }}>{t.invalid}</p>}

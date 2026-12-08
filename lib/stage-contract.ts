@@ -19,4 +19,18 @@ export function renderPrompt(text:string,placeholders:string[],values:Record<str
  return result
 }
 export function extractPlaceholders(text:string){return [...new Set([...text.matchAll(/\[([^\[\]\n]+)\]/g)].map(m=>m[1]))]}
-export function parseStageOutput(stage:number,text:string){return stageOutput(stage).parse(JSON.parse(text.replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,'')))}
+/**
+ * The first whole JSON object in an answer. The model sometimes wraps its answer in a code fence or adds a sentence before or after it;
+ * the object itself is what was asked for, so what stands around it is left aside instead of failing the step.
+ */
+export function firstJson(text:string){
+ const from=text.indexOf('{');if(from<0)return text
+ let depth=0,inString=false,escaped=false
+ for(let i=from;i<text.length;i++){
+  const c=text[i]
+  if(inString){if(escaped)escaped=false;else if(c==='\\')escaped=true;else if(c==='"')inString=false;continue}
+  if(c==='"')inString=true;else if(c==='{')depth++;else if(c==='}'&&--depth===0)return text.slice(from,i+1)
+ }
+ return text.slice(from)
+}
+export function parseStageOutput(stage:number,text:string){return stageOutput(stage).parse(JSON.parse(firstJson(text)))}

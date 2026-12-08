@@ -2,14 +2,16 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ideaFields, type Idea } from '@/lib/inspiration-shared'
 
 type Prompt = { id: string; name: string; version: number; placeholders: string[] }
 type Labels = { template: string; run: string; running: string; errMissing: string; errUpstream: string; errFailed: string }
 
-export function StageRunner({ stage, prompts, labels }: { stage: number; prompts: Prompt[]; labels: Labels }) {
+export function StageRunner({ stage, prompts, labels, initial, initialNote }: { stage: number; prompts: Prompt[]; labels: Labels; initial?: Idea; initialNote?: string }) {
   const router = useRouter()
   const [promptId, setPromptId] = useState(prompts[0]?.id ?? '')
-  const [values, setValues] = useState<Record<string, string>>({})
+  // An idea taken over from an inspiration fills every field of the step, ready to run or to edit.
+  const [values, setValues] = useState<Record<string, string>>(() => (initial && prompts[0] ? ideaFields(initial, prompts[0].placeholders) : {}))
   const [busy, setBusy] = useState(false)
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -59,6 +61,7 @@ export function StageRunner({ stage, prompts, labels }: { stage: number; prompts
           </select>
         </div>
       )}
+      {initial && initialNote && <p className="note">{initialNote}</p>}
       {prompt?.placeholders.map((k) => (
         <div className="field" key={k}><label htmlFor={`ph-${stage}-${k}`}>{k}</label>
           <textarea className="input" id={`ph-${stage}-${k}`} value={values[k] ?? ''} onChange={(e) => setValues((v) => ({ ...v, [k]: e.target.value }))}></textarea>
