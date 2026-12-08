@@ -1,5 +1,5 @@
 -- Project: directors-bible (hlhxsuvtfyctyjdcyvaw)
--- Run: Neue Blickwinkel (20261207000002_angle_jobs)
+-- Run: Mehrere Kameras (20261207000002_angle_jobs)
 -- A new camera angle of 1 sentence of a cut video: what was filmed again, what it cost, how it went and where the result lies.
 -- The row is also the key of the paid request, so a repeated step never pays twice.
 create table if not exists public.angle_jobs(
