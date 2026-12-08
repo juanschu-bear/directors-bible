@@ -33,7 +33,7 @@ export const orderSpec = z.object({
   pauses: z.boolean(),
   zoom: z.boolean(),
   broll: z.boolean(),
-  /** Words behind the head need the person cut out frame by frame; the cloud does not do that yet. */
+  /** Big words between the room and the speaker: the person is cut out frame by frame where a word stands. */
   behind: z.boolean(),
   musicId: z.uuid().nullable(),
   /** For a series: how many clips. */
@@ -217,6 +217,12 @@ export const keepSchema = z.object({
 export type Keep = z.infer<typeof keepSchema>
 
 /** The plan the model writes for 1 version: which sentences stay in which order, where to move in on the speaker, where a picture covers the speaker. */
+/**
+ * 1 word behind the head: the word as it is said in kept sentence `at`; "" when the sentence has none (after it was taken out by hand).
+ * d is what the director had chosen, kept from the first change by hand on (null: the director had chosen none there).
+ */
+export const behindSchema = z.object({ at: z.number().int().min(0), w: z.string().trim().max(40).catch(''), d: z.string().max(40).nullable().optional().catch(undefined) })
+export type Behind = z.infer<typeof behindSchema>
 export const cutPlanSchema = z.object({
   title: z.string().max(70).catch(''),
   keep: z.array(keepSchema).min(1).max(400),
@@ -226,6 +232,8 @@ export const cutPlanSchema = z.object({
   crop: z.array(z.object({ clip: z.number().int().min(0), mode: z.enum(['cover', 'frame']), x: z.number().min(0).max(1) })).max(40).catch([]),
   /** Indexes into keep, most important first: shorter versions keep the first ones that fit. */
   rank: z.array(z.number().int().min(0)).max(400).optional().catch(undefined),
+  /** Words behind the head: the word of kept sentence `at` that stands big between the room and the speaker. */
+  behind: z.array(behindSchema).max(60).optional().catch(undefined),
 })
 export type CutPlan = z.infer<typeof cutPlanSchema>
 
@@ -249,6 +257,7 @@ export function shorterPlan(plan: CutPlan, clips: CutClip[], maxS: number, o: { 
       ...(plan.story ? { story: { about: plan.story.about, beats: plan.story.beats.map((b) => ({ name: b.name, at: chosen.findIndex((old) => old >= b.at) })).filter((b, i, all) => b.at >= 0 && all.findIndex((x) => x.at === b.at) === i) } } : {}),
       crop: plan.crop,
       rank: (plan.rank ?? []).filter((r) => map.has(r)).map((r) => map.get(r)!),
+      ...(plan.behind ? { behind: plan.behind.filter((b) => map.has(b.at)).map((b) => ({ ...b, at: map.get(b.at)! })) } : {}),
     }
   }
   const fits = (picked: number[]) => partsLength(cutParts(build(picked), clips, { ...o, maxS: null })) <= maxS

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cutParts, cutPlanSchema, fittingPictures, pictureSchema, shorterPlan, steadyFraming, type CutClip, type CutPlan } from '../lib/orders/shared'
-import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture, beatSpans } from '../lib/orders/pictures'
+import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture, beatSpans, behindWindows, plainWord, shownWord } from '../lib/orders/pictures'
 import { anglePrice, anglePrompt, angleQuote, angleSpan, partsWithAngle } from '../lib/orders/angle-plan'
 import { angleScript, syncCode } from '../lib/orders/angle-script'
 import { countable, graphicsAss, quoted } from '../lib/orders/graphics'
@@ -304,4 +304,45 @@ test('the director leaves out pictures that only loosely fit, graphics always st
   assert.deepEqual(fittingPictures([beer, book, number, listener, old]).map((b) => b.at), [1, 5, 7])
   // A rating outside 1 to 5 is not read as a rating.
   assert.equal(pic({ kind: 'clip', fit: 9 }).fit, undefined)
+})
+
+test('words behind the head stand where they are said, never over a picture, at most 1 every 4 seconds', () => {
+  const words = [
+    { w: 'Entonces,', t: 10.0, e: 10.4 }, { w: 'cosas', t: 11.0, e: 11.4 }, { w: 'crearon', t: 12.5, e: 13.0 }, { w: 'influencia.', t: 13.6, e: 14.4 },
+    { w: 'Viven,', t: 15.0, e: 15.4 }, { w: 'cultura,', t: 21.0, e: 21.5 }, { w: 'Éxito', t: 26.0, e: 26.5 },
+  ]
+  // 3 stretches: sentence 0 (10 to 14.6), a picture over sentence 1 (14.8 to 20), sentence 2 (20.8 to 27).
+  const parts: CutPart[] = [{ source: 0, from: 10, to: 14.6, keep: 0 }, { source: 0, from: 14.8, to: 20, keep: 1, cover: { source: 1, from: 0 } }, { source: 0, from: 20.8, to: 27, keep: 2 }]
+  const sentences = [{ source: 0, from: 10, to: 14.5 }, { source: 0, from: 15, to: 20 }, { source: 0, from: 20.9, to: 27 }]
+  const wins = behindWindows(parts, [{ at: 0, w: 'crearon' }, { at: 0, w: 'influencia' }, { at: 1, w: 'viven' }, { at: 2, w: 'éxito' }], (at) => sentences[at] ?? null, () => words)
+  // "crearon" at 2.5 s of the video, held 1.4 s; "influencia" is 1.1 s later and drops (1 every 4 s); "viven" lies under the picture and
+  // drops; "Éxito" is found without its accent and keeps it on screen: its stretch starts at 4.6 + 5.2 = 9.8 s, the word 5.2 s into it,
+  // and it ends with its stretch at 16 s.
+  assert.deepEqual(wins, [{ at: 0, from: 2.44, to: 3.9, text: 'CREARON', part: 0 }, { at: 2, from: 14.94, to: 16, text: 'ÉXITO', part: 2 }])
+  assert.equal(plainWord('Influencia.'), 'influencia')
+  assert.equal(shownWord('«cultura,»'), 'CULTURA')
+})
+
+test('changing the word of a sentence keeps the director word, and a removed word stays removed', () => {
+  const plan = cutPlanSchema.parse({ keep: [{ clip: 0, s: 0 }, { clip: 0, s: 1 }], behind: [{ at: 1, w: 'crearon' }] })
+  const swapped = applyKeepChange(plan, 1, { kind: 'word', w: 'influencia' })
+  assert.deepEqual(swapped.behind, [{ at: 1, w: 'influencia', d: 'crearon' }])
+  const removed = applyKeepChange(swapped, 1, { kind: 'word', w: '' })
+  assert.deepEqual(removed.behind, [{ at: 1, w: '', d: 'crearon' }])
+  // A sentence where the director had none: set by hand, and the director's "none" is kept.
+  assert.deepEqual(applyKeepChange(plan, 0, { kind: 'word', w: 'cosas' }).behind, [{ at: 0, w: 'cosas', d: null }, { at: 1, w: 'crearon' }])
+  // A shorter version carries the words of the sentences it keeps.
+  const clips: CutClip[] = [{ duration: 30, video: true, words: [], sentences: [{ from: 0, to: 2, text: 'a', words: [{ w: 'a', t: 0, e: 2 }] }, { from: 3, to: 5, text: 'b', words: [{ w: 'b', t: 3, e: 5 }] }] }]
+  assert.deepEqual(shorterPlan({ ...plan, rank: [1, 0] }, clips, 2.6, { pauses: true, zoom: false, broll: false }).behind, [])
+})
+
+test('the render script carries the words behind the head and stays valid code', async () => {
+  const { Script } = await import('node:vm')
+  assert.doesNotThrow(() => new Script(orderRenderScript))
+  assert.ok(orderRenderScript.includes('async function behindPiece('))
+  // The model as the official documentation names its inputs, and the piece written again with its own colour tags.
+  assert.ok(orderRenderScript.includes('r1i:rec[0],r2i:rec[1],r3i:rec[2],r4i:rec[3],downsample_ratio:dr'))
+  assert.ok(orderRenderScript.includes("...tg.args,'-c:a','copy'"))
+  // A piece with a word is kept without loss until the word is in it.
+  assert.ok(orderRenderScript.includes("...(later?['-qp','0']:['-crf','16'])"))
 })

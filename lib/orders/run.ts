@@ -1,4 +1,7 @@
 import 'server-only'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { z } from 'zod'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import de from '@/app/[lang]/dictionaries/de.json'
@@ -14,13 +17,14 @@ import { beginCut, cutFeed, cutUploads, endCut } from '../cut-writer'
 import type { CutStep, Txt } from '../cut-events'
 import { startReading } from '../moments/data'
 import type { Measures, Moment, Word } from '../moments/shared'
-import { buildAss, lines, wordsOnTimeline } from '../series/captions'
+import { buildAss, lines, TITLE_SECONDS, wordsOnTimeline } from '../series/captions'
 import { captionFonts } from '../series/fonts.generated'
 import { FORMATS } from '../series/plan'
 import { createSeriesFor, startSeriesFor } from '../series/data'
 import { orderRenderScript } from './render-script'
+import { MATTING_MODEL, MATTING_RUNTIME } from './behind-script'
 import { graphicsAss } from './graphics'
-import { clearUnderTitle, graphicsAndSounds, sentencesToPicture } from './pictures'
+import { behindWindows, clearUnderTitle, graphicsAndSounds, sentencesToPicture, type BehindWindow } from './pictures'
 import { chooseFree, freeFootageReady, orientationOf, searchFree, storeFree, type Extra, type FreeVideo } from './free-footage'
 import { orderFramesScript } from './frames-script'
 import { FRAMING_SYSTEM, jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
@@ -223,7 +227,7 @@ async function planGroup(o: Row, session: string, feed: Feed, speaking: Clip[], 
       `Videos to cut: ${n}.`,
       `Order: ${o.spec.summary || o.wish}`,
       `User language: ${LANG_NAME[o.lang]}. Write story, idea and why in ${LANG_NAME[o.lang]}.`,
-      `Length limit per video: ${maxS ? `${maxS} s, aim for ${Math.round(maxS * 0.8)} to ${maxS} s` : 'none, keep everything that carries'}.${lengths.length > 1 ? ` Each video also comes in shorter lengths (${lengths.slice(1).map((l) => `${l} s`).join(', ')}), made from your ranking: rank every kept sentence.` : ''} Pauses out: ${o.spec.pauses}. Move in on the speaker: ${o.spec.zoom}. Pictures over the speaker: ${o.spec.broll}. Free database for pictures: ${o.spec.broll && freeFootageReady() ? 'available' : 'not available'}. Captions: ${o.spec.captions.length > 0}.`,
+      `Length limit per video: ${maxS ? `${maxS} s, aim for ${Math.round(maxS * 0.8)} to ${maxS} s` : 'none, keep everything that carries'}.${lengths.length > 1 ? ` Each video also comes in shorter lengths (${lengths.slice(1).map((l) => `${l} s`).join(', ')}), made from your ranking: rank every kept sentence.` : ''} Pauses out: ${o.spec.pauses}. Move in on the speaker: ${o.spec.zoom}. Pictures over the speaker: ${o.spec.broll}. Words behind the head: ${o.spec.behind}. Free database for pictures: ${o.spec.broll && freeFootageReady() ? 'available' : 'not available'}. Captions: ${o.spec.captions.length > 0}.`,
       ...speaking.map((c, i) => {
         const r = reads.find((x) => x.clip_id === c.id)
         const moments = (r?.moments ?? []).map((m) => `  ${m.kind} ${m.from.toFixed(1)}-${m.to.toFixed(1)}: ${m.title}`).join('\n')
@@ -240,7 +244,7 @@ async function planGroup(o: Row, session: string, feed: Feed, speaking: Clip[], 
       const usable = (k: { clip: number; s: number }) => k.clip < speaking.length && !!cutClips[k.clip]?.sentences[k.s]
       for (let v = 0; v < n; v++) {
         const read = cutPlanSchema.safeParse(cuts[v])
-        if (read.success && read.data.keep.some(usable)) plans[v] = { ...read.data, keep: read.data.keep.filter((k) => k.clip < speaking.length), broll: fittingPictures(read.data.broll) }
+        if (read.success && read.data.keep.some(usable)) plans[v] = { ...read.data, keep: read.data.keep.filter((k) => k.clip < speaking.length), broll: fittingPictures(read.data.broll), behind: o.spec.behind ? read.data.behind ?? [] : undefined }
       }
       // The framing belongs to the clip, not to 1 video: a video without its own takes the first one given.
       const crop = plans.find((p) => p.crop.length)?.crop ?? []
@@ -568,6 +572,10 @@ export async function renderOutput(orderId: string, index: number, after: number
     // Under the title board of the first seconds no circle: it would sit behind the title.
     const parts = ass && g.title ? clearUnderTitle(g.parts) : g.parts
     const { items, sfx } = graphicsAndSounds(parts)
+    // The words behind the head where they are really said, never under the title board of the first seconds.
+    let behind = behindOf(g, parts, (id) => reads.find((r) => r.clip_id === id)?.words ?? [], ass && g.title ? TITLE_SECONDS : 0)
+    const model = behind.length ? await mattingModel().catch((e) => { console.error('matting model missing', e instanceof Error ? e.message : 'unknown'); return null }) : null
+    if (!model) behind = []
     const gfx = graphicsAss({ width, height, items })
     let music: { url: string; gain: number } | undefined, musicLabel = ''
     if (o.spec.musicId) {
@@ -580,14 +588,22 @@ export async function renderOutput(orderId: string, index: number, after: number
     if (up.error) throw up.error
     if (upThumb.error) throw upThumb.error
     const frames = session ? await cutUploads(o.user_id, session, Array.from({ length: 6 }, (_, i) => `o${index}-f${i}.jpg`)) : []
+    // Every word gets its picture of the finished film, at a fixed place next to the video: the plan shows it for its sentence.
+    const wordUploads = await Promise.all(behind.map(async (w) => {
+      const r = await db().storage.from(MEDIA_BUCKET).createSignedUploadUrl(wordFrame(o.user_id, variantId, w.at), { upsert: true })
+      if (r.error) throw r.error
+      return { at: w.at, url: r.data.signedUrl }
+    }))
     const result = JSON.parse((await runMediaScript(orderRenderScript, {
       sources: await Promise.all(clips.map((c) => signed(c.file_path))), parts, width, height, fits, ass, gfx, sfx, look: true, fonts: captionFonts, music, speech: words.length > 0,
-      upload: up.data.signedUrl, thumbUpload: upThumb.data.signedUrl, thumbAt: 1.2, frameUploads: frames.map((f) => f.url),
-    }, { vcpus: 4, timeout: 720000, onLine: (line) => { if (lead && line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null }
+      upload: up.data.signedUrl, thumbUpload: upThumb.data.signedUrl, thumbAt: 1.2, frameUploads: frames.map((f) => f.url), behind, wordUploads,
+    }, { vcpus: 4, timeout: 720000, ...(model ? { packages: [MATTING_RUNTIME], files: [{ path: 'matting.onnx', content: model }] } : {}), onLine: (line) => { if (lead && line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null; words?: (Omit<BehindWindow, 'part'> & { shown: boolean; why?: string })[] }
+    const shownWords = (result.words ?? []).filter((w) => w.shown).map((w) => ({ at: w.at, text: w.text, from: w.from, to: w.to }))
+    if (result.words?.some((w) => !w.shown)) console.error('words behind the head left out', result.words.filter((w) => !w.shown).map((w) => w.why).join(','))
     const subtitles = !out.style ? 'none' : ['cinema', 'quote', 'quiet', 'type', 'board'].includes(out.style) ? 'sentences' : 'words'
     const { error: ve } = await db().from('variants').insert({
       id: variantId, user_id: o.user_id, project_id: o.project_id, title: out.title, hook: g.title.slice(0, 80), format: formatOf(width, height), duration: result.duration, width, height, subtitles,
-      music_id: music ? o.spec.musicId : null, music_label: musicLabel.slice(0, 120), plan: { order: o.id, output: out.key, parts: g.parts }, ...(again && out.variantId ? { replaces: out.variantId } : {}),
+      music_id: music ? o.spec.musicId : null, music_label: musicLabel.slice(0, 120), plan: { order: o.id, output: out.key, parts: g.parts, ...(shownWords.length ? { words: shownWords } : {}) }, ...(again && out.variantId ? { replaces: out.variantId } : {}),
       source: 'render', status: 'new', file_path: filePath, thumbnail_path: thumbPath, content_type: 'video/mp4', byte_size: result.bytes,
     })
     if (ve) throw ve
@@ -609,7 +625,29 @@ export async function renderOutput(orderId: string, index: number, after: number
   }
 }
 
-type RenderLine = { k: 'loaded' | 'part' | 'joined' | 'finish' | 'burn' | 'mixed' | 'uploaded'; i?: number; t?: number; caps?: boolean; music?: boolean }
+type RenderLine = { k: 'loaded' | 'part' | 'joined' | 'finish' | 'burn' | 'mixed' | 'uploaded' | 'behind'; i?: number; t?: number; n?: number; caps?: boolean; music?: boolean }
+
+/** The picture of 1 word behind the head as the finished film shows it, next to the video it belongs to. */
+export const wordFrame = (userId: string, variantId: string, at: number) => `${userId}/variant-${variantId}-w${at}.jpg`
+
+/** The words behind the head of 1 video, where they stand in this cut: each found in its own sentence. */
+export function behindOf(g: OrderGroup, parts: CutPart[], wordsOf: (clipId: string) => Word[], after = 0): BehindWindow[] {
+  const plan = g.cut?.plan
+  if (!plan?.behind?.length) return []
+  return behindWindows(parts, plan.behind, (at) => {
+    const k = plan.keep[at]
+    if (!k) return null
+    const id = g.cut!.all[k.clip], source = g.sources.indexOf(id), s = sentences(wordsOf(id))[k.s]
+    return source >= 0 && s ? { source, from: s.from, to: s.to } : null
+  }, (source) => wordsOf(g.sources[source]), after)
+}
+
+/** The model that cuts the person out, as the platform carries it; a changed or broken file is not used. */
+async function mattingModel(): Promise<Buffer> {
+  const file = await readFile(join(process.cwd(), MATTING_MODEL.file))
+  if (createHash('sha256').update(file).digest('hex') !== MATTING_MODEL.sha256) throw new Error('matting_model_changed')
+  return file
+}
 /** Every line the render prints while it works goes onto the table: each piece the moment it is cut, then the captions, the sound, the upload. */
 function reportRender(feed: Feed, m: RenderLine, title: string, pieces: number, caps: boolean) {
   if (m.k === 'loaded') feed.push({ step: 'check', kind: 'log', data: { text: L(`Material für ${title} geladen`, `Material for ${title} loaded`, `Material para ${title} cargado`) } })
@@ -620,6 +658,7 @@ function reportRender(feed: Feed, m: RenderLine, title: string, pieces: number, 
     if (m.caps) feed.push({ step: 'check', kind: 'busy', data: { text: L('Untertitel werden eingebrannt', 'Burning in the captions', 'Grabando los subtítulos') } })
     if (m.music) feed.push({ step: 'music', kind: 'log', data: { text: L('Musik geht unter die Stimme', 'Music goes under the voice', 'La música va bajo la voz') } })
   } else if (m.k === 'mixed') feed.push({ step: 'check', kind: 'log', data: { text: L('Bild und Ton fertig, Lautstärke für die Plattformen eingestellt', 'Picture and sound done, loudness set for the platforms', 'Imagen y sonido listos, volumen ajustado para las plataformas') } })
+  else if (m.k === 'behind' && typeof m.n === 'number' && m.n > 0) feed.push({ step: 'check', kind: 'log', data: { text: L(`${m.n === 1 ? '1 Wort' : `${m.n} Wörter`} hinter den Kopf gelegt`, `${m.n === 1 ? '1 word' : `${m.n} words`} laid behind the head`, `${m.n === 1 ? '1 palabra' : `${m.n} palabras`} detrás de la cabeza`) } })
   else if (m.k === 'uploaded') feed.push({ step: 'check', kind: 'busy', data: { text: L(`${title} wird geprüft`, `Checking ${title}`, `Revisando ${title}`) } })
 }
 

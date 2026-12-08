@@ -2585,6 +2585,25 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
 .wb-flag.cam.full{background:linear-gradient(135deg,var(--gold-a),var(--gold-b));border:0;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 .wb-flag.unsure{left:4px;right:auto;background:var(--brass);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 .wb-flag.making{left:4px;right:auto;top:auto;bottom:4px;background:var(--gold-b);animation:bp-pulse 1.4s ease-in-out infinite}
+/* Words behind the head: their own accent, the room colour of the film strip's teal. */
+.wb-chips .word{background:var(--tealbg);color:var(--teal);border-color:transparent}
+.wb-chip.word{background:var(--teal);color:var(--bg);box-shadow:0 6px 16px -6px var(--teal)}
+.wb-wshot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.wb-wtoggle{display:grid;width:max-content;margin:16px auto 0}
+.wb-toggle button.on.word{background:var(--teal);color:var(--bg)}
+.wb-whint{margin:0 0 12px;font-size:.84rem;color:var(--muted);max-width:56ch}
+.wb-wchips{display:flex;flex-wrap:wrap;gap:8px}
+.wb-wopt{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 .95rem/1 var(--display);letter-spacing:.03em;cursor:pointer;transition:border-color .18s,background .18s,transform .14s cubic-bezier(.2,.8,.2,1)}
+.wb-wopt.on{border-color:var(--teal);background:var(--tealbg);color:var(--teal)}
+.wb-wopt.none{font:600 .84rem var(--body);letter-spacing:0;color:var(--muted)}
+.wb-wopt.none.on{color:var(--ink);border-color:var(--ink);background:var(--surface2)}
+.wb-wopt:active{transform:scale(.97)}
+.wb-wopt[disabled]:not(.on){opacity:.45;cursor:default}
+.wb-wopt[disabled].on{cursor:default}
+.wb-words .wb-note{margin-top:12px}
+.wb-note.word{color:var(--teal)}
+.wb-flag.word{top:auto;bottom:4px;right:4px;display:grid;place-items:center;width:16px;height:14px;border-radius:5px;background:var(--teal);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.wb-flag.word::after{content:"A";font:800 9px/1 var(--display);color:var(--bg)}
 .wb-beatmark{position:relative;width:0}
 .wb-beatmark span{position:absolute;top:-26px;left:-4px;white-space:nowrap;font-size:.72rem;font-weight:700;padding-left:8px;border-left:2px solid currentColor;line-height:1;color:var(--c)}
 .wb-cutmark{position:relative;z-index:2;width:2px;margin:0 4px;align-self:stretch;background:repeating-linear-gradient(to bottom,var(--ink) 0 6px,transparent 6px 11px)}
@@ -2614,4 +2633,4 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
  .wb-zooms{gap:6px}.wb-zopt{padding:6px 5px 4px}.wb-mini{width:46px}
  .wb-tile{width:42px}
 }
-@media (prefers-reduced-motion:reduce){.wb-view,.wb-t,.wb-tile,.wb-opt,.wb-zopt{transition:none;animation:none}.wb-multi.making .wb-state i,.wb-flag.making{animation:none}}
+@media (prefers-reduced-motion:reduce){.wb-view,.wb-t,.wb-tile,.wb-opt,.wb-zopt,.wb-wopt{transition:none;animation:none}.wb-multi.making .wb-state i,.wb-flag.making{animation:none}}

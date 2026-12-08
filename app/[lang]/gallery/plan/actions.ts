@@ -27,6 +27,7 @@ const keepSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('zoom'), z: z.union([z.literal(ZOOMS[0]), z.literal(ZOOMS[1]), z.literal(ZOOMS[2])]) }),
   z.object({ kind: z.literal('angle'), on: z.boolean() }),
   z.object({ kind: z.literal('lips'), dir: z.enum(['early', 'late']) }),
+  z.object({ kind: z.literal('word'), w: z.string().max(40) }),
 ])
 const keepIndex = z.number().int().min(0).max(399)
 

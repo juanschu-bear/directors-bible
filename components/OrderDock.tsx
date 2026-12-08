@@ -433,7 +433,7 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
                 {chip(t.pictures.pauses, spec.pauses, () => edit({ pauses: !spec.pauses }))}
                 {chip(t.pictures.zoom, spec.zoom, () => edit({ zoom: !spec.zoom }))}
                 {chip(t.pictures.broll, spec.broll, () => edit({ broll: !spec.broll }))}
-                {chip(t.pictures.behind, false, () => {}, { disabled: true, extra: <small>{t.soon}</small> })}
+                {chip(t.pictures.behind, spec.behind, () => edit({ behind: !spec.behind }))}
               </div></div>}
               {spec.target !== 'gallery' && <div className="os-row" style={v({ '--c': 'var(--brass)' })}><b>{t.rows.music}</b><div className="os-chips">
                 {chip(t.noMusic, !spec.musicId, () => edit({ musicId: null }))}

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { changeKeepAction, changePictureAction, cutAgain, generateAngleAction, generateGap, quoteAngleAction, quoteGap, type PlanResult } from '@/app/[lang]/gallery/plan/actions'
 import type { Bildplan, PlanKeep, PlanRow, PlanSource } from '@/lib/orders/bildplan'
 import type { PictureForm } from '@/lib/orders/shared'
-import { ZOOMS } from '@/lib/orders/pictures'
+import { plainWord, ZOOMS } from '@/lib/orders/pictures'
 
 type T = Record<string, string>
 type Run = (fn: () => Promise<PlanResult>) => void
@@ -232,6 +232,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
   const cam = plan.angleReady || keeps.some((x) => x.angle || x.making)
   const tipOf = (x: PlanKeep) => cam && x.tip
   const [sel, setSel] = useState(() => keeps.find((k) => k.angle || tipOf(k))?.i ?? keeps[0]?.i ?? 0)
+  const [cutOnly, setCutOnly] = useState<number | null>(null)
   if (!keeps.length) return null
   const pos = Math.max(0, keeps.findIndex((k) => k.i === sel))
   const k = keeps[pos]
@@ -243,6 +244,11 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
   const beat = beatAt(k.at)
   const lock = busy || !plan.editable || k.making
   const change = (c: Parameters<typeof changeKeepAction>[2]) => run(() => changeKeepAction(plan.variantId, k.i, c))
+  // The monitor shows the word as the finished film shows it; a change of the framing shows the new framing instead.
+  const frame = (c: Parameters<typeof changeKeepAction>[2]) => { setCutOnly(k.i); change(c) }
+  const shot = k.word?.frame && cutOnly !== k.i ? k.word.frame : null
+  const same = (a: string | null, b: string | null) => !!a && !!b && plainWord(a) === plainWord(b)
+  const words = keeps.filter((x) => x.word?.state === 'ok').length
   const whole = wholeOf(k, plan.screen)
   const playing = !!(k.angle?.on && k.angle.video)
   const personOf = (x: PlanKeep) => (x.room ? 'room' : x.person)
@@ -267,6 +273,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
           {closer > 0 && <li>{one(closer, t.whoCloserOne, t.whoCloser)}</li>}
           {unsure > 0 && <li className="warn">{one(unsure, t.whoUnsureOne, t.whoUnsure)}</li>}
           {cam && (tips > 0 || cams > 0) && <li className="gold">{fill(t.mcChip, { d: cams, r: tips })}</li>}
+          {plan.words && words > 0 && <li className="word">{one(words, t.wordsChipOne, t.wordsChip)}</li>}
         </ul>
       </header>
       <div className="wb-stage">
@@ -276,11 +283,18 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
             <div className={`wb-monitor${whole ? ' whole' : ''}`} style={{ aspectRatio: String(plan.screen) }}>
               <i className="wb-blur" aria-hidden="true" /><i className="wb-pic" aria-hidden="true" />
               {playing && <video key={k.angle!.video!} src={k.angle!.video!} autoPlay muted loop playsInline aria-hidden="true" />}
+              {shot && !playing && <img className="wb-wshot" src={shot} alt={`${t.wordTitle}: ${k.word!.w}`} />}
               <i className="wb-glass" aria-hidden="true" />
               <span className="wb-tc">{clock(Math.max(0, k.at))}</span>
-              {chipWho && <span className={`wb-chip${playing ? ' gold' : ''}`}>{chipWho}</span>}
-              {k.text && <p className="wb-sub">{k.text}</p>}
+              {shot && !playing ? <span className="wb-chip word">{t.wordFilm}</span> : chipWho && <span className={`wb-chip${playing ? ' gold' : ''}`}>{chipWho}</span>}
+              {k.text && !(shot && !playing) && <p className="wb-sub">{k.text}</p>}
             </div>
+            {k.word?.frame && !playing && (
+              <div className="wb-toggle wb-wtoggle" role="group" aria-label={t.wordTitle}>
+                <button type="button" aria-pressed={!!shot} className={shot ? 'on word' : ''} onClick={() => setCutOnly(null)}>{t.wordWith}</button>
+                <button type="button" aria-pressed={!shot} className={!shot ? 'on' : ''} onClick={() => setCutOnly(k.i)}>{t.wordCut}</button>
+              </div>
+            )}
             {pos > 0 && <button type="button" className="wb-nav prev" aria-label={t.prevSentence} onClick={() => go(pos - 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>}
             {pos < keeps.length - 1 && <button type="button" className="wb-nav next" aria-label={t.nextSentence} onClick={() => go(pos + 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>}
             <p className="wb-moncap">{t.monCap}</p>
@@ -296,9 +310,9 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
                   <div className="wb-persons">
                     {plan.people.map((p, n) => {
                       const on = !k.room && k.person === n
-                      return <button key={n} type="button" className={`wb-opt${on ? ' on' : ''}`} style={pc(n)} aria-pressed={on} disabled={lock || on} onClick={() => change({ kind: 'person', x: p.x })}><Face src={p.frame} x={p.x} cls="wb-face" /><b>{who[n].long}</b>{!k.director.room && k.director.person === n && D}</button>
+                      return <button key={n} type="button" className={`wb-opt${on ? ' on' : ''}`} style={pc(n)} aria-pressed={on} disabled={lock || on} onClick={() => frame({ kind: 'person', x: p.x })}><Face src={p.frame} x={p.x} cls="wb-face" /><b>{who[n].long}</b>{!k.director.room && k.director.person === n && D}</button>
                     })}
-                    <button type="button" className={`wb-opt room${k.room ? ' on' : ''}`} style={pc('room')} aria-pressed={k.room} disabled={lock || k.room} onClick={() => change({ kind: 'room' })}><i className="wb-face roomface" aria-hidden="true" /><b>{t.room}</b>{k.director.room && D}</button>
+                    <button type="button" className={`wb-opt room${k.room ? ' on' : ''}`} style={pc('room')} aria-pressed={k.room} disabled={lock || k.room} onClick={() => frame({ kind: 'room' })}><i className="wb-face roomface" aria-hidden="true" /><b>{t.room}</b>{k.director.room && D}</button>
                   </div>
                 </fieldset>
               )}
@@ -306,7 +320,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
                 <div className="wb-zooms">
                   {ZOOMS.map((z, n) => {
                     const on = !k.room && k.z === z
-                    return <button key={z} type="button" className={`wb-zopt${on ? ' on' : ''}`} aria-pressed={on} disabled={lock || on || k.room || playing} onClick={() => change({ kind: 'zoom', z })}><i className="wb-mini" style={{ aspectRatio: String(plan.screen), ...viewOf(k, plan.screen, z) }}><i className="wb-pic" /></i><b>{zName[n]}</b>{!k.director.room && k.director.z === z && D}</button>
+                    return <button key={z} type="button" className={`wb-zopt${on ? ' on' : ''}`} aria-pressed={on} disabled={lock || on || k.room || playing} onClick={() => frame({ kind: 'zoom', z })}><i className="wb-mini" style={{ aspectRatio: String(plan.screen), ...viewOf(k, plan.screen, z) }}><i className="wb-pic" /></i><b>{zName[n]}</b>{!k.director.room && k.director.z === z && D}</button>
                   })}
                 </div>
                 {k.room && <p className="wb-note">{t.roomNoZoom}</p>}
@@ -314,6 +328,23 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
                 {!k.room && !playing && k.soft && <p className="wb-note warn">{t.soft}</p>}
               </fieldset>
             </div>
+            {k.word && (
+              <fieldset className="wb-pick wb-words"><legend>{t.wordTitle}</legend>
+                <p className="wb-whint">{t.wordHint}</p>
+                <div className="wb-wchips">
+                  {k.word.options.map((o) => {
+                    const on = same(o, k.word!.w)
+                    return <button key={o} type="button" className={`wb-wopt${on ? ' on' : ''}`} aria-pressed={on} disabled={lock || on || k.word!.blocked} onClick={() => change({ kind: 'word', w: o })}>{o}{same(o, k.word!.director) && D}</button>
+                  })}
+                  <button type="button" className={`wb-wopt none${!k.word.w ? ' on' : ''}`} aria-pressed={!k.word.w} disabled={lock || !k.word.w} onClick={() => change({ kind: 'word', w: '' })}>{t.wordNone}{k.word.director === null && D}</button>
+                </div>
+                {k.word.blocked ? <p className="wb-note">{t.wordPicture}</p>
+                  : k.word.state === 'close' ? <p className="wb-note warn">{t.wordClose}</p>
+                  : k.word.state === 'title' ? <p className="wb-note warn">{t.wordTitleBoard}</p>
+                  : k.word.state === 'missing' ? <p className="wb-note warn">{t.wordMissing}</p>
+                  : k.word.state === 'ok' && !k.word.frame ? <p className="wb-note word">{t.wordNew}</p> : null}
+              </fieldset>
+            )}
             {cam && <MultiCam key={k.i} k={k} plan={plan} t={t} run={run} lock={lock} lang={lang} beat={beat?.name ?? null} />}
           </div>
         </div>
@@ -325,6 +356,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
             {keeps.some((x) => tipOf(x) && !x.angle) && <li><i className="wb-flag cam" />{t.legendTip}</li>}
             {keeps.some((x) => x.angle) && <li><i className="wb-flag cam full" />{t.legendCam}</li>}
             {keeps.some((x) => x.unsure) && <li><i className="wb-flag unsure" />{t.legendUnsure}</li>}
+            {words > 0 && <li><i className="wb-flag word" />{t.legendWord}</li>}
           </ul>
         </div>
         <ol>
@@ -344,6 +376,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
                       {(tipOf(x) || x.angle) && <i className={`wb-flag cam${x.angle ? ' full' : ''}`} />}
                       {x.unsure && <i className="wb-flag unsure" />}
                       {x.making && <i className="wb-flag making" />}
+                      {x.word?.state === 'ok' && <i className="wb-flag word" />}
                     </span>
                     <span className="wb-tt">{clock(Math.max(0, x.at))}</span>
                   </button>
