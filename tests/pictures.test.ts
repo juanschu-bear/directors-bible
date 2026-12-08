@@ -1,0 +1,236 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { cutParts, cutPlanSchema, pictureSchema, shorterPlan, steadyFraming, type CutClip, type CutPlan } from '../lib/orders/shared'
+import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile } from '../lib/orders/pictures'
+import { anglePrice, anglePrompt, angleSpan, partsWithAngle } from '../lib/orders/angle-plan'
+import { angleScript, syncCode } from '../lib/orders/angle-script'
+import { countable, graphicsAss, quoted } from '../lib/orders/graphics'
+import { orderRenderScript } from '../lib/orders/render-script'
+import type { CutPart } from '../lib/orders/shared'
+import type { Word } from '../lib/moments/shared'
+
+// 4 sentences of 3 words, each about 3 seconds long, 1 second apart.
+const words: Word[] = Array.from({ length: 4 }, (_, s) => [0, 1, 2].map((k) => ({ w: k === 2 ? 'fin.' : `w${s}${k}`, t: s * 4 + k, e: s * 4 + k + 0.9 }))).flat()
+const clip = (w: Word[], duration = 16): CutClip => ({ duration, words: w, sentences: [], video: true })
+const withSentences = (c: CutClip): CutClip => {
+  const out: CutClip['sentences'] = []
+  for (let s = 0; s < 4; s++) { const ws = c.words.slice(s * 3, s * 3 + 3); if (ws.length) out.push({ from: ws[0].t, to: ws.at(-1)!.e, text: ws.map((x) => x.w).join(' '), words: ws }) }
+  return { ...c, sentences: out }
+}
+const speaking = withSentences(clip(words))
+const plan = (broll: unknown[]): CutPlan => ({ title: '', keep: [0, 1, 2, 3].map((s) => ({ clip: 0, s })), zoom: [], broll: broll.map((b) => pictureSchema.parse(b)), crop: [] })
+
+test('a graphic lies over the speaker without footage, with the speaker in a circle', () => {
+  const parts = cutParts(plan([{ at: 1, kind: 'graphic', dur: 2, graphic: { type: 'number', text: '$2.000.000', sub: 'inversionista' } }]), [speaking], { pauses: false, zoom: false, broll: true, maxS: null })
+  const g = parts.find((p) => p.graphic)
+  assert.ok(g)
+  assert.equal(g!.graphic!.text, '$2.000.000')
+  assert.equal(g!.graphic!.circle, true)
+  assert.equal(g!.cover, undefined)
+  assert.equal(g!.pic, 0)
+})
+
+test('another moment of the speaking clip only covers when it is far from what is said', () => {
+  const near = cutParts(plan([{ at: 1, kind: 'same', clip: 0, from: 4.5, dur: 2, form: 'split' }]), [speaking], { pauses: false, zoom: false, broll: true, maxS: null })
+  assert.ok(near.every((p) => !p.cover))
+  const far = cutParts(plan([{ at: 1, kind: 'same', clip: 0, from: 13, dur: 2, form: 'split', x: 0.2 }]), [speaking], { pauses: false, zoom: false, broll: true, maxS: null })
+  const c = far.find((p) => p.cover)
+  assert.deepEqual(c?.cover, { source: 0, from: 13, form: 'split', x: 0.2 })
+})
+
+test('a search that found nothing shows its graphic, one without a graphic stays the speaker', () => {
+  const withGraphic = cutParts(plan([{ at: 2, kind: 'gap', dur: 2, graphic: { type: 'quote', text: 'una semana', sub: '' } }]), [speaking], { pauses: false, zoom: false, broll: true, maxS: null })
+  assert.ok(withGraphic.some((p) => p.graphic?.type === 'quote'))
+  const bare = cutParts(plan([{ at: 2, kind: 'gap', dur: 2 }]), [speaking], { pauses: false, zoom: false, broll: true, maxS: null })
+  assert.ok(bare.every((p) => !p.graphic && !p.cover))
+})
+
+test('old plans without the new picture fields still read', () => {
+  const read = cutPlanSchema.parse({ title: '', keep: [{ clip: 0, s: 0 }], broll: [{ at: 0, clip: 1, from: 2, dur: 3 }], crop: [] })
+  assert.equal(read.broll[0].kind, 'clip')
+  assert.equal(read.broll[0].form, 'full')
+  assert.deepEqual(read.broll[0].alts, [])
+})
+
+test('a shorter version keeps the sections at the sentences it still has', () => {
+  const p: CutPlan = { ...plan([]), story: { about: 'x', beats: [{ name: 'A', at: 0 }, { name: 'B', at: 2 }, { name: 'C', at: 3 }] }, rank: [0, 3, 1, 2] }
+  const short = shorterPlan(p, [speaking], 7, { pauses: false, zoom: false, broll: false })
+  assert.deepEqual(short.keep, [{ clip: 0, s: 0 }, { clip: 0, s: 3 }])
+  assert.deepEqual(short.story?.beats, [{ name: 'A', at: 0 }, { name: 'B', at: 1 }])
+})
+
+test('swapping a picture keeps the old one as an alternative; a graphic and taking it out work too', () => {
+  const p = plan([{ at: 1, kind: 'clip', clip: 1, from: 2, dur: 3, alts: [{ clip: 2, from: 5 }], graphic: { type: 'card', text: 'Extended Expert', sub: '' } }])
+  const swapped = applyChange(p, 0, { kind: 'alt', n: 0 }, new Set([0]))
+  assert.equal(swapped.broll[0].clip, 2)
+  assert.equal(swapped.broll[0].from, 5)
+  assert.deepEqual(swapped.broll[0].alts, [{ clip: 1, from: 2 }])
+  const back = applyChange(swapped, 0, { kind: 'alt', n: 0 }, new Set([0]))
+  assert.equal(back.broll[0].clip, 1)
+  const graphic = applyChange(p, 0, { kind: 'graphic' }, new Set([0]))
+  assert.equal(graphic.broll[0].kind, 'graphic')
+  assert.equal(graphic.broll[0].form, 'graphic')
+  const split = applyChange(p, 0, { kind: 'form', form: 'split' }, new Set([0]))
+  assert.equal(split.broll[0].form, 'split')
+  assert.equal(applyChange(p, 0, { kind: 'remove' }, new Set([0])).broll.length, 0)
+  const own = applyChange(plan([{ at: 1, kind: 'clip', clip: 1, from: 2, dur: 3, alts: [{ clip: 0, from: 13 }] }]), 0, { kind: 'alt', n: 0 }, new Set([0]))
+  assert.equal(own.broll[0].kind, 'same')
+})
+
+test('every picture gets a whoosh, every graphic a hit, never 2 sounds within a second', () => {
+  const { items, sfx } = graphicsAndSounds([
+    { source: 0, from: 0, to: 2 },
+    { source: 0, from: 2, to: 4, cover: { source: 1, from: 0 } },
+    { source: 0, from: 4, to: 4.5 },
+    { source: 0, from: 4.5, to: 7, graphic: { type: 'number', text: '7 días', sub: '', circle: true } },
+  ])
+  assert.deepEqual(sfx, [{ t: 1.7, kind: 'whoosh' }, { t: 4.5, kind: 'hit' }])
+  assert.deepEqual(items.map((x) => [x.at, x.dur]), [[4.5, 2.5]])
+})
+
+test('numbers count up in their own way of writing them', () => {
+  assert.deepEqual(countable('$2.000.000'), { prefix: '$', value: 2000000, sep: '.', suffix: '' })
+  assert.deepEqual(countable('7 días'), { prefix: '', value: 7, sep: '', suffix: ' días' })
+  assert.equal(countable('una semana'), null)
+  const ass = graphicsAss({ width: 1080, height: 1920, items: [{ at: 1, dur: 2.5, g: { type: 'number', text: '$2.000.000', sub: 'el inversionista' } }] })
+  assert.match(ass, /PlayResY: 1920/)
+  assert.match(ass, /\$1.000.000|\$933.333/)
+  assert.match(ass, /\}\$2\.000\.000$/m)
+  assert.match(ass, /EL INVERSIONISTA/)
+  assert.equal(graphicsAss({ width: 1080, height: 1920, items: [] }), '')
+})
+
+test('a quote gets 1 pair of marks of its language and long cards break into lines', () => {
+  assert.equal(quoted('«Actúa como el inversionista»'), '“Actúa como el inversionista”')
+  assert.equal(quoted('Ich übe das Gespräch vorher'), '„Ich übe das Gespräch vorher“')
+  assert.equal(quoted('Practice it before'), '“Practice it before”')
+  const ass = graphicsAss({ width: 1080, height: 1920, items: [{ at: 1, dur: 3, g: { type: 'quote', text: 'Actúa como el inversionista', sub: 'una semana' } }, { at: 5, dur: 3, g: { type: 'card', text: 'Dónde se quebró tu confianza', sub: 'Tu reporte' } }] })
+  assert.match(ass, /}“Actúa como el\\Ninversionista”$/m)
+  assert.match(ass, /}Dónde se quebró tu\\Nconfianza$/m)
+})
+
+test('under the title board a graphic plays without the circle and a circle picture fills the frame', () => {
+  const g = { type: 'number' as const, text: '$2.000.000', sub: '', circle: true }
+  const parts: CutPart[] = [
+    { source: 0, from: 10, to: 10.4 },
+    { source: 0, from: 10.4, to: 12.5, graphic: g },
+    { source: 0, from: 12.5, to: 14, cover: { source: 1, from: 3, form: 'circle' } },
+    { source: 0, from: 14, to: 17, graphic: g },
+  ]
+  const out = clearUnderTitle(parts)
+  assert.equal(out[1].graphic?.circle, false)
+  assert.equal(out[2].cover?.form, 'full')
+  assert.equal(out[3].graphic?.circle, true)
+  assert.equal(parts[1].graphic?.circle, true)
+})
+
+test('the framing follows the speaker without jitter and waits on the first one found', () => {
+  const list = [{ clip: 0, x: null }, { clip: 0, x: 0.2 }, { clip: 0, x: 0.24 }, { clip: 0, x: 0.6 }, { clip: 0, x: null }, { clip: 1, x: null }]
+  assert.deepEqual(steadyFraming(list, () => 0.5), [0.2, 0.2, 0.2, 0.6, 0.6, 0.5])
+})
+
+test('a change of speaker is a cut of its own, the same speaker stays 1 stretch', () => {
+  const p: CutPlan = { ...plan([]), keep: [{ clip: 0, s: 0, x: 0.2 }, { clip: 0, s: 1, x: 0.2 }, { clip: 0, s: 2, x: 0.6 }] }
+  const parts = cutParts(p, [speaking], { pauses: false, zoom: false, broll: false, maxS: null })
+  assert.deepEqual(parts.map((x) => x.x), [0.2, 0.6])
+  assert.equal(parts[0].to, parts[1].from)
+  assert.ok(orderRenderScript.includes("look(part.source,part.zoom,part.x,part.fit)"))
+})
+
+test('the copied clip is the smallest mp4 with a short side of at least 720', () => {
+  const f = (w: number, h: number) => ({ file_type: 'video/mp4', width: w, height: h, link: `https://x.test/${w}x${h}.mp4`, quality: 'hd' })
+  assert.equal(pickFile({ video_files: [f(2160, 3840), f(720, 1280), f(1080, 1920), f(360, 640)] })?.width, 720)
+  assert.equal(pickFile({ video_files: [f(360, 640), f(540, 960)] })?.width, 540)
+  assert.equal(pickFile({ video_files: [] }), null)
+})
+
+test('a gap is generated from 1 description without text in the picture', () => {
+  const p = gapPrompt(pictureSchema.parse({ at: 0, kind: 'gap', query: 'week of negotiation timelapse', idea: 'Eine Woche Verhandeln im Zeitraffer.' }), true)
+  assert.match(p, /^week of negotiation timelapse\. Eine Woche/)
+  assert.match(p, /vertical framing, no text, no logos/)
+})
+
+test('the render script starts after the look code instead of being swallowed by it', () => {
+  assert.match(orderRenderScript, /\n;\(async\(\)=>\{/)
+  assert.ok(orderRenderScript.includes('function makeCube('))
+  assert.ok(!orderRenderScript.includes('${'))
+  // Voices are brought to 1 level and the music is measured, so a guest without a microphone isn't buried under it.
+  assert.ok(orderRenderScript.includes("lift='volume='"))
+  assert.ok(orderRenderScript.includes("volume='+mdb.toFixed(1)+'dB"))
+})
+
+test('a sentence can be framed on another person, the whole room, closer, and its angle switched and moved against the voice', () => {
+  const p: CutPlan = { ...plan([]), keep: [{ clip: 0, s: 0, x: 0.2, u: true }, { clip: 0, s: 1, x: 0.6, angle: { clip: 1, from: 3.6, lag: 0.13 } }] }
+  assert.deepEqual(applyKeepChange(p, 0, { kind: 'person', x: 0.61234 }).keep[0], { clip: 0, s: 0, x: 0.612 })
+  const room = applyKeepChange(p, 0, { kind: 'room' })
+  assert.equal(room.keep[0].room, true)
+  assert.deepEqual(applyKeepChange(room, 0, { kind: 'zoom', z: 2 }).keep[0], { clip: 0, s: 0, x: 0.2, u: true, z: 2 })
+  const off = applyKeepChange(p, 1, { kind: 'angle', on: false })
+  assert.equal(off.keep[1].angle?.off, true)
+  assert.deepEqual(applyKeepChange(off, 1, { kind: 'angle', on: true }).keep[1].angle, { clip: 1, from: 3.6, lag: 0.13 })
+  assert.equal(applyKeepChange(p, 1, { kind: 'lips', dir: 'late' }).keep[1].angle?.lag, 0.17)
+  assert.equal(applyKeepChange(p, 1, { kind: 'lips', dir: 'early' }).keep[1].angle?.lag, 0.09)
+  assert.throws(() => applyKeepChange(p, 0, { kind: 'lips', dir: 'late' }), /angle_missing/)
+  assert.throws(() => applyKeepChange(p, 5, { kind: 'room' }), /sentence_missing/)
+  assert.equal(p.keep[0].u, true)
+})
+
+test('each sentence keeps how close it is framed, the whole room shows the whole picture without moving in', () => {
+  const p: CutPlan = { ...plan([]), keep: [{ clip: 0, s: 0, x: 0.2 }, { clip: 0, s: 1, x: 0.2, z: 2 }, { clip: 0, s: 2, x: 0.2, room: true, z: 2 }, { clip: 0, s: 3, x: 0.2, z: 1 }], zoom: [3] }
+  const parts = cutParts(p, [speaking], { pauses: false, zoom: true, broll: false, maxS: null })
+  assert.deepEqual(parts.map((x) => [x.zoom ?? 1, x.fit ?? '']), [[1, ''], [2, ''], [1, 'frame'], [1, '']])
+})
+
+test('a generated angle lies over its sentence, shifted by its lag, and the original comes back when it is switched off', () => {
+  // Without an angle, sentences that follow each other run as 1 stretch; the stretch of the angle is measured on the cut that has it.
+  const o = { pauses: false, zoom: false, broll: false, maxS: null }
+  assert.equal(cutParts(plan([]), [speaking], o).filter((x) => x.keep === 1).length, 0)
+  const span = angleSpan(partsWithAngle(plan([]), [speaking], 1, o), 1, 16)!
+  assert.deepEqual(span, { from: 2.65, seconds: 5 })
+  const angleClip: CutClip = { duration: span.seconds, words: [], sentences: [], video: true }
+  const keep = [{ clip: 0, s: 0 }, { clip: 0, s: 1, angle: { clip: 1, from: span.from, lag: 0.13 } }, { clip: 0, s: 2 }]
+  const parts = cutParts({ ...plan([]), keep }, [speaking, angleClip], o)
+  const a = parts.find((x) => x.keep === 1)!
+  assert.equal(a.cover?.source, 1)
+  assert.equal(a.cover?.form, 'full')
+  assert.equal(a.cover?.from, Math.round((a.from - span.from + 0.13) * 1000) / 1000)
+  // The sentence with the angle is its own stretch: its neighbours don't run into it.
+  assert.equal(parts.filter((x) => x.keep === 1).length, 1)
+  const off = cutParts({ ...plan([]), keep: keep.map((k) => (k.angle ? { ...k, angle: { ...k.angle, off: true } } : k)) }, [speaking, angleClip], o)
+  assert.ok(off.every((x) => !x.cover))
+  // An angle too short for its stretch leaves the speaker.
+  const short = cutParts({ ...plan([]), keep }, [speaking, { ...angleClip, duration: 2 }], o)
+  assert.ok(short.every((x) => !x.cover))
+})
+
+test('the places a wide clip frames make its people, left to right', () => {
+  assert.deepEqual(peopleOf([0.13, 0.6, 0.14, 0.62, 0.12]), [0.13, 0.61])
+  assert.deepEqual(peopleOf([]), [])
+  assert.equal(personAt([0.13, 0.61], 0.58), 1)
+  assert.equal(personAt([0.13, 0.61], 0.37), null)
+  assert.equal(personAt([0.13, 0.61], undefined), null)
+  assert.equal(peopleOf([0.05, 0.3, 0.5, 0.7, 0.95, 0.96]).length, 4)
+})
+
+test('an angle films the stretch of its sentence again with room for the lips, for a price shown before the click', () => {
+  const parts: CutPart[] = [{ source: 0, from: 3.92, to: 7.05, keep: 1 }, { source: 0, from: 7.05, to: 9.4, keep: 1, pic: 0, cover: { source: 2, from: 0, form: 'full' } }, { source: 0, from: 9.4, to: 12, keep: 2 }]
+  assert.deepEqual(angleSpan(parts, 1, 60), { from: 3.52, seconds: 7 })
+  assert.deepEqual(angleSpan(parts, 1, 9), { from: 2, seconds: 7 })
+  assert.equal(angleSpan(parts, 1, 5), null)
+  assert.equal(angleSpan(parts, 4, 60), null)
+  assert.deepEqual(anglePrice(1), { seconds: 3, usd: 0.69 })
+  assert.deepEqual(anglePrice(7), { seconds: 7, usd: 1.61 })
+  assert.equal(anglePrice(80).seconds, 30)
+  assert.match(anglePrompt(4), /^Turn @video_1 into multi-camera coverage/)
+  assert.equal(anglePrompt(4).split(', then ').length, 2)
+  assert.equal(anglePrompt(12).split(', then ').length, 4)
+})
+
+test('the crop centres the person, moves in around them and can show the whole room for 1 sentence', () => {
+  assert.ok(orderRenderScript.includes('const centre=(p,full,win)=>Math.max(0,Math.min(full-win,p*full-win/2));'))
+  assert.ok(orderRenderScript.includes("(mode||f.fit)==='frame'"))
+  assert.ok(orderRenderScript.includes("vf+=',scale='+zw+':-2,crop='"))
+  assert.ok(!angleScript.includes('${'))
+  assert.ok(angleScript.includes("p.mode==='cut'") && angleScript.includes("p.mode==='take'"))
+  assert.ok(syncCode.includes('const LAG_USUAL=0.13;'))
+})

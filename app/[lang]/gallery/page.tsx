@@ -70,7 +70,7 @@ export default async function GalleryPage() {
           <h2>{t.gallery}</h2>
           <GalleryUpload kind="video" projectId={summary.projectId} labels={{ ...up, choose: t.upVideo }} />
         </div>
-        <GalleryBoard variants={variants} t={t} />
+        <GalleryBoard variants={variants} t={t} lang={lang} />
       </div>
     </section>
   )

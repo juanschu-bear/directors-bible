@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { SubmitButton } from '@/components/SubmitButton'
 import { approve, fix, posted, remove, unfix } from '@/app/[lang]/gallery/actions'
@@ -12,7 +13,7 @@ const STATUS: Record<Status, string> = { new: 's-prompt', approved: 's-frei', po
 const PLATFORM_NAME: Record<(typeof PLATFORMS)[number], string> = { tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', linkedin: 'LinkedIn', x: 'X', other: '…' }
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 
-function Card({ v, t }: { v: GalleryVariant; t: T }) {
+function Card({ v, t, lang }: { v: GalleryVariant; t: T; lang: string }) {
   const [playing, setPlaying] = useState(false)
   const [panel, setPanel] = useState<'fix' | 'posted' | null>(null)
   const label = { new: t.stNew, approved: t.stApproved, posted: t.stPosted, fix: t.stFix }[v.status]
@@ -47,6 +48,7 @@ function Card({ v, t }: { v: GalleryVariant; t: T }) {
           {v.status !== 'fix' && <button type="button" className="btn ghost" aria-expanded={panel === 'fix'} onClick={() => setPanel(panel === 'fix' ? null : 'fix')}>{t.fix}</button>}
           {(v.status === 'approved' || v.status === 'posted') && <button type="button" className="btn ghost" aria-expanded={panel === 'posted'} onClick={() => setPanel(panel === 'posted' ? null : 'posted')}>{t.posted}</button>}
           {v.status === 'fix' && <form action={unfix.bind(null, v.id)}><SubmitButton>{t.fixWithdraw}</SubmitButton></form>}
+          {v.bildplan && <Link className="btn ghost" href={`/${lang}/gallery/plan/${v.id}`}>{t.planLink}</Link>}
         </div>
 
         {panel === 'fix' && (
@@ -73,7 +75,7 @@ function Card({ v, t }: { v: GalleryVariant; t: T }) {
   )
 }
 
-export function GalleryBoard({ variants, t }: { variants: GalleryVariant[]; t: T }) {
+export function GalleryBoard({ variants, t, lang }: { variants: GalleryVariant[]; t: T; lang: string }) {
   const [status, setStatus] = useState<Status | 'all'>('all')
   const [hook, setHook] = useState('all')
   const hooks = [...new Set(variants.map((v) => v.hook).filter(Boolean))]
@@ -113,7 +115,7 @@ export function GalleryBoard({ variants, t }: { variants: GalleryVariant[]; t: T
         return (
           <section key={g.format}>
             <div className="gl-fmt"><i className={`gl-ar ${g.cls}`} aria-hidden="true"></i><h3>{g.title}</h3><span>{g.note}</span></div>
-            <div className={`gl-grid ${g.cls}`}>{items.map((v) => <Card key={v.id} v={v} t={t} />)}</div>
+            <div className={`gl-grid ${g.cls}`}>{items.map((v) => <Card key={v.id} v={v} t={t} lang={lang} />)}</div>
           </section>
         )
       })}

@@ -623,6 +623,8 @@ export type Database = {
           max_attempts: number
           model: string
           narration_line_id: string | null
+          order_id: string | null
+          order_picture: string | null
           parameters: Json
           project_id: string
           prompt: string
@@ -651,6 +653,8 @@ export type Database = {
           max_attempts?: number
           model: string
           narration_line_id?: string | null
+          order_id?: string | null
+          order_picture?: string | null
           parameters: Json
           project_id: string
           prompt: string
@@ -679,6 +683,8 @@ export type Database = {
           max_attempts?: number
           model?: string
           narration_line_id?: string | null
+          order_id?: string | null
+          order_picture?: string | null
           parameters?: Json
           project_id?: string
           prompt?: string
@@ -1443,6 +1449,7 @@ export type Database = {
           job_id: string | null
           kind: string
           narration_line_id: string | null
+          order_id: string | null
           prompt_used: string
           shot_id: string | null
           source: string
@@ -1466,6 +1473,7 @@ export type Database = {
           job_id?: string | null
           kind: string
           narration_line_id?: string | null
+          order_id?: string | null
           prompt_used?: string
           shot_id?: string | null
           source: string
@@ -1489,6 +1497,7 @@ export type Database = {
           job_id?: string | null
           kind?: string
           narration_line_id?: string | null
+          order_id?: string | null
           prompt_used?: string
           shot_id?: string | null
           source?: string

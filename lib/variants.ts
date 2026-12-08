@@ -104,6 +104,8 @@ export async function listVariants(projectId?: string) {
     source: v.source, status: v.status as 'new' | 'approved' | 'fix' | 'posted', fixNote: v.fix_note, fixedNote: v.fixed_note,
     posted: (Array.isArray(v.posted) ? v.posted : []) as unknown as PostedEntry[], createdAt: v.created_at,
     url: await signedMediaUrl(v.file_path, 3600), thumbUrl: await signedMediaUrl(v.thumbnail_path, 3600),
+    // A version the director cut has a picture plan that can be opened and changed.
+    bildplan: v.source === 'render' && !!(v.plan as { order?: unknown } | null)?.order,
   })))
 }
 export type GalleryVariant = Awaited<ReturnType<typeof listVariants>>[number]

@@ -7,6 +7,8 @@ import type { Word } from '../moments/shared'
  */
 export const CAPTION_STYLES = ['headline', 'board', 'cinema', 'single', 'glow', 'pop', 'type', 'split', 'quote', 'number', 'quiet', 'marker'] as const
 export type CaptionStyle = (typeof CAPTION_STYLES)[number]
+/** How long the title board stands at the start of a clip with captions. */
+export const TITLE_SECONDS = 3.2
 export type CaptionInput = { width: number; height: number; duration: number; words: Word[]; style: CaptionStyle; title: string; progress?: boolean }
 
 /**
@@ -100,7 +102,7 @@ export function buildAss(o: CaptionInput): string {
 
   // The title on a board for the first seconds: the reason to keep watching, before the first word has landed.
   const title = clean(o.title)
-  if (title) add('Title', 0, Math.min(3.2, o.duration), `{\\q0\\fad(140,220)\\fscx92\\fscy92\\t(0,160,\\fscx100\\fscy100)}${calm ? title : title.toUpperCase()}`)
+  if (title) add('Title', 0, Math.min(TITLE_SECONDS, o.duration), `{\\q0\\fad(140,220)\\fscx92\\fscy92\\t(0,160,\\fscx100\\fscy100)}${calm ? title : title.toUpperCase()}`)
 
   const end = (group: Word[][], i: number) => Math.min(o.duration, i + 1 < group.length ? group[i + 1][0].t : group[i].at(-1)!.e + 0.5)
   /** The word to lift, and when a line has none, its longest word. */

@@ -117,7 +117,7 @@ const FORMAT_NAMES: Record<Lang, Record<Format, string>> = {
 }
 export const formatName = (f: Format, lang: Lang) => FORMAT_NAMES[lang][f]
 
-export type OrderOutput = { key: string; clips: number[]; video?: number; length?: OrderLength; format: Format; style: CaptionStyle | null; title: string; status: 'queued' | 'rendering' | 'ready' | 'failed'; variantId: string | null; duration: number | null; error: string | null }
+export type OrderOutput = { key: string; clips: number[]; video?: number; length?: OrderLength; format: Format; style: CaptionStyle | null; title: string; status: 'queued' | 'rendering' | 'ready' | 'failed'; variantId: string | null; duration: number | null; error: string | null; /** Its pictures were changed since it was cut. */ changed?: boolean }
 
 const VIDEO_WORD: Record<Lang, string> = { de: 'Video', en: 'Video', es: 'Video' }
 /** The groups of clips the director cuts: every clip on its own, or all of them in 1 film. */
@@ -162,12 +162,59 @@ export function sentences(words: Word[]): Sentence[] {
   return out
 }
 
-/** The plan the model writes for 1 version: which sentences stay in which order, where to move in on the speaker, where a picture from other material covers the speaker. */
+/** How a picture sits over the speaker: filling the frame, above the speaker, with the speaker small in a circle, or a graphic instead of footage. */
+export const PICTURE_FORMS = ['full', 'split', 'circle', 'graphic'] as const
+export type PictureForm = (typeof PICTURE_FORMS)[number]
+/** Where a picture comes from: a listed clip, another moment of the speaking clip, a search in the free database, a graphic, or nothing found yet. */
+export const PICTURE_KINDS = ['clip', 'same', 'search', 'graphic', 'gap'] as const
+export type PictureKind = (typeof PICTURE_KINDS)[number]
+export const graphicSchema = z.object({ type: z.enum(['number', 'quote', 'card']).catch('quote'), text: z.string().trim().min(1).max(48), sub: z.string().trim().max(64).catch('') })
+export type Graphic = z.infer<typeof graphicSchema>
+/** 1 picture of the plan, chosen from what the whole video says: what it must carry, why it fits, where it comes from and how it sits. */
+export const pictureSchema = z.object({
+  at: z.number().int().min(0),
+  kind: z.enum(PICTURE_KINDS).catch('clip'),
+  clip: z.number().int().min(0).optional().catch(undefined),
+  from: z.number().min(0).catch(0),
+  /** Where the subject sits across the picture, 0 left to 1 right: for another moment of the speaking clip, where the listener is. */
+  x: z.number().min(0).max(1).optional().catch(undefined),
+  dur: z.number().min(1).max(6).catch(3),
+  form: z.enum(PICTURE_FORMS).catch('full'),
+  idea: z.string().max(200).catch(''),
+  why: z.string().max(240).catch(''),
+  query: z.string().max(80).optional().catch(undefined),
+  graphic: graphicSchema.optional().catch(undefined),
+  alts: z.array(z.object({ clip: z.number().int().min(0), from: z.number().min(0).catch(0) })).max(3).catch([]),
+  /** The generation job that is making this picture, while it runs. */
+  job: z.string().optional().catch(undefined),
+})
+export type Picture = z.infer<typeof pictureSchema>
+/** What the whole video is about and the sections it moves through, read from the full transcript before any picture is chosen. */
+export const storySchema = z.object({ about: z.string().max(320).catch(''), beats: z.array(z.object({ name: z.string().trim().min(1).max(48), at: z.number().int().min(0) })).max(6).catch([]) })
+export type Story = z.infer<typeof storySchema>
+
+/**
+ * 1 kept sentence. Set after the plan, for a version narrower than its clip: x, where its speaker stands (0 left to 1 right), u when that
+ * could not be seen; f, a sharper picture of the moment; z, how close the frame goes (1 wide, 1.4 medium, 2 close); room, the whole picture
+ * instead of 1 person; angle, a generated new camera angle of the sentence (its clip, the second of the source it starts at, how far
+ * its picture lags behind the voice, and off when the sentence went back to the original); angleJob while that angle is being made.
+ */
+export const keepSchema = z.object({
+  clip: z.number().int().min(0), s: z.number().int().min(0),
+  x: z.number().min(0).max(1).optional(), u: z.boolean().optional(), f: z.string().max(300).optional(),
+  z: z.number().min(1).max(2.5).optional(), room: z.boolean().optional(),
+  angle: z.object({ clip: z.number().int().min(0), from: z.number().min(0), lag: z.number().min(-1).max(1), off: z.boolean().optional() }).optional(),
+  angleJob: z.string().max(60).optional(),
+})
+export type Keep = z.infer<typeof keepSchema>
+
+/** The plan the model writes for 1 version: which sentences stay in which order, where to move in on the speaker, where a picture covers the speaker. */
 export const cutPlanSchema = z.object({
   title: z.string().max(70).catch(''),
-  keep: z.array(z.object({ clip: z.number().int().min(0), s: z.number().int().min(0) })).min(1).max(400),
+  keep: z.array(keepSchema).min(1).max(400),
   zoom: z.array(z.number().int().min(0)).max(200).catch([]),
-  broll: z.array(z.object({ at: z.number().int().min(0), clip: z.number().int().min(0), from: z.number().min(0), dur: z.number().min(1).max(6) })).max(20).catch([]),
+  broll: z.array(pictureSchema).max(24).catch([]),
+  story: storySchema.optional().catch(undefined),
   crop: z.array(z.object({ clip: z.number().int().min(0), mode: z.enum(['cover', 'frame']), x: z.number().min(0).max(1) })).max(40).catch([]),
   /** Indexes into keep, most important first: shorter versions keep the first ones that fit. */
   rank: z.array(z.number().int().min(0)).max(400).optional().catch(undefined),
@@ -190,6 +237,8 @@ export function shorterPlan(plan: CutPlan, clips: CutClip[], maxS: number, o: { 
       keep: chosen.map((i) => plan.keep[i]),
       zoom: plan.zoom.filter((z) => map.has(z)).map((z) => map.get(z)!),
       broll: plan.broll.filter((b) => map.has(b.at)).map((b) => ({ ...b, at: map.get(b.at)! })),
+      // A section starts at its first sentence that is still in the shorter version.
+      ...(plan.story ? { story: { about: plan.story.about, beats: plan.story.beats.map((b) => ({ name: b.name, at: chosen.findIndex((old) => old >= b.at) })).filter((b, i, all) => b.at >= 0 && all.findIndex((x) => x.at === b.at) === i) } } : {}),
       crop: plan.crop,
       rank: (plan.rank ?? []).filter((r) => map.has(r)).map((r) => map.get(r)!),
     }
@@ -203,7 +252,7 @@ export function shorterPlan(plan: CutPlan, clips: CutClip[], maxS: number, o: { 
 
 export type CutClip = { duration: number; words: Word[]; sentences: Sentence[]; video: boolean }
 /** 1 stretch of the finished film: from where in which clip, how close, and maybe a covering picture from another clip with the voice going on underneath. */
-export type CutPart = { source: number; from: number; to: number; zoom?: number; cover?: { source: number; from: number } }
+export type CutPart = { source: number; from: number; to: number; zoom?: number; /** The speaker's place in the clip, when the cut follows who speaks. */ x?: number; /** The whole picture for this piece. */ fit?: 'frame'; cover?: { source: number; from: number; form?: Exclude<PictureForm, 'graphic'>; x?: number }; graphic?: Graphic & { circle: boolean }; pic?: number; /** The kept sentence it belongs to. */ keep?: number }
 const PAD_IN = 0.08, PAD_OUT = 0.15, ZOOM = 1.12
 const r3 = (n: number) => Math.round(n * 1000) / 1000
 const tidy = (p: CutPart): CutPart => ({ ...p, from: r3(p.from), to: r3(p.to), ...(p.cover ? { cover: { ...p.cover, from: r3(p.cover.from) } } : {}) })
@@ -215,44 +264,80 @@ const tidy = (p: CutPart): CutPart => ({ ...p, from: r3(p.from), to: r3(p.to), .
 export function cutParts(plan: CutPlan, clips: CutClip[], o: { pauses: boolean; zoom: boolean; broll: boolean; maxS: number | null }): CutPart[] {
   const keep = plan.keep.filter((k) => clips[k.clip]?.sentences[k.s])
   const zoomed = new Set(o.zoom ? plan.zoom : [])
-  type Span = CutPart & { keep: number }
+  // A sentence with a picture keeps its own stretch, so the picture finds it even where sentences would run together.
+  const pictured = new Set(o.broll ? plan.broll.map((b) => b.at) : [])
+  type Span = CutPart & { keep: number; ang?: NonNullable<Keep['angle']> }
+  // How close a sentence is framed: its own choice, otherwise the director's move in on the speaker.
+  const zoomOf = (i: number, k: Keep) => (k.room ? undefined : k.z !== undefined ? (k.z > 1.01 ? k.z : undefined) : zoomed.has(i) ? ZOOM : undefined)
   const spans: Span[] = []
   keep.forEach((k, i) => {
     const c = clips[k.clip], s = c.sentences[k.s]
     const pieces: Word[][] = [[]]
     for (const w of s.words) { const cur = pieces.at(-1)!, prev = cur.at(-1); if (o.pauses && prev && w.t - prev.e > 0.6) pieces.push([w]); else cur.push(w) }
+    const ang = k.angle && !k.angle.off ? k.angle : undefined
     for (const p of pieces) {
       if (!p.length) continue
       const from = Math.max(0, p[0].t - PAD_IN), to = Math.min(c.duration, p.at(-1)!.e + PAD_OUT)
       const last = spans.at(-1)
       // Without cutting pauses, sentences that follow each other in the clip stay 1 stretch with their natural pause.
       const joins = last && last.source === k.clip && (o.pauses ? from - last.to < 0.2 : keep[i - 1]?.clip === k.clip && keep[i - 1]?.s === k.s - 1) && from >= last.from
-      if (joins && !!last.zoom === zoomed.has(i)) { last.to = Math.max(last.to, to); continue }
+      // A change of speaker is a cut of its own: the framing jumps to the other person instead of sliding across the room.
+      // A sentence with its own camera angle, or with the whole room, stays its own stretch as well.
+      const same = (last?.zoom ?? 1) === (zoomOf(i, k) ?? 1) && last?.x === k.x && !!last?.fit === !!k.room && (!(ang || last?.ang) || last?.keep === i)
+      if (joins && same && (!pictured.has(i) || last.keep === i)) { last.to = Math.max(last.to, to); continue }
       // Padding must never play a word twice: a stretch that follows its neighbour in the same clip starts where that one ends.
-      const start = last && last.source === k.clip && from < last.to && from >= last.from ? last.to : from
-      if (to - start > 0.05) spans.push({ source: k.clip, from: start, to, keep: i, ...(zoomed.has(i) ? { zoom: ZOOM } : {}) })
+      // Where pauses stay and only the zoom, the picture or the speaker changes, the new stretch takes the pause along, so nothing is lost.
+      const start = (joins && !o.pauses) || (last && last.source === k.clip && from < last.to && from >= last.from) ? last!.to : from
+      const z = zoomOf(i, k)
+      if (to - start > 0.05) spans.push({ source: k.clip, from: start, to, keep: i, ...(z ? { zoom: z } : {}), ...(k.x !== undefined ? { x: k.x } : {}), ...(k.room ? { fit: 'frame' as const } : {}), ...(ang ? { ang } : {}) })
     }
   })
   // The film stops at the last whole stretch that still fits.
   let total = 0
   const fitted = o.maxS === null ? spans : spans.filter((s) => (total += s.to - s.from) <= o.maxS! + 0.5)
-  const part = (s: Span): CutPart => ({ source: s.source, from: s.from, to: s.to, ...(s.zoom ? { zoom: s.zoom } : {}), ...(s.cover ? { cover: s.cover } : {}) })
-  if (!o.broll || !plan.broll.length) return fitted.map(part).map(tidy)
-  // A covering picture lies over the stretch of its sentence, from a moment in, for as long as the sentence lasts, never from the same clip.
+  // A sentence with a generated angle shows that clip over the speaker, shifted by the lag its picture has behind the voice.
+  const angled = (s: Span, from: number, to: number): CutPart['cover'] | undefined => {
+    if (!s.ang) return undefined
+    // Up to a few frames before the angle's first frame start at its first frame; a stretch that runs past its end keeps the speaker.
+    const at = from - s.ang.from + s.ang.lag
+    return at > -0.3 && Math.max(0, at) + (to - from) <= (clips[s.ang.clip]?.duration ?? 0) + 0.05 ? { source: s.ang.clip, from: r3(Math.max(0, at)), form: 'full' } : undefined
+  }
+  const part = (s: Span, from = s.from, to = s.to): CutPart => {
+    const cover = angled(s, from, to)
+    return { source: s.source, from, to, keep: s.keep, ...(s.zoom && !cover ? { zoom: s.zoom } : {}), ...(s.x !== undefined ? { x: s.x } : {}), ...(s.fit && !cover ? { fit: s.fit } : {}), ...(cover ? { cover } : {}) }
+  }
+  if (!o.broll || !plan.broll.length) return fitted.map((s) => part(s)).map(tidy)
+  // A picture lies over the stretch of its sentence, from a moment in, for as long as the sentence lasts, while the voice goes on.
   const out: CutPart[] = []
   const used = new Set<number>()
   for (const s of fitted) {
-    const b = plan.broll.find((x, j) => !used.has(j) && x.at === s.keep && clips[x.clip]?.video && x.clip !== s.source && x.from + 1 <= clips[x.clip].duration)
-    const len = s.to - s.from
+    const j = plan.broll.findIndex((x, k) => !used.has(k) && x.at === s.keep && pictureFits(x, s, clips))
+    const b = plan.broll[j], len = s.to - s.from
     if (!b || len < 2) { out.push(part(s)); continue }
-    used.add(plan.broll.indexOf(b))
-    const start = Math.min(0.4, len / 4), dur = Math.min(b.dur, len - start - 0.2, clips[b.clip].duration - b.from)
-    const base = { source: s.source, ...(s.zoom ? { zoom: s.zoom } : {}) }
-    out.push({ ...base, from: s.from, to: s.from + start })
-    out.push({ source: s.source, from: s.from + start, to: s.from + start + dur, cover: { source: b.clip, from: b.from } })
-    if (s.from + start + dur < s.to - 0.05) out.push({ ...base, from: s.from + start + dur, to: s.to })
+    used.add(j)
+    const start = Math.min(0.4, len / 4)
+    const shown = asGraphic(b)
+    const dur = Math.min(b.dur, len - start - 0.2, shown ? Infinity : clips[b.clip!].duration - b.from)
+    out.push(part(s, s.from, s.from + start))
+    out.push({ source: s.source, from: s.from + start, to: s.from + start + dur, keep: s.keep, pic: j, ...(s.x !== undefined ? { x: s.x } : {}), ...(shown ? { graphic: { ...shown, circle: true } } : { cover: { source: b.clip!, from: b.from, form: b.form === 'graphic' ? 'full' : b.form, ...(b.x !== undefined ? { x: b.x } : {}) } }) })
+    if (s.from + start + dur < s.to - 0.05) out.push(part(s, s.from + start + dur, s.to))
   }
   return out.map(tidy)
+}
+
+/** The graphic a picture shows instead of footage: a graphic of its own, or the fallback of a search that found nothing. */
+export function asGraphic(b: Picture): Graphic | null {
+  if (b.kind === 'graphic' || b.kind === 'gap' || b.kind === 'search') return b.graphic ?? null
+  return null
+}
+/** A picture can lie over a stretch when its footage exists and is long enough, or when it is a graphic. Another moment of the speaking clip must be far from what is being said. */
+function pictureFits(b: Picture, s: { source: number; from: number }, clips: CutClip[]) {
+  if (asGraphic(b)) return true
+  if (b.kind !== 'clip' && b.kind !== 'same') return false
+  const c = b.clip === undefined ? undefined : clips[b.clip]
+  if (!c?.video || b.from + 1 > c.duration) return false
+  if (b.clip === s.source) return b.kind === 'same' && Math.abs(b.from - s.from) >= 3
+  return true
 }
 
 /** How long a film of these parts runs. */
@@ -295,6 +380,22 @@ export function frameAt(frames: OrderFrames, clipId: string, t: number) {
   return best.path
 }
 
+/**
+ * The framing of every kept sentence in the order the film plays them, so a narrow version follows the speaker without jitter.
+ * Where the speaker couldn't be found, the last framing of that clip stays; a move smaller than `min` of the picture's width stays put.
+ */
+export function steadyFraming(list: { clip: number; x: number | null }[], base: (clip: number) => number, min = 0.08): number[] {
+  const last = new Map<number, number>()
+  // Before the first sentence of a clip with a found speaker, the framing waits on that speaker instead of the middle of the room.
+  const first = new Map<number, number>()
+  for (const { clip, x } of list) if (x !== null && !first.has(clip)) first.set(clip, x)
+  return list.map(({ clip, x }) => {
+    const prev = last.get(clip) ?? first.get(clip) ?? base(clip)
+    const next = x === null || Math.abs(x - prev) < min ? prev : x
+    last.set(clip, next)
+    return Math.round(next * 1000) / 1000
+  })
+}
 
 /**
  * How a clip fills a version of another shape. A version wider than the clip (a vertical clip in 16:9) shows the whole picture
