@@ -53,29 +53,32 @@ const behindFit=(ff,text,W,room)=>{
  return null;
 };
 // A soft copy of the person (3 box passes, close to a gaussian), only over the stretch of the frame it is needed for.
-const behindSoft=(a,W,H,x0,y0,w,h,r)=>{
+// a holds the rows r0 to r1 of the person's matte, the only rows the word and its shadow ever touch.
+const behindSoft=(a,W,H,r0,r1,x0,y0,w,h,r)=>{
  const ex0=Math.max(0,x0-3*r),ey0=Math.max(0,y0-3*r),ex1=Math.min(W,x0+w+3*r),ey1=Math.min(H,y0+h+3*r),ew=Math.max(1,ex1-ex0),eh=Math.max(1,ey1-ey0);
  let s=new Float32Array(ew*eh),t=new Float32Array(ew*eh);
- for(let y=0;y<eh;y++)for(let x=0;x<ew;x++){const X=ex0+x,Y=ey0+y;s[y*ew+x]=X<W&&Y<H?a[Y*W+X]:0}
+ for(let y=0;y<eh;y++)for(let x=0;x<ew;x++){const X=ex0+x,Y=ey0+y;s[y*ew+x]=X<W&&Y>=r0&&Y<r1?a[(Y-r0)*W+X]:0}
  const pass=(src,dst,len,count,stride,step)=>{for(let c=0;c<count;c++){const base=c*stride;let sum=0;for(let i=-r;i<=r;i++)sum+=src[base+Math.max(0,Math.min(len-1,i))*step];for(let i=0;i<len;i++){dst[base+i*step]=sum/(2*r+1);sum+=src[base+Math.min(len-1,i+r+1)*step]-src[base+Math.max(0,i-r)*step]}}};
  for(let k=0;k<3;k++){pass(s,t,ew,eh,ew,1);pass(t,s,eh,ew,1,ew)}
  return (X,Y)=>{const x=X-ex0,y=Y-ey0;return x<0||y<0||x>=ew||y>=eh?0:s[y*ew+x]};
 };
-// The highest row where the person is, in the middle of the frame, over all frames of the word: the head never rises into the word.
-const behindTop=(alphas,W,H)=>{
- const x0=Math.round(W*0.2),x1=Math.round(W*0.8),need=Math.max(4,Math.round(W*0.006));let top=H;
- for(const a of alphas)for(let y=0;y<top;y++){let c=0;const row=y*W;for(let x=x0;x<x1&&c<need;x++)if(a[row+x]>128)c++;if(c>=need){top=y;break}}
- return top<H?top:-1;
+// The highest row where the person is in the middle of 1 frame, above the highest found so far. Over all frames of the word this gives the
+// head's highest point: the head never rises into the word.
+const behindTop=(a,W,top)=>{
+ const x0=Math.round(W*0.2),x1=Math.round(W*0.8),need=Math.max(4,Math.round(W*0.006));
+ for(let y=0;y<top;y++){let c=0;const row=y*W;for(let x=x0;x<x1&&c<need;x++)if(a[row+x]>128)c++;if(c>=need)return y}
+ return top;
 };
 let behindSession=null;
-async function behindMatte(ff,file,W,H,fw,fa,fb){
+// The person's matte for the frames of 1 word, written to a file frame by frame: a long piece with many words never holds them all in memory.
+async function behindMatte(ff,file,W,H,fw,fa,fb,path){
  const ort=require('onnxruntime-node');
  if(!behindSession)behindSession=await ort.InferenceSession.create(fs.readFileSync('matting.onnx'),{intraOpNumThreads:require('node:os').cpus().length});
  const N=W*H,Q=N/4,cw=W/2,x=new Float32Array(3*N),src=new ort.Tensor('float32',x,[1,3,H,W]);
  const tg=behindTags(ff,file),kY=tg.full?1/255:1.164/255,oY=tg.full?0:16,kc=(tg.full?1:1.138)/255;
  const [rv,gu,gv,bu]=tg.b709?[1.5748,0.1873,0.4681,1.8556]:[1.402,0.3441,0.7141,1.772];
  let rec=[0,1,2,3].map(()=>new ort.Tensor('float32',new Float32Array([0]),[1,1,1,1]));
- const dr=new ort.Tensor('float32',new Float32Array([behindRatio(W,H)]),[1]),out=[];let i=0;
+ const dr=new ort.Tensor('float32',new Float32Array([behindRatio(W,H)]),[1]),a=new Uint8Array(N),fd=fs.openSync(path,'w');let i=0,n=0,top=H;
  for await(const f of behindFrames(ff,file,W,H)){
   if(i>=fb)break;
   if(i>=fw){
@@ -83,11 +86,12 @@ async function behindMatte(ff,file,W,H,fw,fa,fb){
     const R=Y+rv*V,G=Y-gu*U-gv*V,B=Y+bu*U;x[k]=R<0?0:R>1?1:R;x[N+k]=G<0?0:G>1?1:G;x[2*N+k]=B<0?0:B>1?1:B}}
    const r=await behindSession.run({src,r1i:rec[0],r2i:rec[1],r3i:rec[2],r4i:rec[3],downsample_ratio:dr},['pha','r1o','r2o','r3o','r4o']);
    rec=[r.r1o,r.r2o,r.r3o,r.r4o];
-   if(i>=fa){const p=r.pha.data,a=new Uint8Array(N);for(let k=0;k<N;k++){const v=p[k]*255+0.5;a[k]=v<=0?0:v>=255?255:v|0}out.push(a)}
+   if(i>=fa){const p=r.pha.data;for(let k=0;k<N;k++){const v=p[k]*255+0.5;a[k]=v<=0?0:v>=255?255:v|0}fs.writeSync(fd,a);top=behindTop(a,W,top);n++}
   }
   i++;
  }
- return out;
+ fs.closeSync(fd);
+ return {n,top:top<H?top:-1};
 }
 /**
  * Lays the words of 1 piece behind the person and writes the piece again. wins: the words of this piece, in seconds of the piece, in order.
@@ -102,13 +106,20 @@ async function behindPiece(ff,file,out,wins,W,H){
  for(const w of wins){
   const fa=Math.round(w.from*fps),fb=Math.round(w.to*fps),fw=Math.max(0,fa-15);
   if(fb-fa<6){done.push({shown:false,why:'short'});continue}
-  const alphas=await behindMatte(ff,file,W,H,fw,fa,fb),top=behindTop(alphas,W,H);
-  if(top<0){done.push({shown:false,why:'person'});continue}
+  const full='behind-full.raw',{n,top}=await behindMatte(ff,file,W,H,fw,fa,fb,full);
+  const skip=(why)=>{fs.rmSync(full,{force:true});done.push({shown:false,why})};
+  if(top<0){skip('person');continue}
   const room=(top-H*BEHIND.margin)/(1-BEHIND.overlap);
-  if(room<H*BEHIND.least){done.push({shown:false,why:'room'});continue}
+  if(room<H*BEHIND.least){skip('room');continue}
   const g=behindFit(ff,w.text,W,room);
-  if(!g||g.h<H*BEHIND.smallest){done.push({shown:false,why:'size'});continue}
-  plan.push({fa,fb:fa+alphas.length,alphas,g,x0:Math.round((W-g.w)/2),y0:Math.max(Math.round(H*0.02),Math.round(top+BEHIND.overlap*g.h-g.h))});
+  if(!g||g.h<H*BEHIND.smallest){skip('size');continue}
+  const x0=Math.round((W-g.w)/2),y0=Math.max(Math.round(H*0.02),Math.round(top+BEHIND.overlap*g.h-g.h));
+  // Only the rows the word, its rise and the shadow touch are kept, so the file of every word stays small.
+  const r0=Math.max(0,y0-dy-3*r),r1=Math.min(H,y0+g.h+Math.ceil(g.h*BEHIND.rise)+3*r+1),rows=Buffer.alloc((r1-r0)*W),path='behind-w'+plan.length+'.raw';
+  const src=fs.openSync(full,'r'),dst=fs.openSync(path,'w');
+  for(let j=0;j<n;j++){fs.readSync(src,rows,0,rows.length,j*N+r0*W);fs.writeSync(dst,rows)}
+  fs.closeSync(src);fs.closeSync(dst);fs.rmSync(full,{force:true});
+  plan.push({fa,fb:fa+n,path,r0,r1,g,x0,y0});
   done.push({shown:true});
  }
  const enc=spawn(ff,['-hide_banner','-loglevel','error','-f','rawvideo','-pix_fmt','yuv420p','-s',W+'x'+H,'-r',String(fps),'-i','-','-i',file,'-map','0:v','-map','1:a?','-c:v','libx264','-preset','ultrafast','-crf','16','-pix_fmt','yuv420p',...tg.args,'-c:a','copy','-y',out],{stdio:['pipe','ignore','pipe']});
@@ -119,7 +130,10 @@ async function behindPiece(ff,file,out,wins,W,H){
   const p=plan.find((x)=>i>=x.fa&&i<x.fb);
   if(p){
    const j=i-p.fa,L=(p.fb-p.fa)/fps,t=j/fps,kin=behindEase(t/BEHIND.fadeIn),op=kin*behindEase((L-t)/BEHIND.fadeOut);
-   const a=p.alphas[j],g=p.g,yy=p.y0+Math.round((1-kin)*g.h*BEHIND.rise),shade=behindSoft(a,W,H,p.x0-dx,yy-dy,g.w,g.h,r);
+   const g=p.g,yy=p.y0+Math.round((1-kin)*g.h*BEHIND.rise),r0=p.r0,a=Buffer.allocUnsafe((p.r1-r0)*W);
+   if(!p.fd)p.fd=fs.openSync(p.path,'r');
+   fs.readSync(p.fd,a,0,a.length,j*a.length);
+   const shade=behindSoft(a,W,H,r0,p.r1,p.x0-dx,yy-dy,g.w,g.h,r);
    // Luma pixel by pixel; the chroma of every 2x2 block takes the average of its 4 pixels.
    const bx0=p.x0&~1,by0=yy&~1,bx1=Math.min(W,(p.x0+g.w+1)&~1),by1=Math.min(H,(yy+g.h+1)&~1);
    for(let by=Math.max(0,by0);by<by1;by+=2){
@@ -129,7 +143,7 @@ async function behindPiece(ff,file,out,wins,W,H){
       const X=bx+(q&1),Y=by+(q>>1),gx=X-p.x0,gy=Y-yy;
       if(gx<0||gy<0||gx>=g.w||gy>=g.h)continue;
       const ga=g.a[gy*g.w+gx];if(!ga)continue;
-      const k=Y*W+X,ef=(ga/255)*op*(1-a[k]/255);if(ef<=0)continue;
+      const k=Y*W+X,ef=(ga/255)*op*(1-a[(Y-r0)*W+X]/255);if(ef<=0)continue;
       const mf=1-BEHIND.shade*shade(X-dx,Y-dy)/255;
       f[k]=f[k]*(1-ef)+(lowY+(wY-lowY)*mf)*ef+0.5;es+=ef;ms+=mf*ef;
      }
@@ -141,7 +155,7 @@ async function behindPiece(ff,file,out,wins,W,H){
   i++;
  }
  enc.stdin.end();
- await closed;
+ try{await closed}finally{for(const p of plan){if(p.fd)fs.closeSync(p.fd);fs.rmSync(p.path,{force:true})}}
  return done;
 }
 `
