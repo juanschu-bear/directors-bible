@@ -1,3 +1,4 @@
+import { behindCode } from './behind-script'
 import { lookCode } from './look-script'
 
 // Runs inside isolated compute. Receives signed URLs for the sources and the uploads, never account credentials.
@@ -5,10 +6,12 @@ import { lookCode } from './look-script'
 // format with its own framing, moved in on the speaker where planned. Pictures lie over the speaker while the voice goes on: filling the frame,
 // above the speaker, with the speaker small in a circle, or a graphic over the blurred speaker. Then the finish, the graphics and captions,
 // every voice brought to 1 level and cleaned, music measured and set under it, a sound on every picture, loudness for social feeds.
+// Where the director chose words behind the head, the person is cut out and the word laid between the room and the person, piece by piece.
 // It leaves a few pictures of the finished film for the cutting table and measures the loudness it ended at.
 export const orderRenderScript = String.raw`
 const fs=require('node:fs');const {pipeline}=require('node:stream/promises');const {execFileSync,spawnSync,spawn}=require('node:child_process');
 ${lookCode}
+${behindCode}
 ;(async()=>{
  const p=JSON.parse(fs.readFileSync('input.json','utf8'));
  const ff=process.env.FFMPEG_PATH||require('ffmpeg-static');
@@ -76,6 +79,7 @@ ${lookCode}
   run(['-f','lavfi','-i','color=c=black:s='+R+'x'+R,'-vf',"format=rgba,geq=r='246':g='196':b='69':a='if(lte(hypot(X-"+(R/2)+",Y-"+(R/2)+"),"+(R/2-1)+"),255,0)'",'-frames:v','1','-y','ring.png']);
  }
  const ringOn=(base,face,m,rg,out)=>'['+m+':v]format=gray,scale='+S+':'+S+'[mk];['+face+']format=rgba[fz];[fz][mk]alphamerge[cc];['+base+']['+rg+':v]overlay='+(cx-6)+':'+(cy-6)+'[rz];[rz][cc]overlay='+cx+':'+cy+',setsar=1,fps=30['+out+']';
+ const behind=p.behind||[],starts=[];p.parts.reduce((t,x)=>(starts.push(t),t+x.to-x.from),0);
  p.parts.forEach((part,i)=>{
   const d=part.to-part.from,args=['-ss',String(part.from),'-t',String(d),'-i','source'+part.source];
   let n=1,a=info[part.source].audio?'0:a:0':null,fc;
@@ -106,10 +110,23 @@ ${lookCode}
   if(p.speech&&info[part.source].audio){const pad=1.2,from=Math.max(0,part.from-pad);const I=loud(['-ss',String(from),'-t',String(d+2*pad),'-i','source'+part.source,'-map','0:a:0']);if(I!==null){const g=Math.max(-10,Math.min(20,VOICE-I));lift='volume='+g.toFixed(1)+'dB,'+(g>9?'afftdn=nr=10:nf=-50,':'')}}
   // Every piece fades its sound in and out over a few milliseconds, so no cut clicks.
   fc+=';['+a+']'+lift+'afade=t=in:d=0.012,afade=t=out:st='+Math.max(0,d-0.016).toFixed(3)+':d=0.015[a]';
-  args.push('-filter_complex',fc,'-map','[v]','-map','[a]','-t',String(d),'-c:v','libx264','-preset','ultrafast','-crf','16','-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-ac','2','-y','part'+i+'.mp4');
+  // A piece that gets a word behind the head is kept without loss first: it is encoded once more after the word is laid in.
+  const later=behind.some((w)=>w.part===i);
+  args.push('-filter_complex',fc,'-map','[v]','-map','[a]','-t',String(d),'-c:v','libx264','-preset','ultrafast',...(later?['-qp','0']:['-crf','16']),'-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-ac','2','-y',later?'part'+i+'.full.mp4':'part'+i+'.mp4');
   run(args);
   say({k:'part',i});
  });
+ // The words behind the head, piece by piece. A word that cannot stand well (nobody in the frame, the head too high for a word above it)
+ // is left out; if the cutting out fails, the piece goes on without its words and the film is still made.
+ const words=[];
+ for(let i=0;i<p.parts.length;i++){
+  const wins=behind.filter((w)=>w.part===i);if(!wins.length)continue;
+  let res;
+  try{res=await behindPiece(ff,'part'+i+'.full.mp4','part'+i+'.mp4',wins.map((w)=>({from:w.from-starts[i],to:w.to-starts[i],text:w.text})),W,H)}
+  catch(e){console.error('behind_failed',String(e&&e.message||e));res=wins.map(()=>({shown:false,why:'error'}));run(['-i','part'+i+'.full.mp4','-map','0','-c:v','libx264','-preset','ultrafast','-crf','16','-pix_fmt','yuv420p',...behindTags(ff,'part'+i+'.full.mp4').args,'-c:a','copy','-y','part'+i+'.mp4'])}
+  wins.forEach((w,j)=>words.push({at:w.at,text:w.text,from:w.from,to:w.to,...res[j]}));
+  say({k:'behind',n:res.filter((x)=>x.shown).length});
+ }
  fs.writeFileSync('list.txt',p.parts.map((_,i)=>"file 'part"+i+".mp4'").join('\n'));
  run(['-f','concat','-safe','0','-i','list.txt','-c','copy','-y','joined.mp4']);
  say({k:'joined'});
@@ -163,6 +180,12 @@ ${lookCode}
   run(['-ss',at.toFixed(2),'-i','clip.mp4','-frames:v','1','-vf','scale=360:-2','-q:v','4','-y','f'+i+'.jpg']);
   await put(frames[i],'f'+i+'.jpg','image/jpeg');
  }
- fs.writeFileSync('result.json',JSON.stringify({bytes:fs.statSync('clip.mp4').size,duration:Math.round(D*100)/100,lufs:loud(['-i','clip.mp4'])}));
+ // Every word that stands, as it looks in the finished film: the picture the plan shows for its sentence.
+ for(const w of words){
+  const u=(p.wordUploads||[]).find((x)=>x.at===w.at);if(!w.shown||!u)continue;
+  run(['-ss',Math.min(D-0.05,w.from+Math.min(0.6,(w.to-w.from)/2)).toFixed(2),'-i','clip.mp4','-frames:v','1','-vf','scale=720:-2','-q:v','3','-y','w'+w.at+'.jpg']);
+  await put(u.url,'w'+w.at+'.jpg','image/jpeg');
+ }
+ fs.writeFileSync('result.json',JSON.stringify({bytes:fs.statSync('clip.mp4').size,duration:Math.round(D*100)/100,lufs:loud(['-i','clip.mp4']),words}));
 })().catch((e)=>{console.error('order_render_failed',String(e&&e.message||e));process.exit(1)});
 `

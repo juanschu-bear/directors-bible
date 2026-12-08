@@ -1,4 +1,5 @@
-import { PICTURE_FORMS, type CutPart, type CutPlan, type Keep, type Picture, type PictureForm } from './shared'
+import { PICTURE_FORMS, type Behind, type CutPart, type CutPlan, type Keep, type Picture, type PictureForm } from './shared'
+import type { Word } from '../moments/shared'
 import type { GraphicItem } from './graphics'
 import { TITLE_SECONDS } from '../series/captions'
 
@@ -101,6 +102,8 @@ export type KeepChange =
   | { kind: 'zoom'; z: (typeof ZOOMS)[number] }
   | { kind: 'angle'; on: boolean }
   | { kind: 'lips'; dir: 'early' | 'late' }
+  /** The word behind the head in this sentence; "" takes it out. */
+  | { kind: 'word'; w: string }
 
 /**
  * Changes how 1 kept sentence is framed: on another person, the whole room, how close, its generated angle on or off, or its angle a frame
@@ -109,6 +112,13 @@ export type KeepChange =
 export function applyKeepChange(plan: CutPlan, i: number, c: KeepChange): CutPlan {
   const k = plan.keep[i]
   if (!k) throw new Error('sentence_missing')
+  if (c.kind === 'word') {
+    // The word lives with the plan, by sentence; the first change by hand keeps the director's word (or that it had none).
+    const list = plan.behind ?? [], cur = list.find((b) => b.at === i)
+    const d = cur ? (cur.d !== undefined ? cur.d : cur.w || null) : null
+    const next: Behind = { at: i, w: c.w.trim().slice(0, 40), d }
+    return { ...plan, behind: [...list.filter((b) => b.at !== i), next].sort((a, b) => a.at - b.at) }
+  }
   let next: Keep
   // The first change by hand keeps what the director had chosen.
   const d = k.d ?? { ...(k.x !== undefined ? { x: k.x } : {}), ...(k.z !== undefined ? { z: k.z } : {}), ...(k.room ? { room: true } : {}) }
@@ -168,4 +178,46 @@ export function beatSpans(beats: { name: string; at: number }[], playsAt: Map<nu
   const own = placed.filter((b, n) => placed[n + 1]?.from === undefined || Math.abs(placed[n + 1].from - b.from) > 0.01)
   const sorted = own.sort((a, b) => a.from - b.from)
   return sorted.map((b, n) => ({ ...b, to: sorted[n + 1]?.from ?? total }))
+}
+
+/** A word as the matching sees it: no accents, no signs, lower case ("Influencia." and "influencia" are the same word). */
+export const plainWord = (w: string) => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+/** A word as it stands behind the head: as said, with its accents, without signs around it, in capitals. */
+export const shownWord = (w: string) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').toLocaleUpperCase()
+
+export const BEHIND = { lead: 0.06, hold: 0.9, least: 1.4, most: 2.2, shortest: 0.6, every: 4 }
+/** 1 word behind the head in the finished video: its sentence, when it stands, the word as shown, and the piece of the cut it lies in. */
+export type BehindWindow = { at: number; from: number; to: number; text: string; part: number }
+
+/**
+ * Where the words behind the head stand in the finished video. Each word is found where it is really said: in a stretch of the video that
+ * plays its sentence's clip around the sentence's time, so it is found also when the sentence runs inside the stretch of the sentence
+ * before. It comes in just before it is said and stays a little longer than the word, at least 1.4 s, at most 2.2 s, never past its
+ * stretch. Never over a picture or a graphic, never before `after` (the title board of the first seconds), at most 1 word every 4 seconds,
+ * and never 2 at once.
+ */
+export function behindWindows(parts: CutPart[], picks: Behind[], sentenceOf: (at: number) => { source: number; from: number; to: number } | null, wordsOf: (source: number) => Word[], after = 0): BehindWindow[] {
+  let at = 0
+  const spans = parts.map((p, part) => { const s = { p, start: at, part }; at += p.to - p.from; return s })
+  const found: BehindWindow[] = []
+  for (const pick of [...picks].filter((b) => plainWord(b.w)).sort((a, b) => a.at - b.at)) {
+    const s = sentenceOf(pick.at)
+    if (!s) continue
+    for (const { p, start, part } of spans) {
+      if (p.cover || p.graphic || p.source !== s.source) continue
+      const w = wordsOf(p.source).find((x) => x.t >= Math.max(p.from, s.from) - 0.02 && x.t < Math.min(p.to, s.to) && plainWord(x.w) === plainWord(pick.w))
+      if (!w) continue
+      const t = start + Math.max(0, w.t - p.from), e = start + Math.min(p.to, w.e) - p.from, end = start + p.to - p.from
+      const from = Math.max(start, t - BEHIND.lead), to = Math.min(end, t + BEHIND.most, Math.max(e + BEHIND.hold, t + BEHIND.least))
+      if (to - from >= BEHIND.shortest && from >= after) found.push({ at: pick.at, from: Math.round(from * 1000) / 1000, to: Math.round(to * 1000) / 1000, text: shownWord(w.w), part })
+      break
+    }
+  }
+  const out: BehindWindow[] = []
+  for (const w of found.sort((a, b) => a.from - b.from)) {
+    const last = out.at(-1)
+    if (last && (w.from < last.to + 0.3 || w.from - last.from < BEHIND.every)) continue
+    out.push(w)
+  }
+  return out
 }
