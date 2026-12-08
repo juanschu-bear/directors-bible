@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cutParts, cutPlanSchema, pictureSchema, shorterPlan, steadyFraming, type CutClip, type CutPlan } from '../lib/orders/shared'
-import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture } from '../lib/orders/pictures'
+import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture, beatSpans } from '../lib/orders/pictures'
 import { anglePrice, anglePrompt, angleQuote, angleSpan, partsWithAngle } from '../lib/orders/angle-plan'
 import { angleScript, syncCode } from '../lib/orders/angle-script'
 import { countable, graphicsAss, quoted } from '../lib/orders/graphics'
@@ -275,4 +275,21 @@ test('wide clips keep their own picture budget for the speaker look', () => {
   assert.equal(asked.filter((k) => k.clip === 1).length, 5)
   assert.deepEqual(asked.slice(0, 5).map((k) => k.clip), [1, 1, 1, 1, 1])
   assert.equal(asked.filter((k) => k.clip === 0).length, 40)
+})
+
+test('a part of the story starts at its first sentence in the cut, never falls back to the opening', () => {
+  // Sentence 2 opens "Der Ausblick" but was cut out: the part starts at sentence 3. Sentence 0 is not in the cut either.
+  const keepAt = new Map([[1, 0], [3, 4.2], [4, 7.9], [6, 12.1]])
+  const beats = [{ name: 'Der Gegensatz', at: 0 }, { name: 'Der Ausblick', at: 2 }, { name: 'Fremdgesteuert', at: 5 }]
+  assert.deepEqual(beatSpans(beats, keepAt, 20), [
+    { name: 'Der Gegensatz', from: 0, to: 4.2 },
+    { name: 'Der Ausblick', from: 4.2, to: 12.1 },
+    { name: 'Fremdgesteuert', from: 12.1, to: 20 },
+  ])
+  // A part with nothing of its own in the cut gives way to the next one instead of claiming the same moment.
+  assert.deepEqual(beatSpans([{ name: 'A', at: 0 }, { name: 'B', at: 1 }], new Map([[1, 0], [2, 3]]), 9), [{ name: 'B', from: 0, to: 9 }])
+  // Sentences 1 and 2 run as 1 stretch: sentence 2 still plays (at 2.4), so the part it opens starts there and isn't dropped.
+  assert.deepEqual(beatSpans([{ name: 'A', at: 0 }, { name: 'B', at: 2 }], new Map([[0, 0], [1, 1.1], [2, 2.4]]), 6), [{ name: 'A', from: 0, to: 2.4 }, { name: 'B', from: 2.4, to: 6 }])
+  // A part after the last kept sentence is left out.
+  assert.deepEqual(beatSpans([{ name: 'A', at: 0 }, { name: 'Z', at: 9 }], new Map([[0, 0], [1, 2]]), 5), [{ name: 'A', from: 0, to: 5 }])
 })

@@ -4,7 +4,7 @@ import { adminClient } from '../supabase/admin'
 import { MEDIA_BUCKET } from '../media'
 import { sentences, frameAt, type CutPlan, type Graphic, type OrderFrames, type OrderOutput, type OrderSpec, type Picture, type PictureForm } from './shared'
 import { cutClipsOf, groupOf, type GroupCut, type OrderGroup, type OrderPlan } from './run'
-import { applyChange, applyKeepChange, peopleOf, personAt, ZOOMS, type KeepChange, type PictureChange } from './pictures'
+import { applyChange, applyKeepChange, beatSpans, peopleOf, personAt, ZOOMS, type KeepChange, type PictureChange } from './pictures'
 import { FORMATS } from '../series/plan'
 import { angleReady } from '../higgsfield'
 import { anglesOf } from './angles'
@@ -138,9 +138,6 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     }
     t += d
   }
-  const beats = (plan?.story?.beats ?? []).map((b) => ({ name: b.name, from: keepAt.get(b.at) ?? 0 })).sort((a, b) => a.from - b.from)
-  const spans = beats.map((b, i) => ({ ...b, to: beats[i + 1]?.from ?? t }))
-  for (const r of rows) spans.forEach((b, i) => { if (b.from <= r.at + 0.01) r.beat = i })
 
   // Who is in the picture: every kept sentence with its moment, its person and how close it is framed.
   const narrow = Math.min(...order.spec.formats.map((f) => FORMATS[f].width / FORMATS[f].height))
@@ -183,6 +180,9 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
       making: !!k.angleJob, failed: !k.angleJob && !k.angle && job?.status === 'failed' ? job.error ?? 'failed' : null,
     }
   })
+  // The parts of the story start where their first sentence plays in the video, also inside a stretch that holds several sentences.
+  const spans = beatSpans(plan?.story?.beats ?? [], new Map(keeps.filter((k) => k.inCut).map((k) => [k.i, k.at])), t)
+  for (const r of rows) spans.forEach((b, i) => { if (b.from <= r.at + 0.01) r.beat = i })
   // The director's tips for several cameras: in every part of the story, the sentence it moved in on (its strong moment) that no
   // picture covers and that lasts long enough; at most 3, never where cameras are already there.
   const pictured = new Set((plan?.broll ?? []).map((b) => b.at))
