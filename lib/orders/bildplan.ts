@@ -138,8 +138,6 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     }
     t += d
   }
-  const spans = beatSpans(plan?.story?.beats ?? [], keepAt, t)
-  for (const r of rows) spans.forEach((b, i) => { if (b.from <= r.at + 0.01) r.beat = i })
 
   // Who is in the picture: every kept sentence with its moment, its person and how close it is framed.
   const narrow = Math.min(...order.spec.formats.map((f) => FORMATS[f].width / FORMATS[f].height))
@@ -182,6 +180,9 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
       making: !!k.angleJob, failed: !k.angleJob && !k.angle && job?.status === 'failed' ? job.error ?? 'failed' : null,
     }
   })
+  // The parts of the story start where their first sentence plays in the video, also inside a stretch that holds several sentences.
+  const spans = beatSpans(plan?.story?.beats ?? [], new Map(keeps.filter((k) => k.inCut).map((k) => [k.i, k.at])), t)
+  for (const r of rows) spans.forEach((b, i) => { if (b.from <= r.at + 0.01) r.beat = i })
   // The director's tips for several cameras: in every part of the story, the sentence it moved in on (its strong moment) that no
   // picture covers and that lasts long enough; at most 3, never where cameras are already there.
   const pictured = new Set((plan?.broll ?? []).map((b) => b.at))

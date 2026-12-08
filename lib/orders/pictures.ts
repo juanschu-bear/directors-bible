@@ -154,15 +154,16 @@ export function sentencesToPicture<K extends { clip: number }>(kept: K[], wide: 
 }
 
 /**
- * Where each part of the story starts in the cut video. A part starts at its first sentence that made it into the cut; a part with
- * none of its sentences in the cut is left out, and of 2 parts that would start at the same moment only the later one stays (the
- * earlier one has nothing of its own in the cut). Without this a part whose first sentence was cut fell back to 0:00 and named the opening.
+ * Where each part of the story starts in the cut video. `playsAt` holds every sentence that plays in the video with its moment, also
+ * those that run inside another sentence's stretch. A part starts at its first sentence that plays; a part with none of its sentences
+ * in the video is left out, and of 2 parts that would start at the same moment only the later one stays (the earlier one has nothing
+ * of its own in the video). Without this a part whose first sentence had no stretch of its own fell back to 0:00 and named the opening.
  */
-export function beatSpans(beats: { name: string; at: number }[], keepAt: Map<number, number>, total: number) {
-  const kept = [...keepAt.keys()].sort((a, b) => a - b)
+export function beatSpans(beats: { name: string; at: number }[], playsAt: Map<number, number>, total: number) {
+  const kept = [...playsAt.keys()].sort((a, b) => a - b)
   const placed = [...beats].sort((a, b) => a.at - b.at).flatMap((b) => {
     const i = kept.find((k) => k >= b.at)
-    return i === undefined ? [] : [{ name: b.name, from: keepAt.get(i)! }]
+    return i === undefined ? [] : [{ name: b.name, from: playsAt.get(i)! }]
   })
   const own = placed.filter((b, n) => placed[n + 1]?.from === undefined || Math.abs(placed[n + 1].from - b.from) > 0.01)
   const sorted = own.sort((a, b) => a.from - b.from)

@@ -288,6 +288,8 @@ test('a part of the story starts at its first sentence in the cut, never falls b
   ])
   // A part with nothing of its own in the cut gives way to the next one instead of claiming the same moment.
   assert.deepEqual(beatSpans([{ name: 'A', at: 0 }, { name: 'B', at: 1 }], new Map([[1, 0], [2, 3]]), 9), [{ name: 'B', from: 0, to: 9 }])
+  // Sentences 1 and 2 run as 1 stretch: sentence 2 still plays (at 2.4), so the part it opens starts there and isn't dropped.
+  assert.deepEqual(beatSpans([{ name: 'A', at: 0 }, { name: 'B', at: 2 }], new Map([[0, 0], [1, 1.1], [2, 2.4]]), 6), [{ name: 'A', from: 0, to: 2.4 }, { name: 'B', from: 2.4, to: 6 }])
   // A part after the last kept sentence is left out.
   assert.deepEqual(beatSpans([{ name: 'A', at: 0 }, { name: 'Z', at: 9 }], new Map([[0, 0], [1, 2]]), 5), [{ name: 'A', from: 0, to: 5 }])
 })
