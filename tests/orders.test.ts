@@ -243,4 +243,9 @@ test('a wish on a video of the director takes the clips somebody speaks in, with
   assert.deepEqual(speakersOf({ sources: ['a', 'b', 'p'], cut: { all: ['a', 'b', 'p', 'x:1'], plan: { keep: [{ clip: 1 }, { clip: 0 }, { clip: 1 }, { clip: 3 }] } } }), ['b', 'a'])
   // A video without a cut plan: its own clips, in their order.
   assert.deepEqual(speakersOf({ sources: ['a', 'x:9', 'b', 'a'] }), ['a', 'b'])
+  // A video of a series names its clips in its own parts; a plan without parts names none.
+  const { partClips } = await import('../lib/orders/wish')
+  assert.deepEqual(partClips({ series: 's', item: 0, parts: [{ clipId: 'b', from: 1, to: 4 }, { clipId: 'a', from: 0, to: 2 }, { clipId: 'b', from: 9, to: 12 }] }), ['b', 'a'])
+  assert.deepEqual(partClips({ order: 'o' }), [])
+  assert.deepEqual(partClips(null), [])
 })

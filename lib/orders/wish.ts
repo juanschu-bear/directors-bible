@@ -13,3 +13,10 @@ export function speakersOf(g: { sources: string[]; cut?: { all: string[]; plan: 
   const ids = g.cut ? g.cut.plan.keep.map((k) => g.cut!.all[k.clip]) : g.sources
   return [...new Set(ids.filter((id): id is string => !!id && !id.startsWith('x:')))]
 }
+
+/** The clips a video of a series stands on: every part of it names its clip. */
+export function partClips(plan: unknown): string[] {
+  const parts = (plan as { parts?: unknown } | null)?.parts
+  if (!Array.isArray(parts)) return []
+  return [...new Set(parts.map((p) => (p as { clipId?: unknown } | null)?.clipId).filter((id): id is string => typeof id === 'string' && !!id && !id.startsWith('x:')))]
+}

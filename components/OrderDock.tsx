@@ -239,13 +239,12 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
     } catch { setError('mic_denied') }
   }
 
-  async function understand(ids: string[] = clipIds, text: string = wish) {
+  async function understand() {
     setBusy('understand'); setError('')
     try {
-      const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds: ids, wish: text, lang }))
+      const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds, wish, lang }))
       setOrder(o); setSpec(o.spec); setTouched(false); setShelf(false); setStep('understood')
-      return o
-    } catch (e) { setError(e instanceof Error ? e.message : 'request_failed'); return null } finally { setBusy('') }
+    } catch (e) { setError(e instanceof Error ? e.message : 'request_failed') } finally { setBusy('') }
   }
   async function go() {
     if (!order || !spec) return
@@ -262,21 +261,31 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'request_failed') } finally { setBusy('') }
   }
-  function reset() { setStep('what'); setItems([]); setPicked([]); setWish(''); setOrder(null); setSpec(null); setError(''); setHeld(false); noteOn.current = null; keep.set(null) }
+  function reset() { setStep('what'); setItems([]); setPicked([]); setWish(''); setOrder(null); setSpec(null); setError(''); setHeld(false); noteOn.current = null; wishRun.current++; keep.set(null) }
 
   // A wish written on a finished video: the window opens with the video as its material, the wish in the field, and shows at once what
   // the director understood. While another order runs, that one stays in the window and says so; nothing is thrown away.
   // The note belongs to exactly the order that was understood from it: an order understood again from other material leaves it alone.
   const noteOn = useRef<{ variant: string; order: string } | null>(null)
   const [held, setHeld] = useState(false)
+  const wishRun = useRef(0)
   const takeWish = useRef<(d: VideoWish) => void>(() => {})
   takeWish.current = (d) => {
     setOpen(true)
     if (step === 'running') { setHeld(true); return }
     reset(); setWish(d.wish); setBusy('understand')
+    // Only the newest wish may fill the window: an answer that comes back for an older one is dropped.
+    const run = ++wishRun.current, mine = () => run === wishRun.current
     call<{ clips: Picked[] }>('/api/orders/video', posts({ variantId: d.variantId, lang }))
-      .then(async ({ clips }) => { setPicked(clips); const o = await understand(clips.map((c) => c.id), d.wish); if (o && d.fromNote) noteOn.current = { variant: d.variantId, order: o.id } })
-      .catch((e) => { setError(e instanceof Error ? e.message : 'request_failed'); setBusy('') })
+      .then(async ({ clips }) => {
+        if (!mine()) return
+        setPicked(clips)
+        const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds: clips.map((c) => c.id), wish: d.wish, lang }))
+        if (!mine()) return
+        setOrder(o); setSpec(o.spec); setTouched(false); setShelf(false); setStep('understood'); setBusy('')
+        if (d.fromNote) noteOn.current = { variant: d.variantId, order: o.id }
+      })
+      .catch((e) => { if (mine()) { setError(e instanceof Error ? e.message : 'request_failed'); setBusy('') } })
   }
   useEffect(() => {
     const on = (e: Event) => { const d = (e as CustomEvent<VideoWish>).detail; if (d?.variantId && d.wish) takeWish.current(d) }
@@ -410,7 +419,7 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
           </div></div>
           <footer className="os-ft">
             {error ? <span className="os-note os-err" role="alert">{say(error)}</span> : stuck ? <span className="os-note os-err" role="alert">{t.stuck}</span> : asking ? <span className="os-note os-ask-note">{t.askNote}</span> : <span className="os-note">{t.note}</span>}
-            <button type="button" className="btn primary os-go" onClick={() => understand()} disabled={!clipIds.length || uploading || !!busy}>{busy === 'understand' ? <><i className="os-spin" />{t.understanding}</> : <>{t.understand}{I.go}</>}</button>
+            <button type="button" className="btn primary os-go" onClick={understand} disabled={!clipIds.length || uploading || !!busy}>{busy === 'understand' ? <><i className="os-spin" />{t.understanding}</> : <>{t.understand}{I.go}</>}</button>
           </footer>
         </>}
 
