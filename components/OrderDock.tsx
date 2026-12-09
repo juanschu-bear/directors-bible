@@ -11,6 +11,8 @@ import { addSample, blendSpeed, etaSeconds, spoken, type Sample } from '@/lib/et
 import { CAPTION_STYLES, type CaptionStyle } from '@/lib/series/captions'
 import { groupsOf, lengthsOf, MAX_OUTPUTS, MAX_VIDEOS, maxVideosFor, outputsOf, perVideo, sortLengths, videoCount, type Lang, type OrderLength, type OrderSpec } from '@/lib/orders/shared'
 import type { OrderView } from '@/lib/orders/data'
+import { WISH_EVENT, type VideoWish } from '@/lib/orders/wish'
+import { unfix } from '@/app/[lang]/gallery/actions'
 import type de from '@/app/[lang]/dictionaries/de.json'
 
 type T = typeof de.order
@@ -237,12 +239,13 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
     } catch { setError('mic_denied') }
   }
 
-  async function understand() {
+  async function understand(ids: string[] = clipIds, text: string = wish) {
     setBusy('understand'); setError('')
     try {
-      const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds, wish, lang }))
+      const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds: ids, wish: text, lang }))
       setOrder(o); setSpec(o.spec); setTouched(false); setShelf(false); setStep('understood')
-    } catch (e) { setError(e instanceof Error ? e.message : 'request_failed') } finally { setBusy('') }
+      return o
+    } catch (e) { setError(e instanceof Error ? e.message : 'request_failed'); return null } finally { setBusy('') }
   }
   async function go() {
     if (!order || !spec) return
@@ -252,12 +255,34 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
       setOrder(o)
       if (o.status === 'failed') { setStep('failed'); setError(o.error ?? 'dispatch_failed') } else {
         keep.set(o.id); setStep(o.status === 'done' ? 'done' : 'running'); setBarGone(false)
+        // The wish was a note on the video: now that its order runs, the note has done its job.
+        if (noteOn.current?.order === o.id) { unfix(noteOn.current.variant).catch(() => {}); noteOn.current = null }
         // A cut is watched where it happens: the window closes and the big cutting table opens.
         if (o.cutSessionId) { setOpen(false); router.push(`/${lang}/cut/${o.cutSessionId}`) }
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'request_failed') } finally { setBusy('') }
   }
-  function reset() { setStep('what'); setItems([]); setPicked([]); setWish(''); setOrder(null); setSpec(null); setError(''); keep.set(null) }
+  function reset() { setStep('what'); setItems([]); setPicked([]); setWish(''); setOrder(null); setSpec(null); setError(''); setHeld(false); noteOn.current = null; keep.set(null) }
+
+  // A wish written on a finished video: the window opens with the video as its material, the wish in the field, and shows at once what
+  // the director understood. While another order runs, that one stays in the window and says so; nothing is thrown away.
+  // The note belongs to exactly the order that was understood from it: an order understood again from other material leaves it alone.
+  const noteOn = useRef<{ variant: string; order: string } | null>(null)
+  const [held, setHeld] = useState(false)
+  const takeWish = useRef<(d: VideoWish) => void>(() => {})
+  takeWish.current = (d) => {
+    setOpen(true)
+    if (step === 'running') { setHeld(true); return }
+    reset(); setWish(d.wish); setBusy('understand')
+    call<{ clips: Picked[] }>('/api/orders/video', posts({ variantId: d.variantId, lang }))
+      .then(async ({ clips }) => { setPicked(clips); const o = await understand(clips.map((c) => c.id), d.wish); if (o && d.fromNote) noteOn.current = { variant: d.variantId, order: o.id } })
+      .catch((e) => { setError(e instanceof Error ? e.message : 'request_failed'); setBusy('') })
+  }
+  useEffect(() => {
+    const on = (e: Event) => { const d = (e as CustomEvent<VideoWish>).detail; if (d?.variantId && d.wish) takeWish.current(d) }
+    window.addEventListener(WISH_EVENT, on)
+    return () => window.removeEventListener(WISH_EVENT, on)
+  }, [])
   const edit = (patch: Partial<OrderSpec>) => { setSpec((s) => (s ? { ...s, ...patch } : s)); setTouched(true) }
 
   const names = order?.clips.map((c) => c.name) ?? []
@@ -385,7 +410,7 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
           </div></div>
           <footer className="os-ft">
             {error ? <span className="os-note os-err" role="alert">{say(error)}</span> : stuck ? <span className="os-note os-err" role="alert">{t.stuck}</span> : asking ? <span className="os-note os-ask-note">{t.askNote}</span> : <span className="os-note">{t.note}</span>}
-            <button type="button" className="btn primary os-go" onClick={understand} disabled={!clipIds.length || uploading || !!busy}>{busy === 'understand' ? <><i className="os-spin" />{t.understanding}</> : <>{t.understand}{I.go}</>}</button>
+            <button type="button" className="btn primary os-go" onClick={() => understand()} disabled={!clipIds.length || uploading || !!busy}>{busy === 'understand' ? <><i className="os-spin" />{t.understanding}</> : <>{t.understand}{I.go}</>}</button>
           </footer>
         </>}
 
@@ -448,7 +473,8 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
           </footer>
         </>}
 
-        {step === 'running' && order && <Running order={order} t={t} lang={lang} onClose={() => setOpen(false)} />}
+        {step === 'running' && held && <p className="os-held" role="status">{t.held}</p>}
+        {step === 'running' && order && <Running order={order} t={t} lang={lang} onClose={() => { setHeld(false); setOpen(false) }} />}
 
         {step === 'done' && order && <>
           <div className="os-bd os-done">

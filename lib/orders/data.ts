@@ -13,6 +13,8 @@ import { accountClient } from '../elevenlabs/account'
 import { runOrder } from '@/workflows/order'
 import { jsonOf, UNDERSTAND_SYSTEM, understandPrompt } from './prompt'
 import { beginCut } from '../cut-writer'
+import { orderOfVariant } from './bildplan'
+import { speakersOf } from './wish'
 import { DEFAULT_SPEC, fitSpec, orderSpec, outputsOf, toSpec, understoodSchema, type Lang, type OrderOutput, type OrderSpec } from './shared'
 
 const db = () => adminClient() as unknown as SupabaseClient
@@ -46,6 +48,46 @@ export async function orderContext(userId: string, projectId: string) {
     clips: (clips ?? []).map((c) => ({ id: c.id as string, name: c.name as string, folder: (c.folder as string | null) ?? '', duration: Number(c.duration), width: Number(c.width), height: Number(c.height), thumb: c.thumbnail_path ? links.get(c.thumbnail_path as string) ?? null : null })),
     music: (music ?? []).map((m) => ({ id: m.id as string, name: m.name as string })),
   }
+}
+
+const GALLERY_FOLDER = { de: 'Galerie', en: 'Gallery', es: 'Galería' } as const
+const PICK_COLS = 'id,name,folder,duration,width,height,thumbnail_path'
+type PickRow = { id: string; name: string; folder: string | null; duration: number; width: number; height: number; thumbnail_path: string | null }
+
+/**
+ * The material a wish on a finished video works with. A video the director cut gives the clips it stands on: the finished video already
+ * has captions and music in its picture, a clip from it would carry them twice. Every other video (uploaded, joined elsewhere) becomes
+ * material itself: 1 entry that points at the same file, made once and found again the next time. Nothing is copied.
+ */
+export async function materialOfVideo(userId: string, input: unknown) {
+  const v = z.object({ variantId: z.uuid(), lang: langOf }).parse(input)
+  const { data: row, error } = await db().from('variants').select('id,project_id,title,duration,width,height,file_path,thumbnail_path,content_type,byte_size').eq('id', v.variantId).eq('user_id', userId).is('archived_at', null).neq('status', 'uploading').maybeSingle()
+  if (error) throw error
+  if (!row) throw new Error('not_found')
+  const ready = () => db().from('source_clips').select(PICK_COLS).eq('user_id', userId).eq('project_id', row.project_id).eq('status', 'ready').is('archived_at', null)
+  let rows: PickRow[] = []
+  const found = await orderOfVariant(userId, v.variantId)
+  const behind = found?.group ? speakersOf(found.group) : []
+  if (behind.length) {
+    const { data, error: ce } = await ready().in('id', behind)
+    if (ce) throw ce
+    rows = behind.map((id) => (data as PickRow[]).find((c) => c.id === id)).filter((c): c is PickRow => !!c)
+  }
+  if (!rows.length) {
+    const { data: have, error: he } = await ready().eq('file_path', row.file_path).order('created_at').limit(1)
+    if (he) throw he
+    rows = have as PickRow[]
+  }
+  if (!rows.length) {
+    const { data: made, error: me } = await db().from('source_clips').insert({
+      user_id: userId, project_id: row.project_id, name: String(row.title).trim().slice(0, 120) || 'Video', folder: GALLERY_FOLDER[v.lang], file_path: row.file_path, thumbnail_path: row.thumbnail_path,
+      content_type: row.content_type, byte_size: row.byte_size, duration: row.duration, width: row.width, height: row.height, status: 'ready',
+    }).select(PICK_COLS).single()
+    if (me) throw me
+    rows = [made as PickRow]
+  }
+  const links = await thumbLinks(rows.map((c) => c.thumbnail_path))
+  return { clips: rows.map((c) => ({ id: c.id, name: c.name, folder: c.folder ?? '', duration: Number(c.duration), width: Number(c.width), height: Number(c.height), thumb: c.thumbnail_path ? links.get(c.thumbnail_path) ?? null : null })) }
 }
 
 const understandRequest = z.object({ projectId: z.uuid(), clipIds: z.array(z.uuid()).min(1).max(40), wish: z.string().trim().max(2000), lang: langOf })

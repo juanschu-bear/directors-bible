@@ -236,3 +236,11 @@ test('lengths are understood however the model writes them', () => {
   assert.deepEqual(lengthsOf(spec), [60, 30])
   assert.equal(toSpec(understoodSchema.parse({ length: '45' }), { musicIds: [], clips: 1 }).length, 45)
 })
+
+test('a wish on a video of the director takes the clips somebody speaks in, without found footage', async () => {
+  const { speakersOf } = await import('../lib/orders/wish')
+  // Clip b speaks twice, clip a once, the picture clip p and the found clip x: are never spoken in.
+  assert.deepEqual(speakersOf({ sources: ['a', 'b', 'p'], cut: { all: ['a', 'b', 'p', 'x:1'], plan: { keep: [{ clip: 1 }, { clip: 0 }, { clip: 1 }, { clip: 3 }] } } }), ['b', 'a'])
+  // A video without a cut plan: its own clips, in their order.
+  assert.deepEqual(speakersOf({ sources: ['a', 'x:9', 'b', 'a'] }), ['a', 'b'])
+})

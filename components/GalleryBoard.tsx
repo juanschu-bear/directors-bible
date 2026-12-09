@@ -3,19 +3,27 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { SubmitButton } from '@/components/SubmitButton'
-import { approve, fix, posted, remove, unfix } from '@/app/[lang]/gallery/actions'
+import { approve, posted, remove, unfix } from '@/app/[lang]/gallery/actions'
 import { PLATFORMS } from '@/lib/variants-validation'
 import type { GalleryVariant } from '@/lib/variants'
+import { WISH_EVENT, type VideoWish } from '@/lib/orders/wish'
 
 type T = Record<string, string>
 type Status = GalleryVariant['status']
-const STATUS: Record<Status, string> = { new: 's-prompt', approved: 's-frei', posted: 's-pruefung', fix: 's-korrigieren' }
+const STATUS: Record<Status, string> = { new: 's-prompt', approved: 's-frei', posted: 's-pruefung', fix: 's-wunsch' }
 const PLATFORM_NAME: Record<(typeof PLATFORMS)[number], string> = { tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', youtube: 'YouTube', linkedin: 'LinkedIn', x: 'X', other: '…' }
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 
-function Card({ v, t, lang }: { v: GalleryVariant; t: T; lang: string }) {
+/** What people most often want from a finished video: 1 tap writes the wish, the wish stays theirs to change. */
+const ideasOf = (v: GalleryVariant, t: T) => [
+  [t.ideaClips, t.ideaClipsWish], [t.ideaShort, t.ideaShortWish],
+  v.format === '9:16' ? [t.ideaWide, t.ideaWideWish] : [t.ideaTall, t.ideaTallWish], [t.ideaWords, t.ideaWordsWish],
+] as const
+
+function Card({ v, t, lang, onWish }: { v: GalleryVariant; t: T; lang: string; onWish: (v: GalleryVariant, wish: string, fromNote?: boolean) => void }) {
   const [playing, setPlaying] = useState(false)
-  const [panel, setPanel] = useState<'fix' | 'posted' | null>(null)
+  const [panel, setPanel] = useState<'posted' | null>(null)
+  const [wish, setWish] = useState('')
   const label = { new: t.stNew, approved: t.stApproved, posted: t.stPosted, fix: t.stFix }[v.status]
   const where = v.posted.map((p) => [PLATFORM_NAME[p.platform] === '…' ? t.other : PLATFORM_NAME[p.platform], p.account].filter(Boolean).join(' ')).join(', ')
   return (
@@ -40,24 +48,35 @@ function Card({ v, t, lang }: { v: GalleryVariant; t: T; lang: string }) {
         <span className={`chip ${STATUS[v.status]}`}>{label}</span>
         {v.status === 'new' && v.fixedNote && <p className="gl-where">{t.fixedWas.replace('{x}', v.fixedNote)}</p>}
         {v.status === 'posted' && where && <p className="gl-where">{t.postedOn} <b>{where}</b></p>}
-        {v.status === 'fix' && v.fixNote && <p className="gl-fix">{v.fixNote}</p>}
+        {/* 1 sentence is the way from every video to the next one: the director reads it and shows what he understood before anything runs. */}
+        {v.status === 'fix' && v.fixNote ? (
+          <div className="gl-wish open">
+            <span className="gl-wish-cap">{t.wishYours}</span>
+            <p className="gl-wish-note">{v.fixNote}</p>
+            <div className="gl-wish-row">
+              <button type="button" className="btn primary" onClick={() => onWish(v, v.fixNote!, true)}>{t.wishGive}</button>
+              <form action={unfix.bind(null, v.id)}><SubmitButton className="gl-link">{t.fixWithdraw}</SubmitButton></form>
+            </div>
+          </div>
+        ) : (
+          <form className="gl-wish" onSubmit={(e) => { e.preventDefault(); if (wish.trim()) onWish(v, wish.trim()) }}>
+            <label htmlFor={`wish-${v.id}`}>{t.wishLabel}</label>
+            <textarea id={`wish-${v.id}`} value={wish} onChange={(e) => setWish(e.target.value)} maxLength={500} rows={1} placeholder={t.wishPlaceholder} />
+            <div className="gl-ideas">{ideasOf(v, t).map(([name, text]) => <button key={name} type="button" className="gl-idea" aria-pressed={wish === text} onClick={() => setWish(text)}>{name}</button>)}</div>
+            <div className="gl-wish-row">
+              <button type="submit" className="btn primary" disabled={!wish.trim()}>{t.wishSend}</button>
+              <small>{t.wishHint}</small>
+            </div>
+          </form>
+        )}
 
         <div className="gl-act">
           {v.status === 'new' && <form action={approve.bind(null, v.id)}><SubmitButton className="btn primary">{t.approve}</SubmitButton></form>}
           {(v.status === 'approved' || v.status === 'posted') && v.url && <a className={`btn ${v.status === 'approved' ? 'primary' : 'ghost'}`} href={v.url} download={`${v.title}.mp4`}>{t.download}</a>}
-          {v.status !== 'fix' && <button type="button" className="btn ghost" aria-expanded={panel === 'fix'} onClick={() => setPanel(panel === 'fix' ? null : 'fix')}>{t.fix}</button>}
           {(v.status === 'approved' || v.status === 'posted') && <button type="button" className="btn ghost" aria-expanded={panel === 'posted'} onClick={() => setPanel(panel === 'posted' ? null : 'posted')}>{t.posted}</button>}
-          {v.status === 'fix' && <form action={unfix.bind(null, v.id)}><SubmitButton>{t.fixWithdraw}</SubmitButton></form>}
           {v.bildplan && <Link className="btn ghost" href={`/${lang}/gallery/plan/${v.id}`}>{t.planLink}</Link>}
         </div>
 
-        {panel === 'fix' && (
-          <form className="gl-form" action={async (f) => { await fix(v.id, f); setPanel(null) }}>
-            <label className="sr-only" htmlFor={`fix-${v.id}`}>{t.fix}</label>
-            <textarea id={`fix-${v.id}`} name="note" required maxLength={500} rows={2} placeholder={t.fixPlaceholder} autoFocus />
-            <SubmitButton className="btn primary">{t.fixSend}</SubmitButton>
-          </form>
-        )}
         {panel === 'posted' && (
           <form className="gl-form" action={async (f) => { await posted(v.id, f); setPanel(null) }}>
             <label className="sr-only" htmlFor={`pf-${v.id}`}>{t.platform}</label>
@@ -76,6 +95,8 @@ function Card({ v, t, lang }: { v: GalleryVariant; t: T; lang: string }) {
 }
 
 export function GalleryBoard({ variants, t, lang }: { variants: GalleryVariant[]; t: T; lang: string }) {
+  // The order window in the page frame takes it from here: it opens with this video and the wish.
+  const onWish = (v: GalleryVariant, wish: string, fromNote = false) => window.dispatchEvent(new CustomEvent<VideoWish>(WISH_EVENT, { detail: { variantId: v.id, wish, fromNote } }))
   const [status, setStatus] = useState<Status | 'all'>('all')
   const [hook, setHook] = useState('all')
   const hooks = [...new Set(variants.map((v) => v.hook).filter(Boolean))]
@@ -115,7 +136,7 @@ export function GalleryBoard({ variants, t, lang }: { variants: GalleryVariant[]
         return (
           <section key={g.format}>
             <div className="gl-fmt"><i className={`gl-ar ${g.cls}`} aria-hidden="true"></i><h3>{g.title}</h3><span>{g.note}</span></div>
-            <div className={`gl-grid ${g.cls}`}>{items.map((v) => <Card key={v.id} v={v} t={t} lang={lang} />)}</div>
+            <div className={`gl-grid ${g.cls}`}>{items.map((v) => <Card key={v.id} v={v} t={t} lang={lang} onWish={onWish} />)}</div>
           </section>
         )
       })}
