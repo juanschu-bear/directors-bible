@@ -85,6 +85,8 @@ p{text-wrap:pretty}
 .s-pruefung::before{border-radius:2px}
 .s-korrigieren{background:var(--coralbg);color:var(--coral)}
 .s-korrigieren::before{border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+/* A wish that waits for its owner: attention, but no warning sign. */
+.s-wunsch{background:var(--coralbg);color:var(--coral)}
 .s-prompt{background:var(--slatebg);color:var(--slate)}
 .s-prompt::before{background:transparent;box-shadow:inset 0 0 0 2px currentColor}
 .s-offen{background:var(--surface2);color:var(--muted)}
@@ -795,6 +797,32 @@ textarea.nr-text{min-height:3.6rem;height:auto;field-sizing:content}
 .gl-where{font-size:.92rem;color:var(--muted);overflow-wrap:anywhere}
 .gl-where b{color:var(--ink);font-weight:600}
 .gl-fix{font-size:.94rem;padding:10px 12px;border-radius:10px;background:var(--coralbg);color:var(--ink);justify-self:stretch;overflow-wrap:anywhere}
+/* The wish: the 1 place on every video where the next video starts. Teal is the director's colour. */
+.gl-wish{justify-self:stretch;display:grid;gap:10px;min-width:0;padding:14px;border-radius:14px;border:1px solid color-mix(in oklab,var(--teal) 34%,var(--line));background:linear-gradient(155deg,var(--tealbg),color-mix(in oklab,var(--brassbg) 55%,var(--surface)) 140%);box-shadow:inset 0 1px 0 color-mix(in oklab,#fff 22%,transparent)}
+.gl-wish label,.gl-wish-cap{font:700 1rem/1.2 var(--display);letter-spacing:-.01em;color:var(--ink)}
+.gl-wish-cap{font-size:.84rem;color:var(--teal)}
+.gl-wish textarea{width:100%;min-height:46px;padding:11px 12px;border:1px solid color-mix(in oklab,var(--teal) 28%,var(--line));border-radius:12px;background:var(--surface);color:var(--ink);font:500 .95rem/1.4 var(--body);resize:none;field-sizing:content;transition:border-color .16s,box-shadow .16s}
+.gl-wish textarea:focus-visible{outline:0;border-color:var(--teal);box-shadow:0 0 0 3px color-mix(in oklab,var(--teal) 24%,transparent)}
+.gl-ideas{display:flex;flex-wrap:wrap;gap:6px}
+.gl-idea{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid color-mix(in oklab,var(--teal) 22%,var(--line));background:color-mix(in oklab,var(--surface) 82%,transparent);color:var(--ink);font:600 .86rem/1 var(--body);cursor:pointer;transition:background .16s,border-color .16s,transform .14s cubic-bezier(.23,1,.32,1)}
+.gl-idea:hover{border-color:var(--teal)}
+.gl-idea:active{transform:scale(.97)}
+.gl-idea[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+.gl-wish-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.gl-wish-row .btn{min-height:44px;padding:0 18px;font-size:.94rem}
+.gl-wish-row .btn:disabled{opacity:.5;cursor:default}
+.gl-wish-row small{flex:1 1 9rem;color:var(--muted);font-size:.82rem;line-height:1.35}
+.gl-wish-note{font:500 1rem/1.45 var(--body);color:var(--ink);overflow-wrap:anywhere}
+/* The way to the director looks the same on every video, whatever the video's own state. */
+.gl-card[class*=st-] .gl-wish .btn.primary{background:var(--teal);border-color:var(--teal);color:var(--bg)}
+/* Narrow cards (portrait videos): the same field, packed tighter. */
+.gl-grid.tall .gl-wish{padding:10px;gap:8px}
+.gl-grid.tall .gl-wish label{font-size:.94rem}
+.gl-grid.tall .gl-wish textarea{padding:9px 10px;font-size:.9rem}
+.gl-grid.tall .gl-ideas{gap:5px}
+.gl-grid.tall .gl-idea{min-height:34px;padding:0 8px;font-size:.78rem}
+.gl-grid.tall .gl-wish-row .btn{flex:1 1 100%}
+@media (prefers-reduced-motion:reduce){.gl-idea,.gl-wish textarea{transition:none}}
 .gl-form{display:grid;gap:8px;justify-self:stretch;justify-items:start;padding:12px;border-radius:12px;background:color-mix(in oklab,var(--ink) 4%,transparent)}
 .gl-form textarea,.gl-form input,.gl-form select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:500 .95rem/1.4 var(--body)}
 .gl-form textarea{resize:vertical;field-sizing:content;min-height:3.2rem}
@@ -2261,6 +2289,7 @@ a.gl-clip{display:block;text-decoration:none;transition:transform .18s cubic-bez
 .os-field textarea::placeholder{color:var(--muted);opacity:.8}
 .os-field:focus-within{box-shadow:0 0 0 5px color-mix(in oklab,var(--brass) 22%,transparent)}
 .os-mic:disabled{opacity:.7;cursor:progress}
+.os-held{margin:14px 22px 0;padding:12px 14px;border-radius:12px;background:var(--brassbg);color:var(--brassink);font:600 .94rem/1.4 var(--body)}
 .os-err{color:var(--coral)!important;font-weight:600}
 .os-said .os-edit{position:absolute;top:18px;right:20px;font:600 .88rem var(--body);color:var(--muted);background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .os-changed{display:inline-block;margin-top:8px;font-style:normal;font-size:.82rem;font-weight:650;color:var(--brassink);padding:3px 10px;border-radius:999px;background:color-mix(in oklab,var(--brass) 18%,transparent)}
