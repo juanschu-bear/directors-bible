@@ -2451,7 +2451,7 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
 .bp-busy{font-weight:600;color:var(--coral)}
 .bp-creditnote{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:.84rem;max-width:80ch}
 @media (max-width:900px){
- .bp-hero{grid-template-columns:1fr}
+ .bp-hero,.bp-hero.wide{grid-template-columns:1fr}
  .bp-phone{position:static;max-width:240px}
  .bp-hero.wide .bp-phone{max-width:none}
  .bp-beat{grid-template-columns:72px minmax(0,1fr) 96px}
