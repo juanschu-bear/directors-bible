@@ -1769,7 +1769,8 @@
       "quote": "Zitat",
       "number": "Zahl groß",
       "quiet": "Dezent",
-      "marker": "Textmarker"
+      "marker": "Textmarker",
+      "run": "Laufwort"
     },
     "styleNotes": {
       "headline": "Schmale Großschrift, das wichtigste Wort größer",
@@ -1783,7 +1784,8 @@
       "quote": "Elegante Serif, der Satz bleibt stehen",
       "number": "Zahlen zählen groß hoch",
       "quiet": "Klein und ruhig für ernste Themen",
-      "marker": "Schwarz auf Weiß, das Wort gelb markiert"
+      "marker": "Schwarz auf Weiß, das Wort gelb markiert",
+      "run": "Ein Wort nach dem anderen, dünn und schräg, mitten im Bild"
     },
     "music": "Musik",
     "noMusic": "Ohne Musik",

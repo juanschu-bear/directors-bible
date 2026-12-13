@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cutParts, cutPlanSchema, fittingPictures, pictureSchema, shorterPlan, steadyFraming, type CutClip, type CutPlan } from '../lib/orders/shared'
-import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture, beatSpans, behindWindows, plainWord, shownWord } from '../lib/orders/pictures'
+import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture, beatSpans, behindWindows, behindRoles, plainWord, shownWord } from '../lib/orders/pictures'
 import { anglePrice, anglePrompt, angleQuote, angleSpan, partsWithAngle } from '../lib/orders/angle-plan'
 import { angleScript, syncCode } from '../lib/orders/angle-script'
 import { countable, graphicsAss, quoted } from '../lib/orders/graphics'
@@ -306,21 +306,36 @@ test('the director leaves out pictures that only loosely fit, graphics always st
   assert.equal(pic({ kind: 'clip', fit: 9 }).fit, undefined)
 })
 
-test('words behind the head stand where they are said, never over a picture, at most 1 every 4 seconds', () => {
+test('words behind the head stand where they are said, never over a picture, and words said in quick succession build 1 group', () => {
   const words = [
     { w: 'Entonces,', t: 10.0, e: 10.4 }, { w: 'cosas', t: 11.0, e: 11.4 }, { w: 'crearon', t: 12.5, e: 13.0 }, { w: 'influencia.', t: 13.6, e: 14.4 },
-    { w: 'Viven,', t: 15.0, e: 15.4 }, { w: 'cultura,', t: 21.0, e: 21.5 }, { w: 'Éxito', t: 26.0, e: 26.5 },
+    { w: 'Viven,', t: 15.0, e: 15.4 }, { w: 'cultura,', t: 21.0, e: 21.5 }, { w: 'un', t: 25.6, e: 25.9 }, { w: 'Éxito', t: 26.0, e: 26.5 },
   ]
   // 3 stretches: sentence 0 (10 to 14.6), a picture over sentence 1 (14.8 to 20), sentence 2 (20.8 to 27).
   const parts: CutPart[] = [{ source: 0, from: 10, to: 14.6, keep: 0 }, { source: 0, from: 14.8, to: 20, keep: 1, cover: { source: 1, from: 0 } }, { source: 0, from: 20.8, to: 27, keep: 2 }]
   const sentences = [{ source: 0, from: 10, to: 14.5 }, { source: 0, from: 15, to: 20 }, { source: 0, from: 20.9, to: 27 }]
-  const wins = behindWindows(parts, [{ at: 0, w: 'crearon' }, { at: 0, w: 'influencia' }, { at: 1, w: 'viven' }, { at: 2, w: 'éxito' }], (at) => sentences[at] ?? null, () => words)
-  // "crearon" at 2.5 s of the video, held 1.4 s; "influencia" is 1.1 s later and drops (1 every 4 s); "viven" lies under the picture and
-  // drops; "Éxito" is found without its accent and keeps it on screen: its stretch starts at 4.6 + 5.2 = 9.8 s, the word 5.2 s into it,
-  // and it ends with its stretch at 16 s.
-  assert.deepEqual(wins, [{ at: 0, from: 2.44, to: 3.9, text: 'CREARON', part: 0 }, { at: 2, from: 14.94, to: 16, text: 'ÉXITO', part: 2 }])
+  const of = (picks: { at: number; w: string; main?: boolean }[], after = 0) => behindWindows(parts, picks, (at) => sentences[at] ?? null, () => words, after)
+  // "crearon" at 2.5 s of the video and "influencia" 1.1 s later build 1 group that ends with its stretch at 4.6 s; "viven" lies under the
+  // picture and drops; "un éxito" is found as a phrase, without its accent, and keeps it on screen. Its stretch starts at 9.8 s, the
+  // phrase 4.8 s into it, and it ends with its stretch at 16 s. The 2 groups take the 2 colours in turn.
+  assert.deepEqual(of([{ at: 0, w: 'crearon' }, { at: 0, w: 'influencia' }, { at: 1, w: 'viven' }, { at: 2, w: 'un exito' }]), [
+    { at: 0, from: 2.44, to: 4.6, text: 'crearon', part: 0, tone: 0, lines: [{ at: 0, text: 'crearon', t: 2.5, e: 3, role: 'lead' }, { at: 0, text: 'influencia', t: 3.6, e: 4.4, role: 'hero' }] },
+    { at: 2, from: 14.54, to: 16, text: 'un éxito', part: 2, tone: 1, lines: [{ at: 2, text: 'un éxito', t: 14.6, e: 15.5, role: 'hero' }] },
+  ])
+  // A group that would start less than 4 s after the one before drops: "cultura" comes 5.56 s after the first group started, but "cosas"
+  // only 1 s into the video would crowd "influencia": it joins the block instead. A block holds 5 lines at most: without a mark the last line is its
+  // main word, a line with a figure is its number.
+  assert.deepEqual(of([{ at: 0, w: 'cosas' }, { at: 0, w: 'crearon' }, { at: 0, w: 'influencia' }, { at: 0, w: 'entonces' }]).map((g) => g.lines.map((l) => [l.text, l.role])), [[['entonces', 'lead'], ['cosas', 'lead'], ['crearon', 'lead'], ['influencia', 'hero']]])
+  const roles = (...l: [string, boolean?][]) => behindRoles(l.map(([text, main]) => ({ text, main })))
+  assert.deepEqual(roles(['influenciados'], ['100%'], ['del'], ['exterior', true], ['la cultura'], ['porque']), ['lead', 'num', 'lead', 'hero', 'ghost', 'ghost'])
+  assert.deepEqual(roles(['these'], ['2'], ['luxury']), ['lead', 'num', 'hero'])
+  assert.deepEqual(roles(['100%']), ['hero'])
+  // The marked word is the main word; only the first line after it trails behind it.
+  assert.deepEqual(of([{ at: 0, w: 'entonces' }, { at: 0, w: 'cosas', main: true }, { at: 0, w: 'crearon' }, { at: 0, w: 'influencia' }]).map((g) => g.lines.map((l) => [l.text, l.role])), [[['entonces', 'lead'], ['cosas', 'hero'], ['crearon', 'ghost']]])
+  // Nothing under the title board of the first seconds: a word that would come in before it is over is left out.
+  assert.deepEqual(of([{ at: 0, w: 'cosas' }, { at: 0, w: 'influencia' }], 2.6).map((g) => g.lines.map((l) => l.text)), [['influencia']])
   assert.equal(plainWord('Influencia.'), 'influencia')
-  assert.equal(shownWord('«cultura,»'), 'CULTURA')
+  assert.equal(shownWord('«Cultura,»'), 'cultura')
 })
 
 test('changing the word of a sentence keeps the director word, and a removed word stays removed', () => {

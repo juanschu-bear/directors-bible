@@ -181,7 +181,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     const options = (sent?.words ?? []).map((x) => shownWord(x.w)).filter((x) => { const k = plainWord(x); if ((k.length < 4 && !/\d/.test(k)) || seen.has(k)) return false; seen.add(k); return true })
     let state: NonNullable<PlanKeep['word']>['state'] = null
     if (w) {
-      if (standing.some((x) => x.at === i)) state = 'ok'
+      if (standing.some((x) => x.lines.some((l) => l.at === i))) state = 'ok'
       else if ((plan.broll ?? []).some((p) => p.at === i)) state = 'picture'
       else {
         const alone = behindOf({ ...group, cut: { ...group.cut!, plan: { ...plan, behind: [{ at: i, w }] } } }, parts, wordsOfClip)

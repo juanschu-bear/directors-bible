@@ -1769,7 +1769,8 @@
       "quote": "Cita",
       "number": "Número grande",
       "quiet": "Discreto",
-      "marker": "Marcador"
+      "marker": "Marcador",
+      "run": "Palabra a palabra"
     },
     "styleNotes": {
       "headline": "Mayúsculas estrechas, la palabra clave más grande",
@@ -1783,7 +1784,8 @@
       "quote": "Serif elegante, la frase se queda",
       "number": "Los números suben en grande",
       "quiet": "Pequeño y sereno para temas serios",
-      "marker": "Negro sobre blanco, la palabra en amarillo"
+      "marker": "Negro sobre blanco, la palabra en amarillo",
+      "run": "Una palabra a la vez, fina e inclinada, en medio de la imagen"
     },
     "music": "Música",
     "noMusic": "Sin música",

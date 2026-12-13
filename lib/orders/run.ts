@@ -24,7 +24,7 @@ import { createSeriesFor, startSeriesFor } from '../series/data'
 import { orderRenderScript } from './render-script'
 import { MATTING_MODEL, MATTING_RUNTIME } from './behind-script'
 import { graphicsAss } from './graphics'
-import { behindWindows, clearUnderTitle, graphicsAndSounds, sentencesToPicture, type BehindWindow } from './pictures'
+import { behindMute, behindWindows, clearUnderTitle, graphicsAndSounds, sentencesToPicture, type BehindWindow } from './pictures'
 import { chooseFree, freeFootageReady, orientationOf, searchFree, storeFree, type Extra, type FreeVideo } from './free-footage'
 import { orderFramesScript } from './frames-script'
 import { FRAMING_SYSTEM, jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
@@ -568,14 +568,15 @@ export async function renderOutput(orderId: string, index: number, after: number
     const fits = clips.map((c, i) => fitFor({ width: Number(c.width), height: Number(c.height) }, { width, height }, g.crop.find((x) => x.clip === i)))
     const words = wordsOnTimeline(g.parts.map((p) => ({ from: p.from, to: p.to, words: reads.find((r) => r.clip_id === g.sources[p.source])?.words ?? [] })))
     const duration = partsLength(g.parts)
-    const ass = out.style ? buildAss({ width, height, duration, words, style: out.style, title: g.title }) : ''
     // Under the title board of the first seconds no circle: it would sit behind the title.
-    const parts = ass && g.title ? clearUnderTitle(g.parts) : g.parts
+    const parts = out.style && g.title ? clearUnderTitle(g.parts) : g.parts
     const { items, sfx } = graphicsAndSounds(parts)
     // The words behind the head where they are really said, never under the title board of the first seconds.
-    let behind = behindOf(g, parts, (id) => reads.find((r) => r.clip_id === id)?.words ?? [], ass && g.title ? TITLE_SECONDS : 0)
+    let behind = behindOf(g, parts, (id) => reads.find((r) => r.clip_id === id)?.words ?? [], out.style && g.title ? TITLE_SECONDS : 0)
     const model = behind.length ? await mattingModel().catch((e) => { console.error('matting model missing', e instanceof Error ? e.message : 'unknown'); return null }) : null
     if (!model) behind = []
+    // The words of a word block stand in the picture already: the running word leaves them out.
+    const ass = out.style ? buildAss({ width, height, duration, words, style: out.style, title: g.title, mute: behindMute(behind) }) : ''
     const gfx = graphicsAss({ width, height, items })
     let music: { url: string; gain: number } | undefined, musicLabel = ''
     if (o.spec.musicId) {
@@ -589,15 +590,15 @@ export async function renderOutput(orderId: string, index: number, after: number
     if (upThumb.error) throw upThumb.error
     const frames = session ? await cutUploads(o.user_id, session, Array.from({ length: 6 }, (_, i) => `o${index}-f${i}.jpg`)) : []
     // Every word gets its picture of the finished film, at a fixed place next to the video: the plan shows it for its sentence.
-    const wordUploads = await Promise.all(behind.map(async (w) => {
-      const r = await db().storage.from(MEDIA_BUCKET).createSignedUploadUrl(wordFrame(o.user_id, variantId, w.at), { upsert: true })
+    const wordUploads = await Promise.all([...new Set(behind.flatMap((w) => w.lines.map((l) => l.at)))].map(async (at) => {
+      const r = await db().storage.from(MEDIA_BUCKET).createSignedUploadUrl(wordFrame(o.user_id, variantId, at), { upsert: true })
       if (r.error) throw r.error
-      return { at: w.at, url: r.data.signedUrl }
+      return { at, url: r.data.signedUrl }
     }))
     const result = JSON.parse((await runMediaScript(orderRenderScript, {
       sources: await Promise.all(clips.map((c) => signed(c.file_path))), parts, width, height, fits, ass, gfx, sfx, look: true, fonts: captionFonts, music, speech: words.length > 0,
       upload: up.data.signedUrl, thumbUpload: upThumb.data.signedUrl, thumbAt: 1.2, frameUploads: frames.map((f) => f.url), behind, wordUploads,
-    }, { vcpus: 4, timeout: 720000, ...(model ? { packages: [MATTING_RUNTIME], files: [{ path: 'matting.onnx', content: model }] } : {}), onLine: (line) => { if (lead && line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null; words?: (Omit<BehindWindow, 'part'> & { shown: boolean; why?: string })[] }
+    }, { vcpus: 4, timeout: 720000, ...(model ? { packages: [MATTING_RUNTIME], files: [{ path: 'matting.onnx', content: model }] } : {}), onLine: (line) => { if (lead && line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null; words?: { at: number; text: string; from: number; to: number; shown: boolean; why?: string }[] }
     const shownWords = (result.words ?? []).filter((w) => w.shown).map((w) => ({ at: w.at, text: w.text, from: w.from, to: w.to }))
     if (result.words?.some((w) => !w.shown)) console.error('words behind the head left out', result.words.filter((w) => !w.shown).map((w) => w.why).join(','))
     const subtitles = !out.style ? 'none' : ['cinema', 'quote', 'quiet', 'type', 'board'].includes(out.style) ? 'sentences' : 'words'

@@ -5,11 +5,12 @@ import type { Word } from '../moments/shared'
  * 12 house styles, the drawer "Schrift, die mitspielt" of the toolbox. Each carries the spoken words in time and puts the clip's title on a board for the first seconds.
  * Pure, so it is tested without rendering.
  */
-export const CAPTION_STYLES = ['headline', 'board', 'cinema', 'single', 'glow', 'pop', 'type', 'split', 'quote', 'number', 'quiet', 'marker'] as const
+export const CAPTION_STYLES = ['headline', 'board', 'cinema', 'single', 'glow', 'pop', 'type', 'split', 'quote', 'number', 'quiet', 'marker', 'run'] as const
 export type CaptionStyle = (typeof CAPTION_STYLES)[number]
 /** How long the title board stands at the start of a clip with captions. */
 export const TITLE_SECONDS = 3.2
-export type CaptionInput = { width: number; height: number; duration: number; words: Word[]; style: CaptionStyle; title: string; progress?: boolean }
+/** mute: stretches of the video whose words already stand in the picture as a word block; the running word leaves them out. */
+export type CaptionInput = { width: number; height: number; duration: number; words: Word[]; style: CaptionStyle; title: string; progress?: boolean; mute?: { from: number; to: number }[] }
 
 /**
  * What each style is good for, so the system can suggest it: how loud it is (1 calm, 3 loud), its tone, and the kinds of moment it carries best.
@@ -28,10 +29,11 @@ export const CAPTION_INFO: Record<CaptionStyle, { energy: 1 | 2 | 3; tone: ('dir
   number: { energy: 2, tone: ['direct'], kinds: ['number'] },
   quiet: { energy: 1, tone: ['serious'], kinds: ['story', 'contrast'] },
   marker: { energy: 2, tone: ['playful'], kinds: ['question', 'punch'] },
+  run: { energy: 2, tone: ['elegant', 'direct'], kinds: ['story', 'hook'] },
 }
 
 /** The font family names inside the bundled font files (renamed copies under the SIL Open Font License). */
-export const FONTS = { headline: 'DOS Headline', board: 'DOS Board', cinema: 'DOS Cinema', quote: 'DOS Quote', type: 'DOS Type' } as const
+export const FONTS = { headline: 'DOS Headline', board: 'DOS Board', cinema: 'DOS Cinema', quote: 'DOS Quote', type: 'DOS Type', run: 'DOS Run' } as const
 
 // ASS colours are &HAABBGGRR, alpha 00 is opaque.
 const WHITE = '&H00FFFFFF', INK = '&H00141010', BRASS = '&H004EC1F2', CORAL = '&H006E7BF2', MINT = '&H00C2E350', VIOLET = '&H00FA8BA7', LEMON = '&H0000E6FF', SHADE = '&H64000000', BOX = '&H28101010'
@@ -92,13 +94,14 @@ export function buildAss(o: CaptionInput): string {
     style('Count', FONTS.headline, tall ? 330 : 260, BRASS, INK, SHADE, 0, 1, 10, 5, 5, 0, 0, 0),
     style('Quiet', FONTS.cinema, 52, WHITE, INK, '&H80000000', 0, 1, 0, 2.5, 2, 120, 120, H * (tall ? 0.12 : 0.07)),
     style('Mark', FONTS.board, 76, INK, WHITE, '&H00000000', 0, 3, 16, 0, 2, 80, 80, H * (tall ? 0.27 : 0.12)),
+    style('Run', FONTS.run, 204, WHITE, INK, '&H00000000', 0, 1, 0, 0, 5, 40, 40, 0),
     style('Title', FONTS.board, 76, INK, BRASS, '&H00000000', 0, 3, 22, 0, 8, 90, 90, H * (tall ? 0.11 : 0.07)),
     `Style: Bar,${FONTS.board},20,${BRASS},${BRASS},&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1`,
   ]
   const events: string[] = []
   const add = (s: string, from: number, to: number, text: string, layer = 0) => { if (to - from > 0.03) events.push(`Dialogue: ${layer},${stamp(from)},${stamp(to)},${s},,0,0,0,,${text}`) }
   const words = o.words.filter((w) => clean(w.w) && w.e > 0 && w.t < o.duration)
-  const calm = o.style === 'cinema' || o.style === 'quote' || o.style === 'quiet'
+  const calm = o.style === 'cinema' || o.style === 'quote' || o.style === 'quiet' || o.style === 'run'
 
   // The title on a board for the first seconds: the reason to keep watching, before the first word has landed.
   const title = clean(o.title)
@@ -222,6 +225,17 @@ export function buildAss(o: CaptionInput): string {
       const from = line[0].t
       const text = line.map((w, j) => { const t0 = ms(w.t - from), t1 = until(line, j, from); return `{\\3c${WHITE}\\t(${t0},${t0 + 1},\\3c${LEMON})\\t(${t1},${t1 + 1},\\3c${WHITE})}${strip(w.w).toUpperCase()}` }).join(' ')
       add('Mark', from, end(group, i), `{\\q0\\frz2\\fad(50,40)}${text}`)
+    })
+  } else if (o.style === 'run') {
+    // The running word: 1 word at a time, thin and slanted, in small letters, in the middle of the frame in front of the speaker, with a
+    // soft shadow under it and nothing else. Words that already stand in the picture as a word block are left out.
+    const at = `\\an5\\pos(${Math.round(W / 2)},${Math.round(H * (tall ? 0.65 : 0.8))})`, mute = o.mute ?? []
+    words.forEach((w, i) => {
+      const text = strip(w.w).toLocaleLowerCase()
+      if (!text || mute.some((m) => w.t >= m.from - 0.03 && w.t < m.to)) return
+      const to = Math.min(o.duration, i + 1 < words.length ? Math.min(words[i + 1].t, w.e + 0.6) : w.e + 0.5)
+      add('Run', w.t, to, `{${at}\\fad(40,30)\\1c&H000000&\\1a&H50&\\blur${(11 * u).toFixed(1)}}${text}`, 0)
+      add('Run', w.t, to, `{${at}\\fad(40,30)\\fscx95\\fscy95\\t(0,90,\\fscx100\\fscy100)}${text}`, 1)
     })
   }
   // A thin bar that fills over the length of the clip: viewers see how much is left. Calm styles go without.

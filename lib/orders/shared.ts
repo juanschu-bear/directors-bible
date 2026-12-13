@@ -221,7 +221,8 @@ export type Keep = z.infer<typeof keepSchema>
  * 1 word behind the head: the word as it is said in kept sentence `at`; "" when the sentence has none (after it was taken out by hand).
  * d is what the director had chosen, kept from the first change by hand on (null: the director had chosen none there).
  */
-export const behindSchema = z.object({ at: z.number().int().min(0), w: z.string().trim().max(40).catch(''), d: z.string().max(40).nullable().optional().catch(undefined) })
+/** 1 line of a word block: its sentence, the words, the director's own choice before a change by hand (d), and whether it is the main word of its block. */
+export const behindSchema = z.object({ at: z.number().int().min(0), w: z.string().trim().max(40).catch(''), d: z.string().max(40).nullable().optional().catch(undefined), main: z.boolean().optional().catch(undefined) })
 export type Behind = z.infer<typeof behindSchema>
 export const cutPlanSchema = z.object({
   title: z.string().max(70).catch(''),

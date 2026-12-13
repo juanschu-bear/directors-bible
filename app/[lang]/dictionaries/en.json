@@ -1769,7 +1769,8 @@
       "quote": "Quote",
       "number": "Big number",
       "quiet": "Subtle",
-      "marker": "Marker"
+      "marker": "Marker",
+      "run": "Running word"
     },
     "styleNotes": {
       "headline": "Narrow capitals, the key word bigger",
@@ -1783,7 +1784,8 @@
       "quote": "Elegant serif, the sentence stays",
       "number": "Numbers count up big",
       "quiet": "Small and calm for serious topics",
-      "marker": "Black on white, the word marked yellow"
+      "marker": "Black on white, the word marked yellow",
+      "run": "One word at a time, thin and slanted, in the middle of the frame"
     },
     "music": "Music",
     "noMusic": "No music",
