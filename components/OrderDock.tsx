@@ -446,10 +446,11 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
               }, { disabled: !spec.formats.includes(f) && !fits({ formats: [...spec.formats, f] }) }))}</div></div>}
               {spec.target === 'series' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.length}</b><div className="os-chips">{([60, 30, 15] as const).map((l) => chip(t.lengths[String(l) as keyof typeof t.lengths], spec.length === l, () => edit({ length: l })))}</div></div>}
               {spec.target === 'cut' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.lengths}</b><div>
-                <div className="os-chips">{(['full', 60, 30, 15] as const).map((l) => {
+                <div className="os-chips">{[...new Set<OrderLength>(['full', 60, 30, 15, ...lengthsOf(order.spec), ...lens])].sort((a, b) => (a === 'full' ? -1 : b === 'full' ? 1 : b - a)).map((l) => {
                   const on = lens.includes(l)
-                  // Several lengths like several formats: every video comes in each, the last one stays.
-                  return chip(t.lengths[String(l) as keyof typeof t.lengths], on, () => { const next = on ? lens.filter((x) => x !== l) : [...lens, l]; if (next.length) setLengths(next) }, { disabled: !on && !fits({ lengths: sortLengths([...lens, l]) }) })
+                  // Several lengths like several formats: every video comes in each, the last one stays. A length the director understood
+                  // that has no chip of its own (20 s) gets one, so the window shows what will be cut and it can be switched off and on again.
+                  return chip(t.lengths[String(l) as keyof typeof t.lengths] ?? `${l} s`, on, () => { const next = on ? lens.filter((x) => x !== l) : [...lens, l]; if (next.length) setLengths(next) }, { disabled: !on && !fits({ lengths: sortLengths([...lens, l]) }) })
                 })}</div>
                 {lens.length > 1 && <small className="os-numnote os-lennote">{t.lengthsNote}</small>}
               </div></div>}
