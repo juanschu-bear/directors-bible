@@ -102,8 +102,8 @@ export type KeepChange =
   | { kind: 'zoom'; z: (typeof ZOOMS)[number] }
   | { kind: 'angle'; on: boolean }
   | { kind: 'lips'; dir: 'early' | 'late' }
-  /** The word behind the head in this sentence; "" takes it out. */
-  | { kind: 'word'; w: string }
+  /** The word block of this sentence: its lines as they are said, at most 1 marked as the main word; no lines takes the block out. */
+  | { kind: 'words'; lines: { w: string; main?: boolean }[] }
 
 /**
  * Changes how 1 kept sentence is framed: on another person, the whole room, how close, its generated angle on or off, or its angle a frame
@@ -112,12 +112,14 @@ export type KeepChange =
 export function applyKeepChange(plan: CutPlan, i: number, c: KeepChange): CutPlan {
   const k = plan.keep[i]
   if (!k) throw new Error('sentence_missing')
-  if (c.kind === 'word') {
-    // The word lives with the plan, by sentence; the first change by hand keeps the director's word (or that it had none).
-    const list = plan.behind ?? [], cur = list.find((b) => b.at === i)
-    const d = cur ? (cur.d !== undefined ? cur.d : cur.w || null) : null
-    const next: Behind = { at: i, w: c.w.trim().slice(0, 40), d }
-    return { ...plan, behind: [...list.filter((b) => b.at !== i), next].sort((a, b) => a.at - b.at) }
+  if (c.kind === 'words') {
+    // The block lives with the plan, by sentence; the first change by hand keeps the director's main word (or that it had none).
+    const list = plan.behind ?? [], had = list.find((b) => b.at === i && b.d !== undefined)
+    const d = had ? had.d! : blockMain(plan, i)
+    const lines = c.lines.map((l) => ({ w: l.w.trim().replace(/\s+/g, ' ').slice(0, 40), main: l.main === true })).filter((l) => plainWord(l.w)).slice(0, BEHIND.lines)
+    const main = lines.findIndex((l) => l.main)
+    const next: Behind[] = lines.length ? lines.map((l, n) => ({ at: i, w: l.w, d, ...(n === main ? { main: true } : {}) })) : [{ at: i, w: '', d }]
+    return { ...plan, behind: [...list.filter((b) => b.at !== i), ...next].sort((a, b) => a.at - b.at) }
   }
   let next: Keep
   // The first change by hand keeps what the director had chosen.
@@ -204,6 +206,12 @@ export function behindRoles(lines: { text: string; main?: boolean }[]): BehindRo
   const hero = marked ?? plain.at(-1) ?? all.at(-1) ?? 0, num = all.find((i) => i !== hero && figure(i))
   return all.map((i) => (i === hero ? 'hero' : i === num ? 'num' : i > hero ? 'ghost' : 'lead'))
 }
+/** The main word of the block in sentence i: its marked line, without a mark the line its roles make the main word; null without a block. */
+export function blockMain(plan: CutPlan, i: number): string | null {
+  const own = (plan.behind ?? []).filter((b) => b.at === i && plainWord(b.w))
+  if (!own.length) return null
+  return own[Math.max(0, behindRoles(own.map((b) => ({ text: b.w, main: b.main }))).indexOf('hero'))].w
+}
 /**
  * 1 group of words behind the head in the finished video: when it stands, the piece of the cut it lies in, its lines in the order they are
  * said, and which of the 2 accent colours it takes. at and text are those of its first line.
@@ -215,9 +223,9 @@ export type BehindWindow = { at: number; from: number; to: number; text: string;
  * the video that plays its sentence's clip around the sentence's time, so it is found also when the sentence runs inside the stretch of
  * the sentence before. Never over a picture or a graphic, never before `after` (the title board of the first seconds).
  *
- * Words said in quick succession build up: up to 5 lines that follow each other within about 3 seconds in the same stretch form 1 block,
- * each line coming in as it is said, all leaving together. A group comes in just before its first word and stays a little longer than its
- * last, never past its stretch. Between 2 groups the picture rests: at least 4 seconds from start to start and 1.5 seconds without words.
+ * Words of 1 sentence said in quick succession build up: up to 5 lines that follow each other within about 3 seconds in the same stretch
+ * form 1 block, each line coming in as it is said, all leaving together. A block never takes lines of another sentence: the plan shows and
+ * changes it with its sentence. A group comes in just before its first word and stays a little longer than its last, never past its stretch. Between 2 groups the picture rests: at least 4 seconds from start to start and 1.5 seconds without words.
  * The groups take the 2 accent colours in turn.
  */
 export function behindWindows(parts: CutPart[], picks: Behind[], sentenceOf: (at: number) => { source: number; from: number; to: number } | null, wordsOf: (source: number) => Word[], after = 0): BehindWindow[] {
@@ -244,7 +252,7 @@ export function behindWindows(parts: CutPart[], picks: Behind[], sentenceOf: (at
   const groups: Said[][] = []
   for (const c of said.sort((a, b) => a.t - b.t)) {
     const g = groups.at(-1), last = g?.at(-1)
-    if (g && last && g[0].part === c.part && g.length < BEHIND.lines && c.t - last.t >= 0.08 && c.t - last.t <= BEHIND.join && c.t + BEHIND.least - g[0].t <= BEHIND.longest) g.push(c)
+    if (g && last && g[0].part === c.part && g[0].at === c.at && g.length < BEHIND.lines && c.t - last.t >= 0.08 && c.t - last.t <= BEHIND.join && c.t + BEHIND.least - g[0].t <= BEHIND.longest) g.push(c)
     else groups.push([c])
   }
   const ms = (x: number) => Math.round(x * 1000) / 1000

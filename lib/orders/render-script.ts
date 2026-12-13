@@ -129,7 +129,7 @@ ${behindCode}
   try{res=await behindPiece(ff,'part'+i+'.full.mp4','part'+i+'.mp4',wins.map((w)=>({from:w.from-starts[i],to:w.to-starts[i],tone:w.tone||0,lines:linesOf(w).map((l)=>({text:String(l.text).toLowerCase(),t:l.t-starts[i],role:l.role||'lead'}))})),W,H)}
   catch(e){console.error('behind_failed',String(e&&e.message||e));res=wins.map(()=>({shown:false,why:'error'}));run(['-i','part'+i+'.full.mp4','-map','0','-c:v','libx264','-preset','ultrafast','-crf','16','-pix_fmt','yuv420p',...behindTags(ff,'part'+i+'.full.mp4').args,'-c:a','copy','-y','part'+i+'.mp4'])}
   // Every line is told on its own: the plan shows each sentence its word. All lines of a group share its picture, taken when the last one stands.
-  wins.forEach((w,j)=>{const ls=linesOf(w),shot=Math.min(w.to-0.15,ls[ls.length-1].t+0.5);ls.forEach((l)=>words.push({at:l.at,text:l.text,from:w.from,to:w.to,shot,...res[j]}))});
+  wins.forEach((w,j)=>{const ls=linesOf(w),shot=Math.min(w.to-0.15,ls[ls.length-1].t+0.5);ls.forEach((l)=>words.push({at:l.at,text:l.text,role:l.role||'hero',from:w.from,to:w.to,shot,...res[j]}))});
   say({k:'behind',n:wins.reduce((n,w,j)=>n+(res[j].shown?linesOf(w).length:0),0)});
  }
  fs.writeFileSync('list.txt',p.parts.map((_,i)=>"file 'part"+i+".mp4'").join('\n'));

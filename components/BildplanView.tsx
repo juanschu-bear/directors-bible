@@ -249,6 +249,10 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
   const shot = k.word?.frame && cutOnly !== k.i ? k.word.frame : null
   const same = (a: string | null, b: string | null) => !!a && !!b && plainWord(a) === plainWord(b)
   const words = keeps.filter((x) => x.word?.state === 'ok').length
+  // The block of this sentence as it is now, its main word marked, so a word taken in or out never moves the main word by itself.
+  const lines = (k.word?.lines ?? []).map((l) => ({ w: l.w, main: l.role === 'hero' }))
+  const setLines = (next: { w: string; main?: boolean }[]) => change({ kind: 'words', lines: next })
+  const roleOf = (r: string | null) => (r === 'hero' ? t.roleHero : r === 'num' ? t.roleNum : r === 'ghost' ? t.roleGhost : r === 'lead' ? t.roleLead : t.roleOut)
   const whole = wholeOf(k, plan.screen)
   const playing = !!(k.angle?.on && k.angle.video)
   const personOf = (x: PlanKeep) => (x.room ? 'room' : x.person)
@@ -273,7 +277,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
           {closer > 0 && <li>{one(closer, t.whoCloserOne, t.whoCloser)}</li>}
           {unsure > 0 && <li className="warn">{one(unsure, t.whoUnsureOne, t.whoUnsure)}</li>}
           {cam && (tips > 0 || cams > 0) && <li className="gold">{fill(t.mcChip, { d: cams, r: tips })}</li>}
-          {plan.words && words > 0 && <li className="word">{one(words, t.wordsChipOne, t.wordsChip)}</li>}
+          {plan.words && plan.blocks > 0 && <li className="word">{one(plan.blocks, t.wordsChipOne, t.wordsChip)}</li>}
         </ul>
       </header>
       <div className="wb-stage">
@@ -283,7 +287,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
             <div className={`wb-monitor${whole ? ' whole' : ''}`} style={{ aspectRatio: String(plan.screen) }}>
               <i className="wb-blur" aria-hidden="true" /><i className="wb-pic" aria-hidden="true" />
               {playing && <video key={k.angle!.video!} src={k.angle!.video!} autoPlay muted loop playsInline aria-hidden="true" />}
-              {shot && !playing && <img className="wb-wshot" src={shot} alt={`${t.wordTitle}: ${k.word!.w}`} />}
+              {shot && !playing && <img className="wb-wshot" src={shot} alt={`${t.wordTitle}: ${k.word!.lines.map((l) => l.w).join(' ')}`} />}
               <i className="wb-glass" aria-hidden="true" />
               <span className="wb-tc">{clock(Math.max(0, k.at))}</span>
               {shot && !playing ? <span className="wb-chip word">{t.wordFilm}</span> : chipWho && <span className={`wb-chip${playing ? ' gold' : ''}`}>{chipWho}</span>}
@@ -329,19 +333,36 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
               </fieldset>
             </div>
             {k.word && (
-              <fieldset className="wb-pick wb-words"><legend>{t.wordTitle}</legend>
+              <fieldset className={`wb-pick wb-words wb-block${k.word.tone ? ' t1' : ''}`}><legend>{t.wordTitle}</legend>
                 <p className="wb-whint">{t.wordHint}</p>
+                {k.word.lines.length > 0 && (
+                  <ol className="wb-lines">
+                    {k.word.lines.map((l, n) => {
+                      const main = l.role === 'hero'
+                      return (
+                        <li key={`${n}-${l.w}`} className={`wb-line ${l.role ?? 'out'}`}>
+                          <span className="wb-lw">{l.w}</span>
+                          <span className="wb-role">{roleOf(l.role)}</span>
+                          {same(l.w, k.word!.director) && D}
+                          <button type="button" className={`wb-mainbtn${main ? ' on' : ''}`} aria-pressed={main} disabled={lock || main || k.word!.blocked} onClick={() => setLines(lines.map((x, j) => ({ w: x.w, main: j === n })))}>
+                            {main ? t.wordMain : <><span className="wb-mlong">{t.wordAsMain}</span><span className="wb-mshort">{t.wordMain}</span></>}
+                          </button>
+                          <button type="button" className="wb-x" aria-label={fill(t.wordRemove, { w: l.w })} disabled={lock} onClick={() => setLines(lines.filter((_, j) => j !== n))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+                        </li>
+                      )
+                    })}
+                  </ol>
+                )}
+                {!k.word.blocked && k.word.options.length > 0 && <p className="wb-addcap">{t.wordAdd}</p>}
                 <div className="wb-wchips">
-                  {k.word.options.map((o) => {
-                    const on = same(o, k.word!.w)
-                    return <button key={o} type="button" className={`wb-wopt${on ? ' on' : ''}`} aria-pressed={on} disabled={lock || on || k.word!.blocked} onClick={() => change({ kind: 'word', w: o })}>{o}{same(o, k.word!.director) && D}</button>
-                  })}
-                  <button type="button" className={`wb-wopt none${!k.word.w ? ' on' : ''}`} aria-pressed={!k.word.w} disabled={lock || !k.word.w} onClick={() => change({ kind: 'word', w: '' })}>{t.wordNone}{k.word.director === null && D}</button>
+                  {!k.word.blocked && k.word.options.map((o) => <button key={o} type="button" className="wb-wopt" disabled={lock} onClick={() => setLines([...lines, { w: o }])}>{o}</button>)}
+                  <button type="button" className={`wb-wopt none${!k.word.lines.length ? ' on' : ''}`} aria-pressed={!k.word.lines.length} disabled={lock || !k.word.lines.length} onClick={() => setLines([])}>{t.wordNone}{k.word.director === null && D}</button>
                 </div>
                 {k.word.blocked ? <p className="wb-note">{t.wordPicture}</p>
                   : k.word.state === 'close' ? <p className="wb-note warn">{t.wordClose}</p>
                   : k.word.state === 'title' ? <p className="wb-note warn">{t.wordTitleBoard}</p>
                   : k.word.state === 'missing' ? <p className="wb-note warn">{t.wordMissing}</p>
+                  : k.word.lines.length >= 5 ? <p className="wb-note">{t.wordFull}</p>
                   : k.word.state === 'ok' && !k.word.frame ? <p className="wb-note word">{t.wordNew}</p> : null}
               </fieldset>
             )}

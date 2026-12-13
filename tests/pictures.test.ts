@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cutParts, cutPlanSchema, fittingPictures, pictureSchema, shorterPlan, steadyFraming, type CutClip, type CutPlan } from '../lib/orders/shared'
-import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture, beatSpans, behindWindows, behindRoles, plainWord, shownWord } from '../lib/orders/pictures'
+import { applyChange, applyKeepChange, clearUnderTitle, gapPrompt, graphicsAndSounds, peopleOf, personAt, pickFile, sentencesToPicture, beatSpans, behindWindows, behindRoles, blockMain, plainWord, shownWord } from '../lib/orders/pictures'
 import { anglePrice, anglePrompt, angleQuote, angleSpan, partsWithAngle } from '../lib/orders/angle-plan'
 import { angleScript, syncCode } from '../lib/orders/angle-script'
 import { countable, graphicsAss, quoted } from '../lib/orders/graphics'
@@ -332,20 +332,32 @@ test('words behind the head stand where they are said, never over a picture, and
   assert.deepEqual(roles(['100%']), ['hero'])
   // The marked word is the main word; only the first line after it trails behind it.
   assert.deepEqual(of([{ at: 0, w: 'entonces' }, { at: 0, w: 'cosas', main: true }, { at: 0, w: 'crearon' }, { at: 0, w: 'influencia' }]).map((g) => g.lines.map((l) => [l.text, l.role])), [[['entonces', 'lead'], ['cosas', 'hero'], ['crearon', 'ghost']]])
+  // A block never takes lines of another sentence, even in the same stretch: the next sentence's word comes too soon and drops.
+  const one: CutPart[] = [{ source: 0, from: 0, to: 10, keep: 0 }]
+  const near = behindWindows(one, [{ at: 0, w: 'uno' }, { at: 1, w: 'dos' }], (at) => [{ source: 0, from: 0, to: 4 }, { source: 0, from: 4.2, to: 9 }][at] ?? null, () => [{ w: 'uno', t: 3, e: 3.4 }, { w: 'dos', t: 4.5, e: 4.9 }])
+  assert.deepEqual(near.map((g) => g.lines.map((l) => [l.at, l.text])), [[[0, 'uno']]])
   // Nothing under the title board of the first seconds: a word that would come in before it is over is left out.
   assert.deepEqual(of([{ at: 0, w: 'cosas' }, { at: 0, w: 'influencia' }], 2.6).map((g) => g.lines.map((l) => l.text)), [['influencia']])
   assert.equal(plainWord('Influencia.'), 'influencia')
   assert.equal(shownWord('«Cultura,»'), 'cultura')
 })
 
-test('changing the word of a sentence keeps the director word, and a removed word stays removed', () => {
-  const plan = cutPlanSchema.parse({ keep: [{ clip: 0, s: 0 }, { clip: 0, s: 1 }], behind: [{ at: 1, w: 'crearon' }] })
-  const swapped = applyKeepChange(plan, 1, { kind: 'word', w: 'influencia' })
-  assert.deepEqual(swapped.behind, [{ at: 1, w: 'influencia', d: 'crearon' }])
-  const removed = applyKeepChange(swapped, 1, { kind: 'word', w: '' })
+test('changing the word block of a sentence keeps the director main word, and a removed block stays removed', () => {
+  const plan = cutPlanSchema.parse({ keep: [{ clip: 0, s: 0 }, { clip: 0, s: 1 }], behind: [{ at: 1, w: 'cosas' }, { at: 1, w: 'crearon', main: true }, { at: 1, w: 'ellos' }] })
+  // Another main word: every line of the sentence keeps the director's main word, only 1 line is the main word.
+  const swapped = applyKeepChange(plan, 1, { kind: 'words', lines: [{ w: 'cosas', main: true }, { w: 'crearon' }, { w: 'ellos', main: true }] })
+  assert.deepEqual(swapped.behind, [{ at: 1, w: 'cosas', d: 'crearon', main: true }, { at: 1, w: 'crearon', d: 'crearon' }, { at: 1, w: 'ellos', d: 'crearon' }])
+  // A word taken in and spaces tidied; at most 5 lines.
+  const more = applyKeepChange(swapped, 1, { kind: 'words', lines: [{ w: ' la   cultura ' }, { w: 'a' }, { w: 'b' }, { w: 'c' }, { w: 'd' }, { w: 'e' }] })
+  assert.deepEqual(more.behind?.map((b) => b.w), ['la cultura', 'a', 'b', 'c', 'd'])
+  assert.ok(more.behind?.every((b) => b.d === 'crearon'))
+  const removed = applyKeepChange(swapped, 1, { kind: 'words', lines: [] })
   assert.deepEqual(removed.behind, [{ at: 1, w: '', d: 'crearon' }])
   // A sentence where the director had none: set by hand, and the director's "none" is kept.
-  assert.deepEqual(applyKeepChange(plan, 0, { kind: 'word', w: 'cosas' }).behind, [{ at: 0, w: 'cosas', d: null }, { at: 1, w: 'crearon' }])
+  assert.deepEqual(applyKeepChange(plan, 0, { kind: 'words', lines: [{ w: 'cosas' }] }).behind?.slice(0, 1), [{ at: 0, w: 'cosas', d: null }])
+  // Without a mark the director's main word is the one its roles make the main word.
+  assert.equal(blockMain(cutPlanSchema.parse({ keep: [{ clip: 0, s: 0 }], behind: [{ at: 0, w: 'these' }, { at: 0, w: '2' }, { at: 0, w: 'luxury' }] }), 0), 'luxury')
+  assert.equal(blockMain(plan, 0), null)
   // A shorter version carries the words of the sentences it keeps.
   const clips: CutClip[] = [{ duration: 30, video: true, words: [], sentences: [{ from: 0, to: 2, text: 'a', words: [{ w: 'a', t: 0, e: 2 }] }, { from: 3, to: 5, text: 'b', words: [{ w: 'b', t: 3, e: 5 }] }] }]
   assert.deepEqual(shorterPlan({ ...plan, rank: [1, 0] }, clips, 2.6, { pauses: true, zoom: false, broll: false }).behind, [])
