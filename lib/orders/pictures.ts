@@ -273,5 +273,8 @@ export function behindWindows(parts: CutPart[], picks: Behind[], sentenceOf: (at
   return out
 }
 
-/** The stretches of the video whose words stand in the picture as a word block: from each line's first word to its last. */
-export const behindMute = (blocks: BehindWindow[]) => blocks.flatMap((b) => b.lines.map((l) => ({ from: l.t, to: Math.max(l.e, l.t + 0.1) })))
+/**
+ * The stretches of the video whose words stand in the picture as a word block: from each line's first word to its last, tagged with the
+ * block and the line (b2.0 is the first line of the third block), so the render can give back the words of a line that couldn't stand.
+ */
+export const behindMute = (blocks: BehindWindow[]) => blocks.flatMap((b, j) => b.lines.map((l, n) => ({ from: l.t, to: Math.max(l.e, l.t + 0.1), tag: `b${j}.${n}` })))

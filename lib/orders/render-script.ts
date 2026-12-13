@@ -120,7 +120,7 @@ ${behindCode}
  });
  // The words behind the head, piece by piece. A word that cannot stand well (nobody in the frame, the head too high for a word above it)
  // is left out; if the cutting out fails, the piece goes on without its words and the film is still made.
- const words=[];
+ const words=[],stood=new Set();
  for(let i=0;i<p.parts.length;i++){
   const wins=behind.filter((w)=>w.part===i);if(!wins.length)continue;
   let res;
@@ -128,10 +128,13 @@ ${behindCode}
   const linesOf=(w)=>w.lines&&w.lines.length?w.lines:[{at:w.at,text:w.text,t:w.from+0.06,role:'hero'}];
   try{res=await behindPiece(ff,'part'+i+'.full.mp4','part'+i+'.mp4',wins.map((w)=>({from:w.from-starts[i],to:w.to-starts[i],tone:w.tone||0,lines:linesOf(w).map((l)=>({text:String(l.text).toLowerCase(),t:l.t-starts[i],role:l.role||'lead'}))})),W,H)}
   catch(e){console.error('behind_failed',String(e&&e.message||e));res=wins.map(()=>({shown:false,why:'error'}));run(['-i','part'+i+'.full.mp4','-map','0','-c:v','libx264','-preset','ultrafast','-crf','16','-pix_fmt','yuv420p',...behindTags(ff,'part'+i+'.full.mp4').args,'-c:a','copy','-y','part'+i+'.mp4'])}
-  // Every line is told on its own: the plan shows each sentence its word. All lines of a group share its picture, taken when the last one stands.
-  wins.forEach((w,j)=>{const ls=linesOf(w),shot=Math.min(w.to-0.15,ls[ls.length-1].t+0.5);ls.forEach((l)=>words.push({at:l.at,text:l.text,role:l.role||'hero',from:w.from,to:w.to,shot,...res[j]}))});
-  say({k:'behind',n:wins.reduce((n,w,j)=>n+(res[j].shown?linesOf(w).length:0),0)});
+  // Every line is told on its own, as it really came out: the plan shows each sentence its block, and a line the room above the head had
+  // no space for is told as left out. All lines of a group share its picture, taken when the last one stands. A line that stands takes
+  // its words out of the running word; a line that doesn't keeps them there.
+  wins.forEach((w,j)=>{const ls=linesOf(w),r=res[j],shot=Math.min(w.to-0.15,ls[ls.length-1].t+0.5),g=behind.indexOf(w);ls.forEach((l,n)=>{const ok=!!r.shown&&(!r.kept||r.kept.includes(n));if(ok)stood.add('b'+g+'.'+n);words.push({at:l.at,text:l.text,role:l.role||'hero',from:w.from,to:w.to,shot,shown:ok,...(ok?{}:{why:r.shown?'layout':r.why})})})});
+  say({k:'behind',n:wins.reduce((n,w,j)=>n+(res[j].shown?(res[j].kept||linesOf(w)).length:0),0)});
  }
+ if(p.ass&&stood.size)fs.writeFileSync('subs.ass',p.ass.split('\n').filter((l)=>!(l.startsWith('Dialogue:')&&stood.has(l.split(',')[4]))).join('\n'));
  fs.writeFileSync('list.txt',p.parts.map((_,i)=>"file 'part"+i+".mp4'").join('\n'));
  run(['-f','concat','-safe','0','-i','list.txt','-c','copy','-y','joined.mp4']);
  say({k:'joined'});

@@ -9,8 +9,11 @@ export const CAPTION_STYLES = ['headline', 'board', 'cinema', 'single', 'glow', 
 export type CaptionStyle = (typeof CAPTION_STYLES)[number]
 /** How long the title board stands at the start of a clip with captions. */
 export const TITLE_SECONDS = 3.2
-/** mute: stretches of the video whose words already stand in the picture as a word block; the running word leaves them out. */
-export type CaptionInput = { width: number; height: number; duration: number; words: Word[]; style: CaptionStyle; title: string; progress?: boolean; mute?: { from: number; to: number }[] }
+/**
+ * mute: stretches of the video whose words stand in the picture as a word block; the running word leaves them out. A stretch with a tag
+ * keeps its words, named with the tag: the render takes them out once the block line really stands, and keeps them where it doesn't.
+ */
+export type CaptionInput = { width: number; height: number; duration: number; words: Word[]; style: CaptionStyle; title: string; progress?: boolean; mute?: { from: number; to: number; tag?: string }[] }
 
 /**
  * What each style is good for, so the system can suggest it: how loud it is (1 calm, 3 loud), its tone, and the kinds of moment it carries best.
@@ -99,7 +102,7 @@ export function buildAss(o: CaptionInput): string {
     `Style: Bar,${FONTS.board},20,${BRASS},${BRASS},&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1`,
   ]
   const events: string[] = []
-  const add = (s: string, from: number, to: number, text: string, layer = 0) => { if (to - from > 0.03) events.push(`Dialogue: ${layer},${stamp(from)},${stamp(to)},${s},,0,0,0,,${text}`) }
+  const add = (s: string, from: number, to: number, text: string, layer = 0, name = '') => { if (to - from > 0.03) events.push(`Dialogue: ${layer},${stamp(from)},${stamp(to)},${s},${name},0,0,0,,${text}`) }
   const words = o.words.filter((w) => clean(w.w) && w.e > 0 && w.t < o.duration)
   const calm = o.style === 'cinema' || o.style === 'quote' || o.style === 'quiet' || o.style === 'run'
 
@@ -228,14 +231,15 @@ export function buildAss(o: CaptionInput): string {
     })
   } else if (o.style === 'run') {
     // The running word: 1 word at a time, thin and slanted, in small letters, in the middle of the frame in front of the speaker, with a
-    // soft shadow under it and nothing else. Words that already stand in the picture as a word block are left out.
+    // soft shadow under it and nothing else. Words that stand in the picture as a word block are left out; a word of a block line carries
+    // the line's tag, so the render leaves it out only when that line really stands.
     const at = `\\an5\\pos(${Math.round(W / 2)},${Math.round(H * (tall ? 0.65 : 0.8))})`, mute = o.mute ?? []
     words.forEach((w, i) => {
-      const text = strip(w.w).toLocaleLowerCase()
-      if (!text || mute.some((m) => w.t >= m.from - 0.03 && w.t < m.to)) return
+      const text = strip(w.w).toLocaleLowerCase(), m = mute.find((x) => w.t >= x.from - 0.03 && w.t < x.to)
+      if (!text || (m && !m.tag)) return
       const to = Math.min(o.duration, i + 1 < words.length ? Math.min(words[i + 1].t, w.e + 0.6) : w.e + 0.5)
-      add('Run', w.t, to, `{${at}\\fad(40,30)\\1c&H000000&\\1a&H50&\\blur${(11 * u).toFixed(1)}}${text}`, 0)
-      add('Run', w.t, to, `{${at}\\fad(40,30)\\fscx95\\fscy95\\t(0,90,\\fscx100\\fscy100)}${text}`, 1)
+      add('Run', w.t, to, `{${at}\\fad(40,30)\\1c&H000000&\\1a&H50&\\blur${(11 * u).toFixed(1)}}${text}`, 0, m?.tag)
+      add('Run', w.t, to, `{${at}\\fad(40,30)\\fscx95\\fscy95\\t(0,90,\\fscx100\\fscy100)}${text}`, 1, m?.tag)
     })
   }
   // A thin bar that fills over the length of the clip: viewers see how much is left. Calm styles go without.

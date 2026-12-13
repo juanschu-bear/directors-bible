@@ -601,10 +601,12 @@ export async function renderOutput(orderId: string, index: number, after: number
     }, { vcpus: 4, timeout: 720000, ...(model ? { packages: [MATTING_RUNTIME], files: [{ path: 'matting.onnx', content: model }] } : {}), onLine: (line) => { if (lead && line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null; words?: { at: number; text: string; role?: string; from: number; to: number; shown: boolean; why?: string }[] }
     const shownWords = (result.words ?? []).filter((w) => w.shown).map((w) => ({ at: w.at, text: w.text, ...(w.role ? { role: w.role } : {}), from: w.from, to: w.to }))
     if (result.words?.some((w) => !w.shown)) console.error('words behind the head left out', result.words.filter((w) => !w.shown).map((w) => w.why).join(','))
+    // A block the film couldn't set at all (nobody in the frame, no room above the head): the plan tells why it is missing there.
+    const missed = [...new Map((result.words ?? []).filter((w) => !w.shown && !shownWords.some((x) => x.at === w.at)).map((w) => [w.at, w.why ?? 'error'])).entries()].map(([at, why]) => ({ at, why }))
     const subtitles = !out.style ? 'none' : ['cinema', 'quote', 'quiet', 'type', 'board'].includes(out.style) ? 'sentences' : 'words'
     const { error: ve } = await db().from('variants').insert({
       id: variantId, user_id: o.user_id, project_id: o.project_id, title: out.title, hook: g.title.slice(0, 80), format: formatOf(width, height), duration: result.duration, width, height, subtitles,
-      music_id: music ? o.spec.musicId : null, music_label: musicLabel.slice(0, 120), plan: { order: o.id, output: out.key, parts: g.parts, ...(shownWords.length ? { words: shownWords } : {}) }, ...(again && out.variantId ? { replaces: out.variantId } : {}),
+      music_id: music ? o.spec.musicId : null, music_label: musicLabel.slice(0, 120), plan: { order: o.id, output: out.key, parts: g.parts, ...(shownWords.length ? { words: shownWords } : {}), ...(missed.length ? { missed } : {}) }, ...(again && out.variantId ? { replaces: out.variantId } : {}),
       source: 'render', status: 'new', file_path: filePath, thumbnail_path: thumbPath, content_type: 'video/mp4', byte_size: result.bytes,
     })
     if (ve) throw ve

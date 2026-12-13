@@ -362,6 +362,7 @@ function WhoPanel({ plan, t, run, busy, lang }: { plan: Bildplan; t: T; run: Run
                   : k.word.state === 'close' ? <p className="wb-note warn">{t.wordClose}</p>
                   : k.word.state === 'title' ? <p className="wb-note warn">{t.wordTitleBoard}</p>
                   : k.word.state === 'missing' ? <p className="wb-note warn">{t.wordMissing}</p>
+                  : k.word.state === 'dropped' ? <p className="wb-note warn">{k.word.why === 'room' ? t.wordDroppedRoom : k.word.why === 'person' ? t.wordDroppedPerson : t.wordDropped}</p>
                   : k.word.lines.length >= 5 ? <p className="wb-note">{t.wordFull}</p>
                   : k.word.state === 'ok' && !k.word.frame ? <p className="wb-note word">{t.wordNew}</p> : null}
               </fieldset>

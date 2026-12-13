@@ -197,7 +197,8 @@ const behindFollow=(tops,top,most)=>{
 /**
  * Lays the word blocks of 1 piece behind the person and writes the piece again. wins: the blocks of this piece, in seconds of the piece, in
  * order; each with its lines (text, role and the second it comes in) and which of the 2 colours its main word takes. Gives back for every
- * block whether it is shown, and why not: no person in the frame, or no room above the head.
+ * block whether it is shown and which of its lines stand (kept, by their place in the group), or why not: no person in the frame, or no
+ * room above the head.
  */
 async function behindPiece(ff,file,out,wins,W,H){
  const fps=30,N=W*H,Q=N/4,cw=W/2,tg=behindTags(ff,file),s=W/720,r=Math.max(2,Math.round(18*s)),dx=Math.round(14*s),dy=Math.round(10*s),lowY=tg.full?0:16;
@@ -221,7 +222,8 @@ async function behindPiece(ff,file,out,wins,W,H){
   for(let j=0;j<n;j++){fs.readSync(src,keep,0,keep.length,j*N+r0*W);fs.writeSync(dst,keep)}
   fs.closeSync(src);fs.closeSync(dst);fs.rmSync(full,{force:true});
   plan.push({fa,fb:fa+n,path,r0,r1,sprites,drop,sink:behindFollow(tops,top,most)});
-  done.push({shown:true});
+  // Which lines stand, by their place in the group: a leading line the room above the head had no space for is left out.
+  done.push({shown:true,kept:b.sprites.map((q)=>w.lines.indexOf(q.l))});
  }
  const enc=spawn(ff,['-hide_banner','-loglevel','error','-f','rawvideo','-pix_fmt','yuv420p','-s',W+'x'+H,'-r',String(fps),'-i','-','-i',file,'-map','0:v','-map','1:a?','-c:v','libx264','-preset','ultrafast','-crf','16','-pix_fmt','yuv420p',...tg.args,'-c:a','copy','-y',out],{stdio:['pipe','ignore','pipe']});
  let err='';enc.stderr.on('data',(d)=>{err=(err+d).slice(-2000)});

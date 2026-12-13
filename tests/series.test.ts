@@ -47,6 +47,19 @@ const m = (id: string, from: number, to: number, kind: Moment['kind'], strength:
 const talkClip: PlanClip = { id: 'talk', duration: 93.5, speech: true, moments: [m('a', 0, 6.7, 'hook', 3), m('b', 16.6, 21.4, 'hook', 3), m('c', 37.9, 42.8, 'punch', 2), m('d', 43, 55.4, 'number', 2), m('e', 58.7, 78.9, 'punch', 3), m('f', 81.9, 93.4, 'contrast', 2)] }
 const base: SeriesSettings = { count: 10, minS: 15, maxS: 40, format: '9:16', fit: 'cover', styles: ['headline'], musicId: null, musicGain: 0.3, clipIds: [] }
 
+test('the running word leaves out words of a word block, and names those of a block line, so the render can give them back', () => {
+  const words: Word[] = [{ w: 'Viven,', t: 0.5, e: 0.9 }, { w: 'exterior,', t: 1.2, e: 1.8 }, { w: 'cultura', t: 2.4, e: 2.9 }]
+  const runs = (ass: string) => ass.split('\n').filter((l) => l.startsWith('Dialogue:') && l.split(',')[3] === 'Run')
+  // Without a tag the word is left out; with a tag it stays, named with the tag (2 events: shadow and word).
+  const plain = runs(buildAss({ width: 1080, height: 1920, duration: 4, words, style: 'run', title: '', mute: [{ from: 1.2, to: 1.8 }] }))
+  assert.equal(plain.length, 4)
+  assert.ok(plain.every((l) => !l.includes('exterior')))
+  const tagged = runs(buildAss({ width: 1080, height: 1920, duration: 4, words, style: 'run', title: '', mute: [{ from: 1.2, to: 1.8, tag: 'b0.1' }] }))
+  assert.equal(tagged.length, 6)
+  assert.deepEqual(tagged.filter((l) => l.split(',')[4] === 'b0.1').map((l) => l.endsWith('exterior')), [true, true])
+  assert.ok(tagged.filter((l) => !l.includes('exterior')).every((l) => l.split(',')[4] === ''))
+})
+
 test('a series plan stays inside the ordered length, never continues a hook with another hook, and is the same every time', () => {
   const plan = planSeries([talkClip], base)
   assert.ok(plan.length > 0)

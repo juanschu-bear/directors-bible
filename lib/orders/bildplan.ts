@@ -41,10 +41,10 @@ export type PlanKeep = {
    * The word block of this sentence (null when the video has none): its lines in the order they are said, each with what it is in the
    * block (null: the block stands, this line doesn't), the main word the director had chosen (null: the director chose no block here),
    * the words of the sentence that can be added, whether a picture over the sentence leaves no room for a block, which of the 2 colours
-   * the block takes, whether it stands in the cut and if not why, and the picture of it from the finished film when the film shows
-   * exactly these lines.
+   * the block takes, whether it stands in the cut and if not why (dropped: the finished film couldn't set it, for the reason in why), and
+   * the picture of it from the finished film when the film shows exactly these lines.
    */
-  word: { lines: { w: string; role: BehindRole | null }[]; director: string | null; options: string[]; blocked: boolean; tone: 0 | 1; state: 'ok' | 'picture' | 'title' | 'close' | 'missing' | null; frame: string | null } | null
+  word: { lines: { w: string; role: BehindRole | null }[]; director: string | null; options: string[]; blocked: boolean; tone: 0 | 1; state: 'ok' | 'picture' | 'title' | 'close' | 'missing' | 'dropped' | null; why: string | null; frame: string | null } | null
 }
 export type PlanPerson = { x: number; frame: string | null; count: number; from: number; to: number }
 export type Bildplan = {
@@ -79,7 +79,7 @@ export async function orderOfVariant(userId: string, variantId: string) {
   if (index < 0) return null
   const out = order.outputs[index]
   const gi = order.plan?.groups.findIndex((g) => keyOf(g) === keyOf(out)) ?? -1
-  type V = { id: string; plan: { words?: { at: number; text: string; role?: string }[] } | null; title: string; format: string; duration: number; thumbnail_path: string | null; file_path: string }
+  type V = { id: string; plan: { words?: { at: number; text: string; role?: string }[]; missed?: { at: number; why: string }[] } | null; title: string; format: string; duration: number; thumbnail_path: string | null; file_path: string }
   // After a new cut the version is another video: the plan shows and plays that one, even when it was opened from the old one.
   let current = v as V
   if (out.variantId && out.variantId !== variantId) {
@@ -197,7 +197,10 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
   const wordsOfClip = (id: string) => reads.find((r) => r.clip_id === id)?.words ?? []
   const after = group?.title ? TITLE_SECONDS : 0
   const standing = group && plan ? behindOf(group, parts, wordsOfClip, after) : []
-  const rendered = v.plan?.words ?? []
+  const rendered = v.plan?.words ?? [], missed = v.plan?.missed ?? []
+  // While nothing was changed since the cut, the finished film says what stands: a line the room above the head had no space for, or a
+  // block the film couldn't set, is shown as missing. After a change the plan shows what the next cut will make.
+  const asCut = !order.outputs.some((x) => keyOf(x) === keyOf(out) && x.changed)
   const wordOf = (i: number): PlanKeep['word'] => {
     if (!wordsOn || !plan || !group) return null
     const own = (plan.behind ?? []).filter((x) => x.at === i && plainWord(x.w)), said = textOf(plan.keep[i])?.words ?? []
@@ -211,31 +214,42 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     const ordered = own.map((x) => ({ x, ...where(x.w) })).sort((a, b) => a.n - b.n)
     const wins = standing.filter((x) => x.lines.some((l) => l.at === i))
     const shown = wins.flatMap((x) => x.lines).filter((l) => l.at === i)
+    const film = rendered.filter((x) => x.at === i), lost = missed.find((x) => x.at === i)
+    const inFilm = asCut && wins.length > 0 && film.length > 0
     // A block that stands shows each line as the film shows it; a block that doesn't, as it would stand: only 1 line trails after the
     // main word.
     const would = behindRoles(ordered.map((o) => ({ text: o.x.w, main: o.x.main }))), alone = would.map((r, n) => (r === 'ghost' && would.indexOf('ghost') !== n ? null : r))
-    const lines = ordered.map((o, n) => ({ w: o.text, role: wins.length ? shown.find((l) => plainWord(l.text) === plainWord(o.x.w))?.role ?? null : alone[n] }))
+    const roleOf = (o: (typeof ordered)[number], n: number): BehindRole | null => {
+      if (inFilm) {
+        const f = film.find((x) => plainWord(x.text) === plainWord(o.x.w))
+        return f ? ((f.role as BehindRole | undefined) ?? shown.find((l) => plainWord(l.text) === plainWord(o.x.w))?.role ?? null) : null
+      }
+      return wins.length ? shown.find((l) => plainWord(l.text) === plainWord(o.x.w))?.role ?? null : alone[n]
+    }
+    const lines = ordered.map((o, n) => ({ w: o.text, role: roleOf(o, n) }))
     const hand = (plan.behind ?? []).find((x) => x.at === i && x.d !== undefined), main = hand ? hand.d ?? null : blockMain(plan, i)
     // Short filler (que, und, the) is not offered; numbers are. A word that already stands in the block isn't offered again.
     const taken = new Set(own.flatMap((x) => x.w.split(/\s+/).map(plainWord))), seen = new Set<string>()
     const options = lines.length >= BEHIND.lines ? [] : said.map((x) => shownWord(x.w)).filter((x) => { const k = plainWord(x); if (!k || (k.length < 4 && !/\d/.test(k)) || seen.has(k) || taken.has(k)) return false; seen.add(k); return true })
     const blocked = (plan.broll ?? []).some((p) => p.at === i)
-    let state: NonNullable<PlanKeep['word']>['state'] = null
+    let state: NonNullable<PlanKeep['word']>['state'] = null, why: string | null = null
     if (own.length) {
-      if (wins.length) state = 'ok'
+      if (wins.length && asCut && lost && !film.length) { state = 'dropped'; why = lost.why }
+      else if (wins.length) state = 'ok'
       else if (blocked) state = 'picture'
       else {
         const solo = behindOf({ ...group, cut: { ...group.cut!, plan: { ...plan, behind: own } } }, parts, wordsOfClip)
         state = !solo.length ? 'missing' : solo[0].from < after ? 'title' : 'close'
       }
     }
-    // The picture from the finished film only while the film shows exactly these lines, each as what it is in the block.
+    // The picture from the finished film: as cut, whenever the film shows the block; after a change, only while the film shows exactly
+    // these lines, each as what it is in the block.
     const key = (l: { text: string; role?: string | null }) => `${plainWord(l.text)}:${l.role ?? ''}`
-    const film = rendered.filter((x) => x.at === i), roles = film.every((x) => x.role)
+    const roles = film.every((x) => x.role)
     const same = !!film.length && film.length === shown.length && shown.every((l) => film.some((x) => (roles ? key(x) === key(l) : plainWord(x.text) === plainWord(l.text))))
-    const frame = state === 'ok' && same ? wordFrame(userId, v.id, i) : null
+    const frame = state === 'ok' && (inFilm || same) ? wordFrame(userId, v.id, i) : null
     if (frame) want.add(frame)
-    return { lines, director: main === null ? null : shownWord(main), options, blocked, tone: wins[0]?.tone ?? 0, state, frame }
+    return { lines, director: main === null ? null : shownWord(main), options, blocked, tone: wins[0]?.tone ?? 0, state, why, frame }
   }
   const keeps: PlanKeep[] = keepList.map((k, i) => {
     const id = ids[k.clip], sent = textOf(k), mid = sent ? (sent.from + sent.to) / 2 : 0, at = timeOf(i, id, sent?.from)
@@ -303,7 +317,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     about: plan?.story?.about ?? '', read, beats: spans, track, rows,
     changed: siblings.some((x) => x.changed), rendering, editable: !!cut && order.status !== 'running' && !rendering, lang: order.lang,
     keeps, people: peopleOut, lane, narrow, screen: FORMATS[out.format as keyof typeof FORMATS] ? FORMATS[out.format as keyof typeof FORMATS].width / FORMATS[out.format as keyof typeof FORMATS].height : narrow, angleReady: angleReady(), angles: { count: done.length, usd: Math.round(done.reduce((n, j) => n + Number(j.usd), 0) * 100) / 100 },
-    words: wordsOn, blocks: standing.length,
+    words: wordsOn, blocks: keeps.filter((k) => k.word?.state === 'ok').length,
   }
 }
 
