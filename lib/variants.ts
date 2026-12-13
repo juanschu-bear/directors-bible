@@ -7,6 +7,7 @@ import { MEDIA_BUCKET, signedMediaUrl } from './media'
 import { validClipHeader } from './direct-upload-validation'
 import type { Json } from './supabase/database.types'
 import { accountClient } from './elevenlabs/account'
+import { withPlan } from './orders/bildplan'
 import { ElevenError } from './elevenlabs/client'
 import {
   clipRequest, fixNote, folderName, takeRequest, formatOf, musicRequest, musicTypes, postedEntry, thumbTypes, validMusicHeader, variantRequest, videoTypes,
@@ -95,17 +96,18 @@ export async function completeVariant(userId: string, id: string) {
 }
 
 export async function listVariants(projectId?: string) {
-  const { supabase } = await requireUser()
+  const { supabase, userId } = await requireUser()
   const id = await getProjectId(projectId)
   const { data, error } = await supabase.from('variants').select('*').eq('project_id', id).is('archived_at', null).neq('status', 'uploading').order('created_at', { ascending: false })
   if (error) throw error
+  const planned = await withPlan(userId, data.filter((v) => v.source === 'render'))
   return Promise.all(data.map(async (v) => ({
     id: v.id, title: v.title, hook: v.hook, format: v.format as '16:9' | '9:16' | '1:1', duration: Number(v.duration), subtitles: v.subtitles, musicLabel: v.music_label,
     source: v.source, status: v.status as 'new' | 'approved' | 'fix' | 'posted', fixNote: v.fix_note, fixedNote: v.fixed_note,
     posted: (Array.isArray(v.posted) ? v.posted : []) as unknown as PostedEntry[], createdAt: v.created_at,
     url: await signedMediaUrl(v.file_path, 3600), thumbUrl: await signedMediaUrl(v.thumbnail_path, 3600),
-    // A version the director cut has a picture plan that can be opened and changed.
-    bildplan: v.source === 'render' && !!(v.plan as { order?: unknown } | null)?.order,
+    // A version the director cut has a picture plan that can be opened and changed, once its cut is stored sentence by sentence.
+    bildplan: planned.has(v.id),
   })))
 }
 export type GalleryVariant = Awaited<ReturnType<typeof listVariants>>[number]

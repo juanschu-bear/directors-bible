@@ -242,7 +242,9 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
   async function understand() {
     setBusy('understand'); setError('')
     try {
-      const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds, wish, lang }))
+      // Understood again with the same material: the wish is still about that video. Other material makes it a new order.
+      const video = fromVideo.current && !items.length && fromVideo.current.clips.join('|') === picked.map((p) => p.id).join('|') ? fromVideo.current.variant : undefined
+      const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds, wish, lang, ...(video ? { variantId: video } : {}) }))
       setOrder(o); setSpec(o.spec); setTouched(false); setShelf(false); setStep('understood')
     } catch (e) { setError(e instanceof Error ? e.message : 'request_failed') } finally { setBusy('') }
   }
@@ -261,12 +263,14 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'request_failed') } finally { setBusy('') }
   }
-  function reset() { setStep('what'); setItems([]); setPicked([]); setWish(''); setOrder(null); setSpec(null); setError(''); setHeld(false); noteOn.current = null; wishRun.current++; keep.set(null) }
+  function reset() { setStep('what'); setItems([]); setPicked([]); setWish(''); setOrder(null); setSpec(null); setError(''); setHeld(false); noteOn.current = null; fromVideo.current = null; wishRun.current++; keep.set(null) }
 
   // A wish written on a finished video: the window opens with the video as its material, the wish in the field, and shows at once what
   // the director understood. While another order runs, that one stays in the window and says so; nothing is thrown away.
   // The note belongs to exactly the order that was understood from it: an order understood again from other material leaves it alone.
   const noteOn = useRef<{ variant: string; order: string } | null>(null)
+  // The video a wish is about and the material it brought: the director keeps what the wish doesn't name as that video has it.
+  const fromVideo = useRef<{ variant: string; clips: string[] } | null>(null)
   const [held, setHeld] = useState(false)
   const wishRun = useRef(0)
   const takeWish = useRef<(d: VideoWish) => void>(() => {})
@@ -280,7 +284,8 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
       .then(async ({ clips }) => {
         if (!mine()) return
         setPicked(clips)
-        const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds: clips.map((c) => c.id), wish: d.wish, lang }))
+        fromVideo.current = { variant: d.variantId, clips: clips.map((c) => c.id) }
+        const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds: clips.map((c) => c.id), wish: d.wish, lang, variantId: d.variantId }))
         if (!mine()) return
         setOrder(o); setSpec(o.spec); setTouched(false); setShelf(false); setStep('understood'); setBusy('')
         if (d.fromNote) noteOn.current = { variant: d.variantId, order: o.id }

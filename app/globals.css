@@ -2373,8 +2373,9 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
 .bp-note{margin:-8px 0 16px;font-size:.9rem;color:var(--teal);font-weight:600}
 .bp-note.bad{color:var(--coral)}
 .bp-hero{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:28px;align-items:start}
+.bp-hero.wide{grid-template-columns:minmax(0,400px) minmax(0,1fr)}
 .bp-phone{position:sticky;top:90px;border-radius:30px;padding:8px;background:linear-gradient(160deg,var(--surface2),var(--surface));box-shadow:var(--shadow);border:1px solid var(--line)}
-.bp-phone video,.bp-phone img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:23px;background:#000}
+.bp-phone video,.bp-phone img{display:block;width:100%;aspect-ratio:var(--ar,9/16);object-fit:contain;border-radius:23px;background:#000}
 .bp-head h1{font:700 clamp(30px,4.4vw,46px)/1.1 var(--display);letter-spacing:-.015em;margin:0}
 .bp-sub{color:var(--muted);margin-top:4px;font-size:1rem}
 .bp-about{margin-top:18px;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
@@ -2452,6 +2453,7 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
 @media (max-width:900px){
  .bp-hero{grid-template-columns:1fr}
  .bp-phone{position:static;max-width:240px}
+ .bp-hero.wide .bp-phone{max-width:none}
  .bp-beat{grid-template-columns:72px minmax(0,1fr) 96px}
  .bp-thumb{width:96px}
  .bp-acts,.bp-decide{grid-column:2/-1}

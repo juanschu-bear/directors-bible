@@ -249,3 +249,27 @@ test('a wish on a video of the director takes the clips somebody speaks in, with
   assert.deepEqual(partClips({ order: 'o' }), [])
   assert.deepEqual(partClips(null), [])
 })
+
+test('a wish on a finished video changes only what it names: format, length and captions stay as the video has them', async () => {
+  const { keepVideo } = await import('../lib/orders/shared')
+  const { understandPrompt } = await import('../lib/orders/prompt')
+  const from = { title: 'C9328, Video 5, 30 s, Quer 16:9', format: '16:9' as const, duration: 26, length: 30 as const, style: 'glow' as const }
+  // "Mach es kürzer, 20 Sekunden" under a landscape video: the model wrote 9:16 and another style without being asked.
+  const said = toSpec(understoodSchema.parse({ target: 'cut', formats: ['9:16'], length: 20, captions: ['board'], asked: { length: true } }), { musicIds: [], clips: 1 })
+  const kept = keepVideo(said, understoodSchema.parse({ asked: { length: true } }).asked, from, 1)
+  assert.deepEqual(kept.back, ['formats', 'captions'])
+  assert.deepEqual(kept.spec.formats, ['16:9'])
+  assert.equal(kept.spec.length, 20)
+  assert.deepEqual(kept.spec.captions, ['glow'])
+  // "Mach dieses Video auch im Hochformat": the wish names the format, so the new one stands.
+  const tall = toSpec(understoodSchema.parse({ target: 'cut', formats: ['9:16'], length: 30, captions: ['glow'], asked: { formats: true } }), { musicIds: [], clips: 1 })
+  assert.deepEqual(keepVideo(tall, { formats: true, length: false, captions: false }, from, 1), { spec: tall, back: [] })
+  // A video without captions keeps none; an older upload says nothing about length and style, so only its format is kept.
+  assert.deepEqual(keepVideo(said, { formats: false, length: true, captions: false }, { ...from, style: null }, 1).spec.captions, [])
+  const old = keepVideo(said, { formats: false, length: false, captions: false }, { title: 'x', format: '16:9', duration: 40 }, 1)
+  assert.deepEqual(old.back, ['formats'])
+  // The model is told which video the wish is about, and nothing about it without one.
+  const base = { lang: 'de' as const, wish: 'kürzer', clips: [{ name: 'C9328', duration: 300, width: 1920, height: 1080, summary: '', speech: true }], music: [], styleNames: {} }
+  assert.match(understandPrompt({ ...base, from }), /The finished video: "C9328, Video 5, 30 s, Quer 16:9", format 16:9, 26 s, length 30, captions glow\./)
+  assert.doesNotMatch(understandPrompt(base), /The finished video/)
+})

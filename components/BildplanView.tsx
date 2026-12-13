@@ -420,8 +420,8 @@ export function BildplanView({ plan, t, lang }: { plan: Bildplan; t: T; lang: st
         </div>
         {note && <p className={`bp-note${note.bad ? ' bad' : ''}`} role="status">{note.text}</p>}
 
-        <div className="bp-hero">
-          <div className="bp-phone">
+        <div className={`bp-hero${plan.screen > 1 ? ' wide' : ''}`}>
+          <div className="bp-phone" style={{ '--ar': String(plan.screen) } as CSSProperties}>
             {plan.video ? <video id="bp-video" src={plan.video} poster={plan.thumb ?? undefined} controls playsInline preload="metadata" /> : plan.thumb ? <img src={plan.thumb} alt={t.preview} /> : null}
           </div>
           <div className="bp-head">

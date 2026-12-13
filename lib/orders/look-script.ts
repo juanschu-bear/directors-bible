@@ -21,7 +21,7 @@ function analyse(ff, file, from = 0, dur = 0) {
   }
   lum.sort((a, b) => a - b)
   const q = (p) => lum[Math.min(lum.length - 1, Math.floor(p * lum.length))]
-  return { low: q(0.02), mid: q(0.5), high: q(0.985), mean: n ? [sr / n, sg / n, sb / n] : [0.18, 0.18, 0.18], chroma: chroma / (buf.length / 3) }
+  return { low: q(0.02), mid: q(0.5), upper: q(0.95), high: q(0.985), mean: n ? [sr / n, sg / n, sb / n] : [0.18, 0.18, 0.18], chroma: chroma / (buf.length / 3) }
 }
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
@@ -41,8 +41,47 @@ function hueOf(r, g, b) {
  * The colour table. Correction: a partial white balance (the room keeps some of its warmth) and an exposure that puts the middle
  * where faces read well. Grade: a filmic curve with a soft toe and highlights that roll off instead of clipping, cool shadows,
  * warm highlights, skin kept natural, colour lifted where it is weak.
+ *
+ * The grade goes on only as strongly as the clip carries it: the brightest parts of the clip (a white shirt, a face in a dark room) may
+ * get a little brighter and never burn out, and the middle never sinks much. How strongly is worked out from the clip's own light, so a
+ * clip that is already well lit keeps its light and only a flat or grey clip gets the whole grade.
  */
 function makeCube(stats, style = {}, size = 33) {
+  const grade = gradeOf(stats, style)
+  const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+  const strength = lightStrength(stats, (x) => luma(grade(x, x, x)))
+  const lines = ['TITLE "Director look"', 'LUT_3D_SIZE ' + size, 'DOMAIN_MIN 0 0 0', 'DOMAIN_MAX 1 1 1']
+  for (let bi = 0; bi < size; bi++) for (let gi = 0; gi < size; gi++) for (let ri = 0; ri < size; ri++) {
+    const r0 = ri / (size - 1), g0 = gi / (size - 1), b0 = bi / (size - 1)
+    const [r1, g1, b1] = grade(r0, g0, b0)
+    // The grade only part of the way: every colour moves from the clip's own towards the graded one by the strength the clip carries.
+    const r = clamp(mix(r0, r1, strength)), g = clamp(mix(g0, g1, strength)), b = clamp(mix(b0, b1, strength))
+    lines.push(r.toFixed(5) + ' ' + g.toFixed(5) + ' ' + b.toFixed(5))
+  }
+  return lines.join('\n') + '\n'
+}
+
+/**
+ * How much of the grade's light a clip takes, 0 to 1: as much as keeps its brightest parts under burning out and its middle from sinking.
+ * The clip's own light, in screen values: p50 the middle, p95 the bright parts (a shirt, a face), p99 the brightest (lamps, windows).
+ * Flat footage (grey blacks, dull whites, like a camera's flat profile) may be stretched much further: there the grade is the point.
+ */
+function lightStrength(stats, tone) {
+  const toG = (v) => Math.pow(v, 1 / 2.2)
+  const p50 = toG(stats.mid), p95 = toG(stats.upper ?? stats.high), p99 = toG(stats.high), p02 = toG(stats.low)
+  const flat = smooth(0.08, 0.18, p02) * (1 - smooth(0.78, 0.9, p99))
+  const at = (x, k) => mix(x, tone(x), k)
+  const ok = (k) =>
+    at(p99, k) <= Math.max(p99, Math.min(0.92, p99 + mix(0.05, 0.3, flat))) &&
+    at(p95, k) <= p95 + mix(0.07, 0.3, flat) &&
+    at(p50, k) >= p50 - 0.06
+  let k = 1
+  while (k > 0 && !ok(k)) k = Math.round((k - 0.02) * 100) / 100
+  return Math.max(0, k)
+}
+
+/** The grade itself for 1 colour, screen values in and out, at full strength. */
+function gradeOf(stats, style = {}) {
   let a = stats
   const s = { warmth: 0.6, contrast: 1.0, shadowsTeal: 1.0, highlightsWarm: 1.0, vibrance: 1.0, ...style }
   // Levels: grey blacks and dull whites (flat camera profiles, haze) are stretched to a real black and a real white.
@@ -62,9 +101,8 @@ function makeCube(stats, style = {}, size = 33) {
   const aces = (x) => (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)
   const top = Math.max(a.high * exposure * 2.0, 0.8)
   const norm = 1 / aces(top)
-  const lines = ['TITLE "Director look"', 'LUT_3D_SIZE ' + size, 'DOMAIN_MIN 0 0 0', 'DOMAIN_MAX 1 1 1']
-  for (let bi = 0; bi < size; bi++) for (let gi = 0; gi < size; gi++) for (let ri = 0; ri < size; ri++) {
-    let r = Math.pow(lv(ri / (size - 1)), 2.2), g = Math.pow(lv(gi / (size - 1)), 2.2), b = Math.pow(lv(bi / (size - 1)), 2.2)
+  return (r0, g0, b0) => {
+    let r = Math.pow(lv(r0), 2.2), g = Math.pow(lv(g0), 2.2), b = Math.pow(lv(b0), 2.2)
     r *= wb[0] * exposure; g *= wb[1] * exposure; b *= wb[2] * exposure
     r = clamp(aces(r) * norm); g = clamp(aces(g) * norm); b = clamp(aces(b) * norm)
     // Back to the screen's curve, then a gentle contrast around the middle.
@@ -84,18 +122,17 @@ function makeCube(stats, style = {}, size = 33) {
     const L2 = 0.2126 * r + 0.7152 * g + 0.0722 * b
     const calm = boost * (1 - 0.12 * skin)
     r = clamp(mix(L2, r, calm)); g = clamp(mix(L2, g, calm)); b = clamp(mix(L2, b, calm))
-    lines.push(r.toFixed(5) + ' ' + g.toFixed(5) + ' ' + b.toFixed(5))
+    return [r, g, b]
   }
-  return lines.join('\n') + '\n'
 }
 
 /**
- * The finish after the colour, as a piece of filter graph: a soft glow around the brightest parts (lamps, a white shirt), darker edges,
+ * The finish after the colour, as a piece of filter graph: a soft glow around the brightest parts (lamps, a white shirt), slightly darker edges,
  * a little crispness and a fine grain. Captions are burned in after this, so they stay clean.
  *
  * The glow is worked out on a picture a quarter of the size and scaled back up, and it only brightens: it is laid over the light of the
  * picture and leaves its colour as it is (laid over the colour planes it would tint the picture).
  */
-const finish = (w, h) => "split[fa][fb];[fb]scale=" + Math.round(w / 4) + ":" + Math.round(h / 4) + ",curves=all='0/0 0.7/0 1/1',gblur=sigma=10,scale=" + w + ":" + h + "[fg];[fa][fg]blend=c0_mode=screen:c0_opacity=0.25:c1_mode=normal:c1_opacity=1:c2_mode=normal:c2_opacity=1,vignette=a=PI/5.5:mode=forward,unsharp=3:3:0.4:3:3:0,noise=c0s=3:c0f=t"
+const finish = (w, h) => "split[fa][fb];[fb]scale=" + Math.round(w / 4) + ":" + Math.round(h / 4) + ",curves=all='0/0 0.7/0 1/1',gblur=sigma=10,scale=" + w + ":" + h + "[fg];[fa][fg]blend=c0_mode=screen:c0_opacity=0.25:c1_mode=normal:c1_opacity=1:c2_mode=normal:c2_opacity=1,vignette=a=PI/7:mode=forward,unsharp=3:3:0.4:3:3:0,noise=c0s=3:c0f=t"
 
 `
