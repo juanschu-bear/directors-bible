@@ -86,6 +86,29 @@ export async function orderOfVariant(userId: string, variantId: string) {
   return { v: current, order, index, out, gi, group: gi >= 0 ? order.plan!.groups[gi] : null }
 }
 
+/**
+ * The videos of a list that have a picture plan to open: a version the director cut and whose cut is stored sentence by sentence. Older
+ * versions, cut before the plan was kept, have none: the gallery doesn't offer them a plan that would stay empty.
+ */
+export async function withPlan(userId: string, rows: { id: string; plan: unknown }[]): Promise<Set<string>> {
+  const refs = rows.map((r) => ({ id: r.id, ref: (r.plan ?? null) as { order?: string; output?: string } | null })).filter((r) => typeof r.ref?.order === 'string')
+  const ids = [...new Set(refs.map((r) => r.ref!.order!))]
+  const out = new Set<string>()
+  if (!ids.length) return out
+  const { data, error } = await db().from('orders').select('id,outputs,plan').eq('user_id', userId).in('id', ids)
+  if (error) throw error
+  const orders = new Map((data as Pick<OrderRow, 'id' | 'outputs' | 'plan'>[]).map((o) => [o.id, o]))
+  for (const r of refs) {
+    const o = orders.get(r.ref!.order!)
+    if (!o?.plan) continue
+    let i = o.outputs.findIndex((x) => x.variantId === r.id)
+    if (i < 0) i = o.outputs.findIndex((x) => x.key === r.ref!.output)
+    const g = i >= 0 ? o.plan.groups.find((x) => keyOf(x) === keyOf(o.outputs[i])) : undefined
+    if (g?.cut) out.add(r.id)
+  }
+  return out
+}
+
 /** Where a picture comes from, as the plan shows it. */
 export function sourceOf(b: Picture, id: string | undefined, speaking: Set<string>): PlanSource {
   if (b.kind === 'graphic') return 'graf'
