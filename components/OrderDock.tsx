@@ -242,7 +242,9 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
   async function understand() {
     setBusy('understand'); setError('')
     try {
-      const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds, wish, lang }))
+      // Understood again with the same material: the wish is still about that video. Other material makes it a new order.
+      const video = fromVideo.current && !items.length && fromVideo.current.clips.join('|') === picked.map((p) => p.id).join('|') ? fromVideo.current.variant : undefined
+      const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds, wish, lang, ...(video ? { variantId: video } : {}) }))
       setOrder(o); setSpec(o.spec); setTouched(false); setShelf(false); setStep('understood')
     } catch (e) { setError(e instanceof Error ? e.message : 'request_failed') } finally { setBusy('') }
   }
@@ -261,12 +263,14 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
       }
     } catch (e) { setError(e instanceof Error ? e.message : 'request_failed') } finally { setBusy('') }
   }
-  function reset() { setStep('what'); setItems([]); setPicked([]); setWish(''); setOrder(null); setSpec(null); setError(''); setHeld(false); noteOn.current = null; wishRun.current++; keep.set(null) }
+  function reset() { setStep('what'); setItems([]); setPicked([]); setWish(''); setOrder(null); setSpec(null); setError(''); setHeld(false); noteOn.current = null; fromVideo.current = null; wishRun.current++; keep.set(null) }
 
   // A wish written on a finished video: the window opens with the video as its material, the wish in the field, and shows at once what
   // the director understood. While another order runs, that one stays in the window and says so; nothing is thrown away.
   // The note belongs to exactly the order that was understood from it: an order understood again from other material leaves it alone.
   const noteOn = useRef<{ variant: string; order: string } | null>(null)
+  // The video a wish is about and the material it brought: the director keeps what the wish doesn't name as that video has it.
+  const fromVideo = useRef<{ variant: string; clips: string[] } | null>(null)
   const [held, setHeld] = useState(false)
   const wishRun = useRef(0)
   const takeWish = useRef<(d: VideoWish) => void>(() => {})
@@ -280,7 +284,8 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
       .then(async ({ clips }) => {
         if (!mine()) return
         setPicked(clips)
-        const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds: clips.map((c) => c.id), wish: d.wish, lang }))
+        fromVideo.current = { variant: d.variantId, clips: clips.map((c) => c.id) }
+        const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds: clips.map((c) => c.id), wish: d.wish, lang, variantId: d.variantId }))
         if (!mine()) return
         setOrder(o); setSpec(o.spec); setTouched(false); setShelf(false); setStep('understood'); setBusy('')
         if (d.fromNote) noteOn.current = { variant: d.variantId, order: o.id }
@@ -441,10 +446,11 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
               }, { disabled: !spec.formats.includes(f) && !fits({ formats: [...spec.formats, f] }) }))}</div></div>}
               {spec.target === 'series' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.length}</b><div className="os-chips">{([60, 30, 15] as const).map((l) => chip(t.lengths[String(l) as keyof typeof t.lengths], spec.length === l, () => edit({ length: l })))}</div></div>}
               {spec.target === 'cut' && <div className="os-row" style={v({ '--c': 'var(--slate)' })}><b>{t.rows.lengths}</b><div>
-                <div className="os-chips">{(['full', 60, 30, 15] as const).map((l) => {
+                <div className="os-chips">{[...new Set<OrderLength>(['full', 60, 30, 15, ...lengthsOf(order.spec), ...lens])].sort((a, b) => (a === 'full' ? -1 : b === 'full' ? 1 : b - a)).map((l) => {
                   const on = lens.includes(l)
-                  // Several lengths like several formats: every video comes in each, the last one stays.
-                  return chip(t.lengths[String(l) as keyof typeof t.lengths], on, () => { const next = on ? lens.filter((x) => x !== l) : [...lens, l]; if (next.length) setLengths(next) }, { disabled: !on && !fits({ lengths: sortLengths([...lens, l]) }) })
+                  // Several lengths like several formats: every video comes in each, the last one stays. A length the director understood
+                  // that has no chip of its own (20 s) gets one, so the window shows what will be cut and it can be switched off and on again.
+                  return chip(t.lengths[String(l) as keyof typeof t.lengths] ?? `${l} s`, on, () => { const next = on ? lens.filter((x) => x !== l) : [...lens, l]; if (next.length) setLengths(next) }, { disabled: !on && !fits({ lengths: sortLengths([...lens, l]) }) })
                 })}</div>
                 {lens.length > 1 && <small className="os-numnote os-lennote">{t.lengthsNote}</small>}
               </div></div>}

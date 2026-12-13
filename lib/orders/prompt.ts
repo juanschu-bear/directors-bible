@@ -1,5 +1,5 @@
 import { CAPTION_INFO, CAPTION_STYLES } from '../series/captions'
-import type { Lang } from './shared'
+import type { FromVideo, Lang } from './shared'
 
 export const LANG_NAME: Record<Lang, string> = { de: 'German', en: 'English', es: 'Spanish' }
 
@@ -20,7 +20,7 @@ Targets:
 - "series": many short clips from the best moments of the material (when the wish asks for many reels, a series, clips from the best moments).
 - "gallery": only file the videos as finished versions, nothing is cut.
 Formats: "9:16" (vertical, reels, TikTok, shorts), "16:9" (landscape, YouTube, LinkedIn video, website), "1:1" (square). "hoch" means 9:16, "quer" means 16:9.
-Length: "full" keeps everything that carries; a number is the maximum seconds of a version (30, 60, 15 ...).
+Length: "full" keeps everything that carries; a number is the maximum seconds of a version (30, 60, 15 ...). A short video ("kurz", "kurzes Video", "short", "corto") without a number is 30 when the material is longer than 40 seconds.
 lengths: only when the wish asks for the same video in several lengths ("je 30 und 60 Sekunden", "una larga y una corta"): up to 4 of "full" or seconds, longest first; then length is the first of them. Each length is 1 more version of every video. Leave lengths out for 1 length.
 group: "each" makes versions of every clip on its own; "together" cuts the best of all clips into 1 film. Only matters with several clips.
 videos: how many different videos the director cuts (default 1), each with its own moments and its own first line. Formats, lengths and caption styles are versions of every video and do not count here: "2 Fassungen, hoch und quer" is videos 1 with 2 formats; "4 Videos, hoch und quer" is videos 4 with 2 formats; "3 Reels aus dem Interview" is videos 3. With group "each" the number counts per clip. At most 12, and videos × lengths × formats × caption styles at most 120.
@@ -33,10 +33,12 @@ music: the id of a listed track when the wish asks for music and 1 fits; otherwi
 count: for a series, how many clips (default 8).
 summary: 1 sentence in the user's language that says exactly what will be made, like a cutter repeating the order back, with the number of videos, their lengths and formats ("2 Videos für den Director's Cut, jedes in 30 und 60 Sekunden, Hoch 9:16 und Quer 16:9"). Name formats the way the user would ("Hoch 9:16 für Reels"). No promises about results.
 suggestions: the 3 caption styles that fit this material best, each with a reason of at most 8 words in the user's language ("passt, weil schnell gesprochen").
+asked: what the wish itself names: formats true when it names a format or a platform that has one (hoch, quer, Reels, YouTube ...), length true when it names a length or asks for shorter or longer, captions true when it names a caption style or asks for captions or none.
+A wish on a finished video: when the prompt names "The finished video", the wish changes that video. Everything the wish does not name stays as the video is: its format, its length, its caption style. "kürzer", "shorter", "más corto" without a number is a length clearly under the video's own. "auch im Hochformat", "also in landscape" means only the new format, because the video already exists in its own.
 Answer with 1 JSON object and nothing else:
-{"target":"cut","formats":["9:16"],"length":"full","group":"each","videos":1,"captions":["glow"],"pauses":true,"zoom":true,"broll":false,"behind":false,"music":null,"count":8,"summary":"...","suggestions":[{"style":"glow","why":"..."}]}`
+{"target":"cut","formats":["9:16"],"length":"full","group":"each","videos":1,"captions":["glow"],"pauses":true,"zoom":true,"broll":false,"behind":false,"music":null,"count":8,"summary":"...","suggestions":[{"style":"glow","why":"..."}],"asked":{"formats":true,"length":false,"captions":false}}`
 
-export function understandPrompt(o: { lang: Lang; wish: string; clips: { name: string; duration: number; width: number; height: number; summary: string; speech: boolean | null }[]; music: { id: string; name: string }[]; styleNames: Record<string, string> }) {
+export function understandPrompt(o: { lang: Lang; wish: string; clips: { name: string; duration: number; width: number; height: number; summary: string; speech: boolean | null }[]; music: { id: string; name: string }[]; styleNames: Record<string, string>; from?: FromVideo | null; correction?: string }) {
   return `User language: ${LANG_NAME[o.lang]}. Write summary and reasons in ${LANG_NAME[o.lang]}.
 
 Wish:
@@ -46,9 +48,13 @@ Clips (${o.clips.length}):
 ${o.clips.map((c, i) => `${i}. "${c.name}", ${c.duration.toFixed(1)} s, ${c.width}x${c.height}${c.speech === false ? ', no speech' : ''}${c.summary ? `, about: ${c.summary.slice(0, 300)}` : ''}`).join('\n')}
 
 Music tracks: ${o.music.length ? o.music.map((m) => `${m.id} "${m.name}"`).join('; ') : 'none'}
-
+${o.from ? `
+The finished video: "${o.from.title.slice(0, 120)}", format ${o.from.format}, ${o.from.duration.toFixed(0)} s${o.from.length !== undefined ? `, length ${o.from.length}` : ''}${o.from.style !== undefined ? `, captions ${o.from.style ?? 'none'}` : ''}. The clips above are the material it was cut from.
+` : ''}
 Caption styles:
-${styleList(o.styleNames)}`
+${styleList(o.styleNames)}${o.correction ? `
+
+${o.correction}` : ''}`
 }
 
 export const PLAN_SYSTEM = `You are the director of a video platform. You cut spoken material into finished videos. You get the transcript as numbered sentences per clip, the moments found in it, the other clips that can serve as pictures (archive clips belong to every project), the order, and how many different videos to cut.

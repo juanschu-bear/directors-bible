@@ -73,6 +73,8 @@ export const understoodSchema = z.object({
   count: z.number().catch(8),
   summary: z.string().catch(''),
   suggestions: z.array(z.object({ style: z.string(), why: z.string() })).catch([]),
+  /** What the wish itself names. A wish on a finished video changes only these; the rest stays as the video is. */
+  asked: z.object({ formats: z.boolean().catch(false), length: z.boolean().catch(false), captions: z.boolean().catch(false) }).catch({ formats: false, length: false, captions: false }),
 })
 
 /** The model's reading of the wish, made into a spec that is always valid. */
@@ -435,4 +437,27 @@ export function fitFor(clip: { width: number; height: number }, out: { width: nu
   if (outAr > clipAr + 0.1) return { fit: 'frame', x: 0.5 }
   if (outAr < clipAr - 0.1 && crop) return { fit: crop.mode, x: crop.x }
   return { fit: 'cover', x: 0.5 }
+}
+
+/** The finished video a wish is about: what it is now. length and style are undefined when the video doesn't say (an older upload). */
+export type FromVideo = { title: string; format: Format; duration: number; length?: OrderLength; style?: CaptionStyle | null }
+
+/**
+ * A wish on a finished video changes only what it names. The format, the length and the caption style the wish leaves alone stay as
+ * the video has them. Gives back the order and what had to be put back (empty when the model already kept them).
+ */
+export function keepVideo(spec: OrderSpec, asked: { formats: boolean; length: boolean; captions: boolean }, from: FromVideo, clips: number) {
+  const back: ('formats' | 'length' | 'captions')[] = []
+  let next = spec
+  if (spec.target !== 'gallery' && !asked.formats && (spec.formats.length !== 1 || spec.formats[0] !== from.format)) { next = { ...next, formats: [from.format] }; back.push('formats') }
+  if (spec.target === 'cut' && !asked.length && from.length !== undefined) {
+    const now = lengthsOf(next)
+    if (now.length !== 1 || now[0] !== from.length) { next = { ...next, length: from.length, lengths: undefined }; back.push('length') }
+  }
+  if (spec.target !== 'gallery' && !asked.captions && from.style !== undefined) {
+    const want = from.style ? [from.style] : []
+    // A series always carries captions: a video without them keeps whatever the series chose.
+    if (!(spec.target === 'series' && !want.length) && (next.captions.length !== want.length || next.captions.some((c, i) => c !== want[i]))) { next = { ...next, captions: want }; back.push('captions') }
+  }
+  return { spec: back.length ? fitSpec(next, clips) : spec, back }
 }

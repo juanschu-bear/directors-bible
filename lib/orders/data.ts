@@ -15,7 +15,8 @@ import { jsonOf, UNDERSTAND_SYSTEM, understandPrompt } from './prompt'
 import { beginCut } from '../cut-writer'
 import { orderOfVariant } from './bildplan'
 import { partClips, speakersOf } from './wish'
-import { DEFAULT_SPEC, fitSpec, orderSpec, outputsOf, toSpec, understoodSchema, type Lang, type OrderOutput, type OrderSpec } from './shared'
+import { DEFAULT_SPEC, fitSpec, keepVideo, ORDER_FORMATS, orderSpec, outputsOf, toSpec, understoodSchema, type FromVideo, type Lang, type OrderOutput, type OrderSpec } from './shared'
+import type { Format } from '../series/plan'
 
 const db = () => adminClient() as unknown as SupabaseClient
 const DICT = { de, en, es }
@@ -91,7 +92,16 @@ export async function materialOfVideo(userId: string, input: unknown) {
   return { clips: rows.map((c) => ({ id: c.id, name: c.name, folder: c.folder ?? '', duration: Number(c.duration), width: Number(c.width), height: Number(c.height), thumb: c.thumbnail_path ? links.get(c.thumbnail_path) ?? null : null })) }
 }
 
-const understandRequest = z.object({ projectId: z.uuid(), clipIds: z.array(z.uuid()).min(1).max(40), wish: z.string().trim().max(2000), lang: langOf })
+const understandRequest = z.object({ projectId: z.uuid(), clipIds: z.array(z.uuid()).min(1).max(40), wish: z.string().trim().max(2000), lang: langOf, variantId: z.uuid().optional() })
+
+/** The finished video a wish is about, as it is now: its format and length, and the caption style of the version it is. */
+async function fromVideo(userId: string, projectId: string, variantId: string): Promise<FromVideo | null> {
+  const { data: row, error } = await db().from('variants').select('id,title,format,duration,project_id').eq('id', variantId).eq('user_id', userId).maybeSingle()
+  if (error) throw error
+  if (!row || row.project_id !== projectId || !(ORDER_FORMATS as string[]).includes(String(row.format))) return null
+  const found = await orderOfVariant(userId, variantId)
+  return { title: String(row.title ?? ''), format: row.format as Format, duration: Number(row.duration) || 0, ...(found ? { length: found.out.length ?? 'full', style: found.out.style } : {}) }
+}
 
 /** Reads the wish with the model and writes the order down as understood. Nothing runs yet. */
 export async function understandOrder(userId: string, input: unknown, provider: AIProvider = new AnthropicProvider()) {
@@ -104,20 +114,34 @@ export async function understandOrder(userId: string, input: unknown, provider: 
   const { data: reads } = await db().from('clip_readings').select('clip_id,status,summary,words').in('clip_id', ordered.map((c) => c.id))
   const { data: music } = await db().from('music_tracks').select('id,name').eq('user_id', userId).eq('project_id', v.projectId).is('archived_at', null).limit(50)
   const tracks = (music ?? []).map((m) => ({ id: m.id as string, name: m.name as string }))
-  let spec: OrderSpec = { ...DEFAULT_SPEC, group: ordered.length > 1 ? 'together' : 'each' }
+  const from = v.variantId ? await fromVideo(userId, v.projectId, v.variantId) : null
+  let spec: OrderSpec = { ...DEFAULT_SPEC, group: ordered.length > 1 ? 'together' : 'each', ...(from ? { formats: [from.format] } : {}) }
   if (v.wish) {
-    const result = await provider.stream({
-      system: UNDERSTAND_SYSTEM,
-      prompt: understandPrompt({
-        lang: v.lang, wish: v.wish, music: tracks, styleNames: DICT[v.lang].series.styleNames as Record<string, string>,
-        clips: ordered.map((c) => { const r = (reads ?? []).find((x) => x.clip_id === c.id); return { name: c.name as string, duration: Number(c.duration), width: Number(c.width), height: Number(c.height), summary: r?.status === 'ready' ? String(r.summary ?? '') : '', speech: r?.status === 'ready' ? Array.isArray(r.words) && r.words.length > 0 : null } }),
-      }),
-      maxTokens: 1200,
-    }, () => {})
-    const answer = jsonOf(result.text) as Record<string, unknown> | null
-    // Only the length fields, no words of the wish: shows in the logs whether the model wrote the lengths the way the parser expects.
-    console.info('order understood lengths', JSON.stringify({ length: answer?.length ?? null, lengths: answer?.lengths ?? null }).slice(0, 200))
-    spec = toSpec(understoodSchema.parse(answer), { musicIds: tracks.map((t) => t.id), clips: ordered.length })
+    const clipInfo = ordered.map((c) => { const r = (reads ?? []).find((x) => x.clip_id === c.id); return { name: c.name as string, duration: Number(c.duration), width: Number(c.width), height: Number(c.height), summary: r?.status === 'ready' ? String(r.summary ?? '') : '', speech: r?.status === 'ready' ? Array.isArray(r.words) && r.words.length > 0 : null } })
+    const ask = async (correction?: string) => {
+      const result = await provider.stream({
+        system: UNDERSTAND_SYSTEM,
+        prompt: understandPrompt({ lang: v.lang, wish: v.wish, music: tracks, styleNames: DICT[v.lang].series.styleNames as Record<string, string>, clips: clipInfo, from, correction }),
+        maxTokens: 1200,
+      }, () => {})
+      const answer = jsonOf(result.text) as Record<string, unknown> | null
+      // Only the length fields, no words of the wish: shows in the logs whether the model wrote the lengths the way the parser expects.
+      console.info('order understood lengths', JSON.stringify({ length: answer?.length ?? null, lengths: answer?.lengths ?? null }).slice(0, 200))
+      const raw = understoodSchema.parse(answer)
+      return { raw, spec: toSpec(raw, { musicIds: tracks.map((t) => t.id), clips: ordered.length }) }
+    }
+    let got = await ask()
+    spec = got.spec
+    if (from) {
+      // A wish on a video changes only what it names. When the model changed more, it is asked once more with the video's own values,
+      // so its sentence says what will really be made; whatever it still changes is put back by hand.
+      const kept = keepVideo(got.spec, got.raw.asked, from, ordered.length)
+      if (kept.back.length) {
+        const own = { formats: `format ${from.format}`, length: `length ${from.length}`, captions: `captions ${from.style ?? 'none'}` }
+        got = await ask(`Correction: the wish does not name ${kept.back.join(', ')}, so the video keeps its own: ${kept.back.map((k) => own[k]).join(', ')}. Answer again with exactly these, and say them in the summary.`)
+        spec = keepVideo(got.spec, got.raw.asked, from, ordered.length).spec
+      }
+    }
   }
   const { data: row, error: ie } = await db().from('orders').insert({ user_id: userId, project_id: v.projectId, wish: v.wish, lang: v.lang, clip_ids: ordered.map((c) => c.id), spec }).select('id').single()
   if (ie) throw ie
