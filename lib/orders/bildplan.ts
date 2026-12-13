@@ -4,7 +4,7 @@ import { adminClient } from '../supabase/admin'
 import { MEDIA_BUCKET } from '../media'
 import { sentences, frameAt, type CutPlan, type Graphic, type OrderFrames, type OrderOutput, type OrderSpec, type Picture, type PictureForm } from './shared'
 import { behindOf, cutClipsOf, groupOf, wordFrame, type GroupCut, type OrderGroup, type OrderPlan } from './run'
-import { applyChange, applyKeepChange, beatSpans, peopleOf, personAt, plainWord, shownWord, ZOOMS, type KeepChange, type PictureChange } from './pictures'
+import { applyChange, applyKeepChange, beatSpans, behindRoles, blockMain, BEHIND, peopleOf, personAt, plainWord, shownWord, ZOOMS, type BehindRole, type KeepChange, type PictureChange } from './pictures'
 import { TITLE_SECONDS } from '../series/captions'
 import { FORMATS } from '../series/plan'
 import { angleReady } from '../higgsfield'
@@ -38,12 +38,13 @@ export type PlanKeep = {
   angle: { on: boolean; lag: number; thumb: string | null; video: string | null; frames: string[]; usd: number | null; seconds: number | null } | null
   making: boolean; failed: string | null
   /**
-   * The word behind the head in this sentence (null when the video has none): the word now ("" none), the director's word (null: the
-   * director chose none here), the words of the sentence that can stand, whether a picture over the sentence leaves no room for a word,
-   * whether the word stands in the cut and if not why, and the
-   * picture of it from the finished film when the film shows exactly this word.
+   * The word block of this sentence (null when the video has none): its lines in the order they are said, each with what it is in the
+   * block (null: the block stands, this line doesn't), the main word the director had chosen (null: the director chose no block here),
+   * the words of the sentence that can be added, whether a picture over the sentence leaves no room for a block, which of the 2 colours
+   * the block takes, whether it stands in the cut and if not why (dropped: the finished film couldn't set it, for the reason in why), and
+   * the picture of it from the finished film when the film shows exactly these lines.
    */
-  word: { w: string; director: string | null; options: string[]; blocked: boolean; state: 'ok' | 'picture' | 'title' | 'close' | 'missing' | null; frame: string | null } | null
+  word: { lines: { w: string; role: BehindRole | null }[]; director: string | null; options: string[]; blocked: boolean; tone: 0 | 1; state: 'ok' | 'picture' | 'title' | 'close' | 'missing' | 'dropped' | null; why: string | null; frame: string | null } | null
 }
 export type PlanPerson = { x: number; frame: string | null; count: number; from: number; to: number }
 export type Bildplan = {
@@ -52,8 +53,10 @@ export type Bildplan = {
   rows: PlanRow[]; changed: boolean; rendering: boolean; editable: boolean; lang: 'de' | 'en' | 'es'
   keeps: PlanKeep[]; people: PlanPerson[]; lane: { from: number; to: number; who: number | 'room' | 'one' }[]; narrow: number; screen: number
   angleReady: boolean; angles: { count: number; usd: number }
-  /** Words behind the head are on for this video: the order asked for them, or the plan has some. */
+  /** Word blocks behind the head are on for this video: the order asked for them, or the plan has some. */
   words: boolean
+  /** How many word blocks stand in the cut as it is now. */
+  blocks: number
 }
 
 export type OrderRow = { id: string; user_id: string; project_id: string; status: string; lang: 'de' | 'en' | 'es'; spec: OrderSpec; plan: OrderPlan | null; outputs: OrderOutput[]; updated_at: string }
@@ -76,7 +79,7 @@ export async function orderOfVariant(userId: string, variantId: string) {
   if (index < 0) return null
   const out = order.outputs[index]
   const gi = order.plan?.groups.findIndex((g) => keyOf(g) === keyOf(out)) ?? -1
-  type V = { id: string; plan: { words?: { at: number; text: string }[] } | null; title: string; format: string; duration: number; thumbnail_path: string | null; file_path: string }
+  type V = { id: string; plan: { words?: { at: number; text: string; role?: string }[]; missed?: { at: number; why: string }[] } | null; title: string; format: string; duration: number; thumbnail_path: string | null; file_path: string }
   // After a new cut the version is another video: the plan shows and plays that one, even when it was opened from the old one.
   let current = v as V
   if (out.variantId && out.variantId !== variantId) {
@@ -189,32 +192,64 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     const j = parts.findIndex((p) => group?.sources[p.source] === id && from >= p.from - 0.1 && from < p.to)
     return j >= 0 ? starts[j] + Math.max(0, from - parts[j].from) : null
   }
-  // Words behind the head: where each stands in this cut, and for a word that does not stand, why.
+  // Word blocks behind the head: where each stands in this cut, what every line is in it, and for a block that does not stand, why.
   const wordsOn = !!order.spec.behind || !!plan?.behind?.some((b) => b.w)
   const wordsOfClip = (id: string) => reads.find((r) => r.clip_id === id)?.words ?? []
   const after = group?.title ? TITLE_SECONDS : 0
   const standing = group && plan ? behindOf(group, parts, wordsOfClip, after) : []
-  const rendered = v.plan?.words ?? []
+  const rendered = v.plan?.words ?? [], missed = v.plan?.missed ?? []
+  // While nothing was changed since the cut, the finished film says what stands: a line the room above the head had no space for, or a
+  // block the film couldn't set, is shown as missing. After a change the plan shows what the next cut will make.
+  const asCut = !order.outputs.some((x) => keyOf(x) === keyOf(out) && x.changed)
   const wordOf = (i: number): PlanKeep['word'] => {
     if (!wordsOn || !plan || !group) return null
-    const b = plan.behind?.find((x) => x.at === i), w = b?.w ? shownWord(b.w) : ''
-    const director = b ? (b.d !== undefined ? (b.d ? shownWord(b.d) : null) : w || null) : null
-    // Short filler (que, und, the) is not offered; numbers are.
-    const sent = textOf(plan.keep[i]), seen = new Set<string>()
-    const options = (sent?.words ?? []).map((x) => shownWord(x.w)).filter((x) => { const k = plainWord(x); if ((k.length < 4 && !/\d/.test(k)) || seen.has(k)) return false; seen.add(k); return true })
-    let state: NonNullable<PlanKeep['word']>['state'] = null
-    if (w) {
-      if (standing.some((x) => x.at === i)) state = 'ok'
-      else if ((plan.broll ?? []).some((p) => p.at === i)) state = 'picture'
+    const own = (plan.behind ?? []).filter((x) => x.at === i && plainWord(x.w)), said = textOf(plan.keep[i])?.words ?? []
+    // Where a line is said in its sentence: the plan lists the lines in that order and shows them as they are said. A line that is no
+    // longer said there goes last.
+    const where = (w: string) => {
+      const want = w.split(/\s+/).map(plainWord).filter(Boolean)
+      const n = said.findIndex((_, j) => want.every((x, k) => said[j + k] && plainWord(said[j + k].w) === x))
+      return { n: n < 0 ? Infinity : n, text: n < 0 ? shownWord(w) : shownWord(said.slice(n, n + want.length).map((x) => x.w).join(' ')) }
+    }
+    const ordered = own.map((x) => ({ x, ...where(x.w) })).sort((a, b) => a.n - b.n)
+    const wins = standing.filter((x) => x.lines.some((l) => l.at === i))
+    const shown = wins.flatMap((x) => x.lines).filter((l) => l.at === i)
+    const film = rendered.filter((x) => x.at === i), lost = missed.find((x) => x.at === i)
+    const inFilm = asCut && wins.length > 0 && film.length > 0
+    // A block that stands shows each line as the film shows it; a block that doesn't, as it would stand: only 1 line trails after the
+    // main word.
+    const would = behindRoles(ordered.map((o) => ({ text: o.x.w, main: o.x.main }))), alone = would.map((r, n) => (r === 'ghost' && would.indexOf('ghost') !== n ? null : r))
+    const roleOf = (o: (typeof ordered)[number], n: number): BehindRole | null => {
+      if (inFilm) {
+        const f = film.find((x) => plainWord(x.text) === plainWord(o.x.w))
+        return f ? ((f.role as BehindRole | undefined) ?? shown.find((l) => plainWord(l.text) === plainWord(o.x.w))?.role ?? null) : null
+      }
+      return wins.length ? shown.find((l) => plainWord(l.text) === plainWord(o.x.w))?.role ?? null : alone[n]
+    }
+    const lines = ordered.map((o, n) => ({ w: o.text, role: roleOf(o, n) }))
+    const hand = (plan.behind ?? []).find((x) => x.at === i && x.d !== undefined), main = hand ? hand.d ?? null : blockMain(plan, i)
+    // Short filler (que, und, the) is not offered; numbers are. A word that already stands in the block isn't offered again.
+    const taken = new Set(own.flatMap((x) => x.w.split(/\s+/).map(plainWord))), seen = new Set<string>()
+    const options = lines.length >= BEHIND.lines ? [] : said.map((x) => shownWord(x.w)).filter((x) => { const k = plainWord(x); if (!k || (k.length < 4 && !/\d/.test(k)) || seen.has(k) || taken.has(k)) return false; seen.add(k); return true })
+    const blocked = (plan.broll ?? []).some((p) => p.at === i)
+    let state: NonNullable<PlanKeep['word']>['state'] = null, why: string | null = null
+    if (own.length) {
+      if (wins.length && asCut && lost && !film.length) { state = 'dropped'; why = lost.why }
+      else if (wins.length) state = 'ok'
+      else if (blocked) state = 'picture'
       else {
-        const alone = behindOf({ ...group, cut: { ...group.cut!, plan: { ...plan, behind: [{ at: i, w }] } } }, parts, wordsOfClip)
-        state = !alone.length ? 'missing' : alone[0].from < after ? 'title' : 'close'
+        const solo = behindOf({ ...group, cut: { ...group.cut!, plan: { ...plan, behind: own } } }, parts, wordsOfClip)
+        state = !solo.length ? 'missing' : solo[0].from < after ? 'title' : 'close'
       }
     }
-    const shot = rendered.find((x) => x.at === i && plainWord(x.text) === plainWord(w))
-    const frame = w && shot ? wordFrame(userId, v.id, i) : null
+    // The picture from the finished film: as cut, whenever the film shows the block; after a change, only while the film shows exactly
+    // these lines, each as what it is in the block.
+    const key = (l: { text: string; role?: string | null }) => `${plainWord(l.text)}:${l.role ?? ''}`
+    const roles = film.every((x) => x.role)
+    const same = !!film.length && film.length === shown.length && shown.every((l) => film.some((x) => (roles ? key(x) === key(l) : plainWord(x.text) === plainWord(l.text))))
+    const frame = state === 'ok' && (inFilm || same) ? wordFrame(userId, v.id, i) : null
     if (frame) want.add(frame)
-    return { w, director, options, blocked: (plan.broll ?? []).some((p) => p.at === i), state, frame }
+    return { lines, director: main === null ? null : shownWord(main), options, blocked, tone: wins[0]?.tone ?? 0, state, why, frame }
   }
   const keeps: PlanKeep[] = keepList.map((k, i) => {
     const id = ids[k.clip], sent = textOf(k), mid = sent ? (sent.from + sent.to) / 2 : 0, at = timeOf(i, id, sent?.from)
@@ -282,7 +317,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     about: plan?.story?.about ?? '', read, beats: spans, track, rows,
     changed: siblings.some((x) => x.changed), rendering, editable: !!cut && order.status !== 'running' && !rendering, lang: order.lang,
     keeps, people: peopleOut, lane, narrow, screen: FORMATS[out.format as keyof typeof FORMATS] ? FORMATS[out.format as keyof typeof FORMATS].width / FORMATS[out.format as keyof typeof FORMATS].height : narrow, angleReady: angleReady(), angles: { count: done.length, usd: Math.round(done.reduce((n, j) => n + Number(j.usd), 0) * 100) / 100 },
-    words: wordsOn,
+    words: wordsOn, blocks: keeps.filter((k) => k.word?.state === 'ok').length,
   }
 }
 
@@ -312,7 +347,7 @@ export async function rebuildVideo(userId: string, o: OrderRow, gi: number, plan
   const next = groupOf({ ...o.spec, broll: true }, plan, list, cutClips, ex, cut.limit, { clips: g.clips, video: g.video, length: g.length })
   const groups = o.plan!.groups.map((x, i) => (i === gi ? next : x))
   // Only a change the film shows asks for a new cut; a gap that keeps its graphic looks the same.
-  const said = (p: CutPlan) => (p.behind ?? []).filter((b) => b.w).map((b) => [b.at, plainWord(b.w)])
+  const said = (p: CutPlan) => (p.behind ?? []).filter((b) => b.w).map((b) => JSON.stringify([b.at, plainWord(b.w), !!b.main])).sort()
   const shows = JSON.stringify([next.parts, next.sources, said(plan)]) !== JSON.stringify([g.parts, g.sources, g.cut ? said(g.cut.plan) : []])
   return { plan: { ...o.plan!, groups }, outputs: o.outputs.map((x) => (shows && keyOf(x) === keyOf(g) ? { ...x, changed: true } : x)) }
 }
@@ -342,11 +377,12 @@ export async function changeKeep(userId: string, variantId: string, keep: number
     const g = o.plan!.groups[gi]
     if (!g?.cut) throw new Error('plan_missing')
     if (o.outputs.some((x) => keyOf(x) === keyOf(g) && (x.status === 'queued' || x.status === 'rendering'))) throw new Error('order_rendering')
-    // A word behind the head must be said in its sentence: only there the film can show it.
-    if (change.kind === 'word' && change.w.trim()) {
+    // Every line of a word block must be said in its sentence, word after word as it stands: only there the film can show it.
+    if (change.kind === 'words' && change.lines.length) {
       const { cutClips } = await cutClipsOf(userId, g.cut, g.extras ?? {})
-      const k = g.cut.plan.keep[keep], s = k ? cutClips[k.clip]?.sentences[k.s] : undefined
-      if (!s?.words.some((w) => plainWord(w.w) === plainWord(change.w))) throw new Error('word_missing')
+      const k = g.cut.plan.keep[keep], words = (k ? cutClips[k.clip]?.sentences[k.s]?.words : undefined) ?? []
+      const said = (line: string) => { const want = line.split(/\s+/).map(plainWord).filter(Boolean); return want.length > 0 && words.some((_, j) => want.every((x, n) => words[j + n] && plainWord(words[j + n].w) === x)) }
+      if (!change.lines.every((l) => said(l.w))) throw new Error('word_missing')
     }
     return rebuildVideo(userId, o, gi, applyKeepChange(g.cut.plan, keep, change))
   })
