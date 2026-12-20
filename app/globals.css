@@ -2635,6 +2635,32 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
 .wb-note.word{color:var(--teal)}
 .wb-flag.word{top:auto;bottom:4px;right:4px;display:grid;place-items:center;width:16px;height:14px;border-radius:5px;background:var(--teal);box-shadow:0 0 0 2px rgba(0,0,0,.35)}
 .wb-flag.word::after{content:"A";font:800 9px/1 var(--display);color:var(--bg)}
+/* The word block of a sentence: its lines as they stand behind the head, on a dark plate in both themes, each in its own size and colour */
+.wb-block .wb-lines{list-style:none;margin:0 0 16px;padding:8px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;border-radius:18px;background:linear-gradient(160deg,#17191d,#0c0d10);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px -18px rgba(0,0,0,.6)}
+.wb-line{--hero:#ffd91a;--heroedge:#c47800;--num:#ff5fdc;--numedge:#8c1076;display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;padding:4px 6px 4px 14px;border-radius:12px}
+.wb-block.t1 .wb-line{--hero:#ff5fdc;--heroedge:#8c1076;--num:#ffd91a;--numedge:#c47800}
+.wb-line.hero{background:color-mix(in oklab,var(--hero) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--hero) 28%,transparent)}
+.wb-lw{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 1.05rem/1.15 var(--display);letter-spacing:-.01em;color:#fff;text-shadow:1px 1.5px 0 #9aa0ac}
+.wb-line.num .wb-lw{font-weight:900;font-size:1.55rem;color:var(--num);text-shadow:1.5px 2px 0 var(--numedge)}
+.wb-line.hero .wb-lw{font-weight:900;font-style:italic;font-size:1.75rem;color:var(--hero);text-shadow:1.5px 2.5px 0 var(--heroedge)}
+.wb-line.ghost .wb-lw{font-size:.98rem;color:rgba(255,255,255,.5);text-shadow:none}
+.wb-line.out .wb-lw{font-size:.98rem;color:rgba(255,255,255,.32);text-shadow:none;text-decoration:line-through;text-decoration-color:rgba(255,255,255,.25)}
+.wb-role{flex:none;font:600 .72rem var(--body);color:rgba(255,255,255,.55)}
+.wb-line .wb-dmark{flex:none;background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:rgba(255,255,255,.75)}
+.wb-mainbtn{flex:none;min-height:44px;padding:0 14px;border-radius:99px;border:1.5px solid rgba(255,255,255,.22);background:transparent;color:#fff;font:600 .8rem var(--body);cursor:pointer;transition:background .18s,border-color .18s,transform .14s cubic-bezier(.2,.8,.2,1)}
+.wb-mainbtn .wb-mshort{display:none}
+.wb-mainbtn:hover:not([disabled]){border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.06)}
+.wb-mainbtn:active,.wb-x:active{transform:scale(.96)}
+.wb-mainbtn.on{background:var(--hero);border-color:var(--hero);color:#1c1500;cursor:default}
+.wb-mainbtn[disabled]:not(.on),.wb-x[disabled]{opacity:.45;cursor:default}
+.wb-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:rgba(255,255,255,.8);cursor:pointer;transition:background .18s,transform .14s cubic-bezier(.2,.8,.2,1)}
+.wb-x:hover:not([disabled]){background:rgba(255,255,255,.14)}
+.wb-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.wb-mainbtn:focus-visible,.wb-x:focus-visible{outline:2px solid var(--hero);outline-offset:2px}
+.wb-addcap{margin:0 0 8px;font:700 .84rem var(--display);color:var(--ink)}
+.wb-block .wb-wopt{letter-spacing:0;font-weight:600}
+@media (max-width:560px){.wb-role,.wb-line .wb-dmark,.wb-mainbtn .wb-mlong{display:none}.wb-mainbtn .wb-mshort{display:inline}.wb-line{padding-left:12px;gap:6px}.wb-mainbtn{padding:0 12px;font-size:.76rem}.wb-x{width:40px;height:44px;border-radius:14px}.wb-lw{font-size:1rem}.wb-line.hero .wb-lw{font-size:1.35rem}.wb-line.num .wb-lw{font-size:1.3rem}}
+@media (prefers-reduced-motion:reduce){.wb-mainbtn,.wb-x{transition:none}}
 .wb-beatmark{position:relative;width:0}
 .wb-beatmark span{position:absolute;top:-26px;left:-4px;white-space:nowrap;font-size:.72rem;font-weight:700;padding-left:8px;border-left:2px solid currentColor;line-height:1;color:var(--c)}
 .wb-cutmark{position:relative;z-index:2;width:2px;margin:0 4px;align-self:stretch;background:repeating-linear-gradient(to bottom,var(--ink) 0 6px,transparent 6px 11px)}

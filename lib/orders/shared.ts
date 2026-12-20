@@ -218,13 +218,14 @@ export const keepSchema = z.object({
 })
 export type Keep = z.infer<typeof keepSchema>
 
-/** The plan the model writes for 1 version: which sentences stay in which order, where to move in on the speaker, where a picture covers the speaker. */
 /**
- * 1 word behind the head: the word as it is said in kept sentence `at`; "" when the sentence has none (after it was taken out by hand).
- * d is what the director had chosen, kept from the first change by hand on (null: the director had chosen none there).
+ * 1 line of a word block behind the head: kept sentence `at`, the words as they are said there ("" when the sentence has no block, after it
+ * was taken out by hand), and whether it is the main word of its block. A sentence holds 1 block. d is the main word the director had
+ * chosen in the sentence, kept on every line of it from the first change by hand on (null: the director had chosen no block there).
  */
-export const behindSchema = z.object({ at: z.number().int().min(0), w: z.string().trim().max(40).catch(''), d: z.string().max(40).nullable().optional().catch(undefined) })
+export const behindSchema = z.object({ at: z.number().int().min(0), w: z.string().trim().max(40).catch(''), d: z.string().max(40).nullable().optional().catch(undefined), main: z.boolean().optional().catch(undefined) })
 export type Behind = z.infer<typeof behindSchema>
+/** The plan the model writes for 1 version: which sentences stay in which order, where to move in on the speaker, where a picture covers the speaker. */
 export const cutPlanSchema = z.object({
   title: z.string().max(70).catch(''),
   keep: z.array(keepSchema).min(1).max(400),
@@ -234,7 +235,7 @@ export const cutPlanSchema = z.object({
   crop: z.array(z.object({ clip: z.number().int().min(0), mode: z.enum(['cover', 'frame']), x: z.number().min(0).max(1) })).max(40).catch([]),
   /** Indexes into keep, most important first: shorter versions keep the first ones that fit. */
   rank: z.array(z.number().int().min(0)).max(400).optional().catch(undefined),
-  /** Words behind the head: the word of kept sentence `at` that stands big between the room and the speaker. */
+  /** Word blocks behind the head: the lines of each kept sentence that stand big between the room and the speaker. */
   behind: z.array(behindSchema).max(60).optional().catch(undefined),
 })
 export type CutPlan = z.infer<typeof cutPlanSchema>

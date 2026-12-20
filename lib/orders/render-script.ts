@@ -112,21 +112,29 @@ ${behindCode}
   fc+=';['+a+']'+lift+'afade=t=in:d=0.012,afade=t=out:st='+Math.max(0,d-0.016).toFixed(3)+':d=0.015[a]';
   // A piece that gets a word behind the head is kept without loss first: it is encoded once more after the word is laid in.
   const later=behind.some((w)=>w.part===i);
-  args.push('-filter_complex',fc,'-map','[v]','-map','[a]','-t',String(d),'-c:v','libx264','-preset','ultrafast',...(later?['-qp','0']:['-crf','16']),'-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-ac','2','-y',later?'part'+i+'.full.mp4':'part'+i+'.mp4');
+  // The finish (glow, darker edges, grain) belongs to the picture, so it comes before the word blocks: their letters stay clean on top of it.
+  if(p.look)fc+=';[v]'+finish(W,H)+'[vf]';
+  args.push('-filter_complex',fc,'-map',p.look?'[vf]':'[v]','-map','[a]','-t',String(d),'-c:v','libx264','-preset','ultrafast',...(later?['-qp','0']:['-crf','16']),'-pix_fmt','yuv420p','-c:a','aac','-ar','48000','-ac','2','-y',later?'part'+i+'.full.mp4':'part'+i+'.mp4');
   run(args);
   say({k:'part',i});
  });
  // The words behind the head, piece by piece. A word that cannot stand well (nobody in the frame, the head too high for a word above it)
  // is left out; if the cutting out fails, the piece goes on without its words and the film is still made.
- const words=[];
+ const words=[],stood=new Set();
  for(let i=0;i<p.parts.length;i++){
   const wins=behind.filter((w)=>w.part===i);if(!wins.length)continue;
   let res;
-  try{res=await behindPiece(ff,'part'+i+'.full.mp4','part'+i+'.mp4',wins.map((w)=>({from:w.from-starts[i],to:w.to-starts[i],text:w.text})),W,H)}
+  // A group as an order from before the groups wrote it: 1 word, 1 line.
+  const linesOf=(w)=>w.lines&&w.lines.length?w.lines:[{at:w.at,text:w.text,t:w.from+0.06,role:'hero'}];
+  try{res=await behindPiece(ff,'part'+i+'.full.mp4','part'+i+'.mp4',wins.map((w)=>({from:w.from-starts[i],to:w.to-starts[i],tone:w.tone||0,lines:linesOf(w).map((l)=>({text:String(l.text).toLowerCase(),t:l.t-starts[i],role:l.role||'lead'}))})),W,H)}
   catch(e){console.error('behind_failed',String(e&&e.message||e));res=wins.map(()=>({shown:false,why:'error'}));run(['-i','part'+i+'.full.mp4','-map','0','-c:v','libx264','-preset','ultrafast','-crf','16','-pix_fmt','yuv420p',...behindTags(ff,'part'+i+'.full.mp4').args,'-c:a','copy','-y','part'+i+'.mp4'])}
-  wins.forEach((w,j)=>words.push({at:w.at,text:w.text,from:w.from,to:w.to,...res[j]}));
-  say({k:'behind',n:res.filter((x)=>x.shown).length});
+  // Every line is told on its own, as it really came out: the plan shows each sentence its block, and a line the room above the head had
+  // no space for is told as left out. All lines of a group share its picture, taken when the last one stands. A line that stands takes
+  // its words out of the running word; a line that doesn't keeps them there.
+  wins.forEach((w,j)=>{const ls=linesOf(w),r=res[j],shot=Math.min(w.to-0.15,ls[ls.length-1].t+0.5),g=behind.indexOf(w);ls.forEach((l,n)=>{const ok=!!r.shown&&(!r.kept||r.kept.includes(n));if(ok)stood.add('b'+g+'.'+n);words.push({at:l.at,text:l.text,role:l.role||'hero',from:w.from,to:w.to,shot,shown:ok,...(ok?{}:{why:r.shown?'layout':r.why})})})});
+  say({k:'behind',n:wins.reduce((n,w,j)=>n+(res[j].shown?(res[j].kept||linesOf(w)).length:0),0)});
  }
+ if(p.ass&&stood.size)fs.writeFileSync('subs.ass',p.ass.split('\n').filter((l)=>!(l.startsWith('Dialogue:')&&stood.has(l.split(',')[4]))).join('\n'));
  fs.writeFileSync('list.txt',p.parts.map((_,i)=>"file 'part"+i+".mp4'").join('\n'));
  run(['-f','concat','-safe','0','-i','list.txt','-c','copy','-y','joined.mp4']);
  say({k:'joined'});
@@ -162,8 +170,8 @@ ${behindCode}
  }
  if(fx>=0){audio+=';['+fx+':a]volume=0.8[fx];['+bed+'][fx]amix=inputs=2:duration=first:normalize=0[fm]';bed='fm'}
  audio+=';['+bed+']loudnorm=I=-14:TP=-1.5:LRA=11[a]';
- // After the colour comes the finish; graphics and captions are burned in last, so they stay clean.
- const vchain='[0:v]'+(p.look?finish(W,H):'null')+(p.gfx?',subtitles=gfx.ass:fontsdir=fonts':'')+(p.ass?',subtitles=subs.ass:fontsdir=fonts':'')+'[v]';
+ // Graphics and captions are burned in last, so they stay clean; the finish is already in every piece.
+ const vchain='[0:v]null'+(p.gfx?',subtitles=gfx.ass:fontsdir=fonts':'')+(p.ass?',subtitles=subs.ass:fontsdir=fonts':'')+'[v]';
  args.push('-filter_complex',vchain+';'+audio,'-map','[v]','-map','[a]','-t',D.toFixed(3),'-c:v','libx264','-preset','veryfast','-crf','20','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart','-y','clip.mp4');
  say({k:'finish',caps:!!p.ass,music:!!p.music});
  await runLive(args,(sec)=>say({k:'burn',t:Math.round(sec*10)/10}));
@@ -181,9 +189,11 @@ ${behindCode}
   await put(frames[i],'f'+i+'.jpg','image/jpeg');
  }
  // Every word that stands, as it looks in the finished film: the picture the plan shows for its sentence.
+ const sent=new Set();
  for(const w of words){
-  const u=(p.wordUploads||[]).find((x)=>x.at===w.at);if(!w.shown||!u)continue;
-  run(['-ss',Math.min(D-0.05,w.from+Math.min(0.6,(w.to-w.from)/2)).toFixed(2),'-i','clip.mp4','-frames:v','1','-vf','scale=720:-2','-q:v','3','-y','w'+w.at+'.jpg']);
+  const u=(p.wordUploads||[]).find((x)=>x.at===w.at);if(!w.shown||!u||sent.has(w.at))continue;
+  sent.add(w.at);
+  run(['-ss',Math.max(0,Math.min(D-0.05,w.shot)).toFixed(2),'-i','clip.mp4','-frames:v','1','-vf','scale=720:-2','-q:v','3','-y','w'+w.at+'.jpg']);
   await put(u.url,'w'+w.at+'.jpg','image/jpeg');
  }
  fs.writeFileSync('result.json',JSON.stringify({bytes:fs.statSync('clip.mp4').size,duration:Math.round(D*100)/100,lufs:loud(['-i','clip.mp4']),words}));
