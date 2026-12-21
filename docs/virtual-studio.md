@@ -23,3 +23,17 @@ New projects offer 16:9, 9:16 or 1:1. Existing project settings determine camera
 The local assistant uses German, English and Spanish keywords in shot cues, action, description and purpose. Review the recommendation per shot. Applying it keeps your edited duration. Scripted camera moves take precedence. Lighting affects only the schematic stage. Transitions are editorial notes, including an audio lead when the next shot contains dialogue. Playback uses straight cuts. The JSON rig carries light and cut identifiers when set. The Blender importer uses camera frames only.
 
 The estimate covers one clip attempt per configured block using project catalogue prices. Original timings retain the planned generation duration. Editing duration recalculates the model minimum, rounding or discrete length. A missing rate or an oversized block prevents a combined total. The estimate excludes retries, audio and stills. It never submits a job.
+
+## Two silent preview movies
+
+**Browser.** Choose the MP4 preview in Virtual Studio. Keep the tab open, then use Save MP4. This renders the same Three.js stage at 24 fps with the project's framing, including manual edits. No references or stills are embedded. The video stays in browser memory until a rig changes or the studio closes. Use a short selection on memory-constrained devices. Requires WebGL 2 and a WebCodecs AVC encoder. Cancel stops the render. JSON export remains available without those APIs.
+
+**Local Blender.** With Python 3.10+, Blender 4.3, FFmpeg (libx264, nlmeans) and ffprobe on PATH, run from the project root:
+
+```sh
+python3 scripts/render-previs.py directors-os-camera.json preview.mp4
+```
+
+This optional Cycles test uses a brass sculpture in an architectural set. The subject differs from the Three.js mannequin. It uses the same camera track and light cues. Neither stage reconstructs a location. The command renders frames in a temporary directory beside the destination, filters sample noise, and checks H.264, frame count, 24 fps and aspect ratio before publishing to a new file. The volume must support hard links. Default scale 30 is for quick motion tests. Use --scale 50 or --scale 100 for larger renders at higher compute and disk cost. No remote rendering, uploads, audio, or video generation services are involved.
+
+Run the optional integration test with RUN_BLENDER_TEST=1 npm test on a machine with these tools.

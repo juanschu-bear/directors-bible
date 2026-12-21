@@ -6,6 +6,7 @@ import { direction, budget, type BudgetBlock } from '@/lib/direction'
 import type { ModelSpec } from '@/lib/buzzy/contracts'
 import type { createStage } from '@/lib/studio-scene'
 import type de from '@/app/[lang]/dictionaries/de.json'
+import { StudioMovie } from './StudioMovie'
 import css from './VirtualStudio.module.css'
 
 type Props = { models:ModelSpec[]; blocks:BudgetBlock[]; projectId:string; takes:Take[]; format:string; labels:typeof de.studio }
@@ -169,6 +170,7 @@ function Preview({projectId,takes,format,blocks,models,labels:l}:Props) {
     <p className="note">{l.hint} {l.save}</p>
     <div className={css.row}>
       <button type="button" className="btn ghost" onClick={()=>{setPlaying(false);setProgress(0);change(suggestedRig(shot))}}>{l.reset}</button>
+      {!failed && <StudioMovie key={JSON.stringify([aspect,rigs])} rigs={rigs} aspect={aspect} labels={l} onStart={()=>setPlaying(false)}/>}
       <button type="button" className="btn ghost" onClick={download}>{l.export}</button>
     </div>
   </div>

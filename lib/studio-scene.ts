@@ -2,12 +2,12 @@ import * as T from 'three'
 import { pose, type Rig } from './previs'
 
 /** One metre per unit. Generic blocking only, no reconstruction or external textures. */
-export function createStage(canvas: HTMLCanvasElement, aspect: number) {
+export function createStage(canvas: HTMLCanvasElement, aspect: number, longEdge=1120) {
   const renderer = new T.WebGLRenderer({canvas, antialias:true})
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(45,aspect,.04,60)
-  const width = Math.round(Math.min(1120,1120*aspect))
-  renderer.setSize(width,Math.round(width/aspect),false)
+  const width = 2*Math.round(Math.min(longEdge,longEdge*aspect)/2)
+  renderer.setSize(width,2*Math.round(width/aspect/2),false)
   const skyMaterial=new T.ShaderMaterial({
     side:T.BackSide,
     uniforms:{horizon:{value:new T.Color()},zenith:{value:new T.Color()}},

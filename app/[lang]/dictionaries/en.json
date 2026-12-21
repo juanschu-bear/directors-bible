@@ -1,5 +1,9 @@
 {
   "studio": {
+    "movie": "Render 3D preview as MP4",
+    "saveMovie": "Save MP4",
+    "cancelMovie": "Cancel",
+    "movieError": "MP4 export failed. You can still download the camera plan.",
     "advisor": "Direction assistant",
     "apply": "Apply suggestion",
     "active": "Suggestion active",

@@ -5,7 +5,8 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-source, dest = map(Path, sys.argv[sys.argv.index("--") + 1:])
+raw, target, *options = sys.argv[sys.argv.index("--") + 1:]
+source, dest = Path(raw), Path(target)
 if dest.exists() or dest.suffix != ".blend":
     raise ValueError("Choose a new .blend output file")
 plan = json.loads(source.read_text(encoding="utf-8"))
@@ -44,5 +45,11 @@ for shot in plan["shots"]:
         cam.data.keyframe_insert(data_path="lens", frame=frame)
         frame += 1
 scene.frame_end = frame - 1
+if frame == 1:
+    raise ValueError("Empty frame list")
+if options:
+    import runpy
+    stage = runpy.run_path(str(Path(__file__).with_name("previs-stage.py")))
+    stage["build"](scene, plan, int(options[0]))
 scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=str(dest.resolve()))

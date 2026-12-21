@@ -1,5 +1,9 @@
 {
   "studio": {
+    "movie": "3D-Vorschau als MP4 erstellen",
+    "saveMovie": "MP4 speichern",
+    "cancelMovie": "Abbrechen",
+    "movieError": "Der MP4-Export ist fehlgeschlagen. Du kannst weiterhin den Kameraplan herunterladen.",
     "advisor": "Regieassistent",
     "apply": "Vorschlag übernehmen",
     "active": "Vorschlag aktiv",

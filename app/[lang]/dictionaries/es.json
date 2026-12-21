@@ -1,5 +1,9 @@
 {
   "studio": {
+    "movie": "Crear vista previa 3D en MP4",
+    "saveMovie": "Guardar MP4",
+    "cancelMovie": "Cancelar",
+    "movieError": "Error al exportar MP4. Puedes descargar el plan de cámara.",
     "advisor": "Asistente de dirección",
     "apply": "Aplicar sugerencia",
     "active": "Sugerencia activa",
