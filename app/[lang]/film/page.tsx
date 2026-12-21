@@ -13,9 +13,11 @@ export const instant = false
 
 export default async function BoardPage() {
   const [shots, projects, projectId, jobs, imageModels] = await Promise.all([listShots(), listProjects(), getProjectId(), listJobs(), catalog('image')])
-  const model = imageModels.find((m) => m.id.includes('seedream-5-5')) ?? imageModels[0]
-  const running = new Set(jobs.filter((j) => j.shot_id && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status)).map((j) => j.shot_id as string))
   const project = projects.find((p) => p.id === projectId)
+  const ratio = project?.aspect_ratio ?? "16:9"
+  const compatible = imageModels.filter(m=>m.aspectRatios.includes(ratio))
+  const model = compatible.find((m) => m.id.includes('seedream-5-5')) ?? compatible[0]
+  const running = new Set(jobs.filter((j) => j.shot_id && !['complete', 'failed', 'needs_juan', 'quoted', 'cancelled'].includes(j.status)).map((j) => j.shot_id as string))
   const totalDuration = shots.reduce((sum, shot) => sum + shot.dur, 0)
   const waiting = shots.filter((s) => s.stillStatus === 'pruefung')
   const missing = shots.filter((s) => s.stillStatus !== 'frei' && !running.has(s.id))
@@ -66,7 +68,7 @@ export default async function BoardPage() {
               <div className="vr-acts">
                 {model ? (
                   <CharacterViewsButton primary locale={lang} action="allShots"
-                    input={{ projectId, model: model.id, resolution: pick(model.resolutions, ['2k', '1k']), aspectRatio: pick(model.aspectRatios, ['16:9']), maxRefs: model.maxRefs }}
+                    input={{ projectId, model: model.id, resolution: pick(model.resolutions, ['2k', '1k']), aspectRatio: ratio, maxRefs: model.maxRefs }}
                     labels={{ quote: t.autoStart.replace('{n}', String(missing.length)), quoting: dict.gen.quoting, max: t.autoMax.replace('{m}', modelLabel(model.name)), confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error, unknown: t.autoUnknown.replace('{m}', modelLabel(model.name)), skipped: t.autoSkipped, none: t.autoNone }} />
                 ) : <p className="note">{dict.gen.needCatalog}</p>}
               </div>

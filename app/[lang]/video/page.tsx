@@ -1,3 +1,4 @@
+import { previewOrder } from '@/lib/previs'
 import { SubmitButton } from '@/components/SubmitButton'
 import Link from 'next/link'
 import { getDictionary, getLocale } from '../dictionaries'
@@ -5,7 +6,8 @@ import { planBlocks, blockPrompt, masterPrompt } from '@/lib/blocks'
 import { formatSeconds, listShots } from '@/lib/shots'
 import { listBlocks, listMediaExports } from '@/lib/video'
 import { shotsWithoutAction } from '@/lib/video-plan'
-import { getProjectId } from '@/lib/projects'
+import { VirtualStudio } from '@/components/VirtualStudio'
+import { filmSettings, getProjectId } from '@/lib/projects'
 import { catalog, pick } from '@/lib/catalog'
 import { listJobs } from '@/lib/production'
 import { CopyButton } from '@/components/CopyButton'
@@ -35,8 +37,11 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
   const dict = await getDictionary()
   const t = dict.video
   const g = dict.gen
-  const [shots, blocks, exportsList, models, projectId, jobs, voiceLines, assets] = await Promise.all([listShots(), listBlocks(), listMediaExports(), catalog('clip'), getProjectId(), listJobs(), listVoiceLines(), listAssets()])
+  const [shots, blocks, exportsList, catalogModels, projectId, jobs, voiceLines, assets] = await Promise.all([listShots(), listBlocks(), listMediaExports(), catalog('clip'), getProjectId(), listJobs(), listVoiceLines(), listAssets()])
   const [audioLinks, narration] = await Promise.all([buzzyAudioLinks(), listNarration()])
+  const project = await filmSettings(projectId)
+  const ratio = project.aspect_ratio
+  const models = catalogModels.filter(m => m.aspectRatios.includes(ratio))
   const figures = assets.filter((a) => a.kind === 'character')
   const speakers = [...figures].sort((a, b) => Number(voiceLines.some((l) => l.speakerId === b.id)) - Number(voiceLines.some((l) => l.speakerId === a.id))).map((a) => ({ assetId: a.id, name: loc(a.name_i18n, lang, a.name), voiceId: a.voice_id, voiceName: a.voice_name, previewUrl: a.voice_preview_url, voiceSource: (a.voice_source === 'account' ? 'account' : 'buzzy') as 'account' | 'buzzy', shots: voiceLines.filter((l) => l.speakerId === a.id).map((l) => l.no), lines: voiceLines.filter((l) => l.speakerId === a.id).map((l) => l.line) }))
   const voiceBusy = voiceLines.some((l) => l.running)
@@ -47,6 +52,7 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
   const filmDuration = shots.reduce((sum, s) => sum + s.dur, 0)
   // What the blocks cover: the whole film, or the shots picked for a short version.
   const inBlocks = shots.filter((s) => blocks.some((b) => s.no >= b.shot_from && s.no <= b.shot_to))
+  const staging = previewOrder(shots, blocks)
   const totalDuration = blocks.length ? inBlocks.reduce((sum, s) => sum + s.dur, 0) : filmDuration
   const hasClips = blocks.some((b) => b.tries.length > 0) || jobs.some((j) => j.block_id)
   const sec = (n: number) => formatSeconds(n, lang)
@@ -63,6 +69,9 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
       <div className="wrap">
         {(running || live.size > 0 || voiceBusy || narration.some((l) => l.running)) && <AutoRefresh seconds={8} />}
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
+        {staging.length > 0 && <VirtualStudio key={projectId} projectId={projectId} labels={dict.studio} format={ratio}
+          takes={staging.map(s => ({id:s.id,no:s.no,move:s.move,angle:s.angle,size:s.size,dur:s.dur,action:s.action,reference:s.stillPath ? s.thumbnailUrl : null}))} />}
+        {models.length < catalogModels.length && <p className="note">{dict.studio.filtered} {ratio}</p>}
         <div className="shotgrid">
           <div className="stack">
             <p className="note">{fill(t.sum, { n: blocks.length, dur: sec(totalDuration) })}</p>
@@ -100,7 +109,7 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
                     <>
                       <p className="note" style={{ margin: 0 }}>{fill(t.allWith, { m: m.name, q: tpl.resolution ?? resOf(m, tpl.quality) })}</p>
                       {open.length > 0 && <CharacterViewsButton primary locale={lang} action="allBlocks"
-                        input={{ projectId, model: m.id, quality: tpl.quality === 'final' ? 'final' : 'draft', resolution: tpl.resolution ?? resOf(m, tpl.quality), aspectRatio: pick(m.aspectRatios, ['16:9']), maxRefs: m.maxRefs }}
+                        input={{ projectId, model: m.id, quality: tpl.quality === 'final' ? 'final' : 'draft', resolution: tpl.resolution ?? resOf(m, tpl.quality), aspectRatio: ratio, maxRefs: m.maxRefs }}
                         labels={{ quote: fill(t.allBtn, { n: open.length }), quoting: g.quoting, max: t.allMax, confirm: g.confirm, cancel: g.cancel, started: t.runStarted, error: g.error, unknown: fill(t.allUnknown, { n: open.length }), skipped: t.allSkipped, none: t.allNone }} />}
                     </>
                   ) : <p className="note" style={{ margin: 0 }}>{t.allNeed}</p>}
@@ -199,7 +208,7 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
               const list = shots.filter((s) => s.no >= b.shot_from && s.no <= b.shot_to)
               const agent = planBlocks(shots, [[b.shot_from, b.shot_to]])[0]
               const model = models.find((m) => m.id === b.model)
-              const agentText = agent ? blockPrompt(agent, `Model: ${model?.name ?? 'Seedance'}${b.quality === 'draft' ? ' Draft' : ''}. Aspect ratio: 16:9.`, shots.length) : ''
+              const agentText = agent ? blockPrompt(agent, `Model: ${model?.name ?? 'Seedance'}${b.quality === 'draft' ? ' Draft' : ''}. Aspect ratio: ${ratio}.`, shots.length, project) : ''
               const clips = b.tries.filter((x) => x.kind === 'clip').sort((x, y) => y.created_at.localeCompare(x.created_at))
               const lines = list.filter((s) => s.vo)
               const next = blocks[bi + 1]
@@ -256,7 +265,7 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
                         const goes = sent.includes(s)
                         return (
                           <Link key={s.no} href={`/${lang}/shots/${s.no}`} style={{ width: 150, textDecoration: 'none', color: 'inherit', opacity: goes ? 1 : .55 }}>
-                            {s.thumbnailUrl ? <img src={s.thumbnailUrl} alt="" loading="lazy" style={{ width: '100%', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 10, display: 'block' }} /> : <div className="ph" style={{ aspectRatio: '16 / 9', borderRadius: 10 }}></div>}
+                            {s.thumbnailUrl ? <img src={s.thumbnailUrl} alt="" loading="lazy" style={{ width: '100%', aspectRatio: ratio.replace(':',' / '), objectFit: 'cover', borderRadius: 10, display: 'block' }} /> : <div className="ph" style={{ aspectRatio: ratio.replace(':',' / '), borderRadius: 10 }}></div>}
                             <span className="note" style={{ display: 'block', marginTop: 4 }}>{`Shot ${s.no}`} · {goes ? t.sendYes : s.stillPath ? t.sendOver : t.sendNo}</span>
                           </Link>
                         )
@@ -277,7 +286,7 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
                     <summary>{ready ? t.setupChange : t.setup}</summary>
                     {models.length === 0 ? <p className="note" style={{ marginTop: 10 }}>{g.needCatalog}</p> : (
                       <form action={setupBlock.bind(null, b.id)} style={{ display: 'grid', gap: 12, marginTop: 12 }}>
-                        <ModelResolution id={b.id} models={models.map((m) => ({ id: m.id, name: m.name, resolutions: m.resolutions }))} model={b.model ?? models[0].id} resolution={b.resolution ?? (model ? resOf(model, b.quality) : '')} labels={{ model: t.model, resolution: t.resolution, hint: t.resolutionHint }} />
+                        <ModelResolution id={b.id} models={models.map((m) => ({ id: m.id, name: m.name, resolutions: m.resolutions }))} model={model?.id ?? models[0].id} resolution={b.resolution ?? (model ? resOf(model, b.quality) : '')} labels={{ model: t.model, resolution: t.resolution, hint: t.resolutionHint }} />
                         <div className="field"><label htmlFor={`s-${b.id}`}>{t.strategy}</label><select className="input" id={`s-${b.id}`} name="strategy" defaultValue={b.strategy}><option value="combined">{t.sCombined}</option><option value="single">{t.sSingle}</option></select></div>
                         <div className="field"><label htmlFor={`f-${b.id}`}>{t.form}</label><select className="input" id={`f-${b.id}`} name="promptForm" defaultValue={b.prompt_form}><option value="continuous">{t.fContinuous}</option><option value="timestamped">{t.fTimestamped}</option></select><span className="note">{t.formHint}</span></div>
                         <SubmitButton className="btn ghost" style={{ justifySelf: 'start' }}>{t.saveSetup}</SubmitButton>
@@ -315,7 +324,7 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
                       {job ? <div className="pickbox" style={{ padding: '1rem 1.25rem' }}><strong>{t.runTitle}</strong><p className="note" style={{ margin: '4px 0 0' }}>{fill(t.runText, { time: df.format(new Date(job.created_at)) })}</p><div className="progress" aria-hidden="true"><i></i></div></div> : <>
                       {lastFail && <p className="note" style={{ color: 'var(--coral)' }}>{t.runFailed}</p>}
                       <GenerateButton locale={lang} attempts={1}
-                        input={{ projectId, blockId: b.id, model: model.id, prompt: b.prompt || b.plan.prompt, resolution: b.resolution ?? resOf(model, b.quality), aspectRatio: pick(model.aspectRatios, ['16:9']), duration: b.generation_duration, references: refs }}
+                        input={{ projectId, blockId: b.id, model: model.id, prompt: b.prompt || b.plan.prompt, resolution: b.resolution ?? resOf(model, b.quality), aspectRatio: ratio, duration: b.generation_duration, references: refs }}
                         labels={{ quote: g.clip, quoting: g.quoting, max: g.maxClip, confirm: g.confirm, cancel: g.cancel, started: t.runStarted, error: g.error, unknown: dict.production.priceUnknown }} /></>}
                     </div>
                   ) : !ready && models.length > 0 && <p className="lock" style={{ borderColor: 'var(--brass)' }}>{t.notSetup}</p>}

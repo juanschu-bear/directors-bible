@@ -1,4 +1,31 @@
 {
+  "studio": {
+    "filtered": "Some models do not support this format and are hidden.",
+    "hint": "Neutral 3D stage with a metre grid. References are for comparison. No generation runs during preview.",
+    "play": "Play",
+    "pause": "Pause",
+    "reset": "Reset",
+    "export": "Download camera plan (.json)",
+    "lens": "Focal length",
+    "height": "Camera height",
+    "travel": "Travel",
+    "distance": "Distance",
+    "duration": "Duration",
+    "ref": "Approved reference",
+    "fallback": "3D unavailable. Controls and export still work.",
+    "save": "Changes stay on this device and leave the production plan unchanged.",
+    "shot": "Shot",
+    "moves": [
+      "Static",
+      "Push in",
+      "Pull out",
+      "Truck left",
+      "Truck right",
+      "Orbit",
+      "Pan",
+      "Zoom"
+    ]
+  },
   "shell": {
     "screens": "Screens",
     "language": "Language",

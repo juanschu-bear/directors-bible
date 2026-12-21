@@ -1,4 +1,31 @@
 {
+  "studio": {
+    "filtered": "Se ocultan los modelos incompatibles con este formato.",
+    "hint": "Escenario 3D neutro con cuadrícula en metros. Las referencias sirven para comparar. Esta vista no genera clips.",
+    "play": "Reproducir",
+    "pause": "Pausa",
+    "reset": "Restablecer",
+    "export": "Descargar plan de cámara (.json)",
+    "lens": "Distancia focal",
+    "height": "Altura",
+    "travel": "Recorrido",
+    "distance": "Distancia",
+    "duration": "Duración",
+    "ref": "Referencia aprobada",
+    "fallback": "3D no disponible. Puedes ajustar y exportar el plan.",
+    "save": "Los cambios quedan en este dispositivo sin modificar el plan de producción.",
+    "shot": "Plano",
+    "moves": [
+      "Fijo",
+      "Acercar",
+      "Alejar",
+      "Izquierda",
+      "Derecha",
+      "Órbita",
+      "Panorámica",
+      "Zoom"
+    ]
+  },
   "shell": {
     "screens": "Pantallas",
     "language": "Idioma",

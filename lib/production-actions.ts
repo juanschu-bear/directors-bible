@@ -3,7 +3,7 @@ import {z} from 'zod'
 import {start} from 'workflow/api'
 import {requireUser} from './auth'
 import {adminClient} from './supabase/admin'
-import {getProjectId} from './projects'
+import {filmSettings,getProjectId} from './projects'
 import {generationInput,modelSpec,estimate} from './buzzy/contracts'
 import {shotsWithoutAction} from './video-plan'
 import {produceMedia} from '../workflows/production'
@@ -15,6 +15,7 @@ export async function syncModelCatalog(){return sync()}
 export async function setMonthlyCreditLimit(projectId:string,limit:number){const {supabase}=await requireUser();const {data,error}=await supabase.from('projects').update({monthly_credit_limit:z.number().nonnegative().max(1000000).parse(limit)}).eq('id',z.uuid().parse(projectId)).select().single();if(error)throw error;return data}
 export async function quoteGeneration(input:z.input<typeof generationInput>){
  const p=generationInput.parse(input),{supabase,userId}=await requireUser(),projectId=await getProjectId(p.projectId)
+ if((p.blockId||p.shotId) && p.aspectRatio!==(await filmSettings(projectId)).aspect_ratio)throw Error('unsupported_parameters')
  const read=async()=>{const {data,error}=await supabase.from('model_catalog').select('*').eq('id',p.model).single();if(error)throw error;return data}
  let m=await read()
  // A model list older than a day is loaded again here (it costs nothing), instead of sending the film maker to another page to press a button first.

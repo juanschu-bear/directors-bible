@@ -1,4 +1,31 @@
 {
+  "studio": {
+    "filtered": "Einige Modelle unterstützen dieses Format nicht und sind ausgeblendet.",
+    "hint": "Neutrale 3D-Bühne mit Meterraster. Referenzen dienen zum Vergleich. Die Vorschau löst keine Generierung aus.",
+    "play": "Abspielen",
+    "pause": "Pause",
+    "reset": "Zurücksetzen",
+    "export": "Kameraplan herunterladen (.json)",
+    "lens": "Brennweite",
+    "height": "Kamerahöhe",
+    "travel": "Weg",
+    "distance": "Abstand",
+    "duration": "Dauer",
+    "ref": "Freigegebene Referenz",
+    "fallback": "3D nicht verfügbar. Einstellungen und Export funktionieren weiterhin.",
+    "save": "Änderungen bleiben auf diesem Gerät und ändern den Produktionsplan nicht.",
+    "shot": "Einstellung",
+    "moves": [
+      "Statisch",
+      "Zufahrt",
+      "Rückfahrt",
+      "Nach links",
+      "Nach rechts",
+      "Bogenfahrt",
+      "Schwenk",
+      "Zoom"
+    ]
+  },
   "shell": {
     "screens": "Bildschirme",
     "language": "Sprache",

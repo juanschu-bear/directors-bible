@@ -1,0 +1,12 @@
+.studio {border:1px solid var(--brass); border-radius:16px; padding:clamp(12px,2vw,26px); margin-bottom:24px; overflow-wrap:anywhere}
+.studio summary {cursor:pointer;font-size:1.15rem;font-weight:650}
+.grid {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(270px,1fr);gap:24px}
+.grid > div {min-width:0}
+.monitor {display:grid;place-items:center;overflow:hidden;border-radius:12px;background:#0d171a;color:#fff;min-height:180px}
+.studio input {display:block;width:100%;margin:0;accent-color:var(--brass);min-height:32px}
+.row {display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-variant-numeric:tabular-nums}
+.row select {width:auto;max-width:100%}
+.ref {float:right;object-fit:contain;max-width:36%;max-height:110px;margin:0 0 8px 10px}
+.control {display:block;margin-top:8px;font-size:.94rem}
+.control output {float:right;font-weight:bold}
+@media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}.studio select{font-size:16px}.studio input{min-height:40px}}
