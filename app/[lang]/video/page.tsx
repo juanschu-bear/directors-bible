@@ -70,7 +70,12 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
         {(running || live.size > 0 || voiceBusy || narration.some((l) => l.running)) && <AutoRefresh seconds={8} />}
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
         {staging.length > 0 && <VirtualStudio key={projectId} projectId={projectId} labels={dict.studio} format={ratio}
-          takes={staging.map(s => ({id:s.id,no:s.no,move:s.move,angle:s.angle,size:s.size,dur:s.dur,action:s.action,reference:s.stillPath ? s.thumbnailUrl : null}))} />}
+          models={models} blocks={blocks.map(b=>{
+            const model=models.find(m=>m.id===b.model)
+            return {count:shots.filter(s=>s.no>=b.shot_from && s.no<=b.shot_to).length,
+              duration:b.generation_duration,model:b.model,resolution:b.resolution ?? (model?resOf(model,b.quality):'')}
+          })}
+          takes={staging.map(s => ({id:s.id,no:s.no,move:s.move,angle:s.angle,size:s.size,dur:s.dur,desc:s.desc,purpose:s.purpose,vo:s.vo,action:s.action,reference:s.stillPath ? s.thumbnailUrl : null}))} />}
         {models.length < catalogModels.length && <p className="note">{dict.studio.filtered} {ratio}</p>}
         <div className="shotgrid">
           <div className="stack">

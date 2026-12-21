@@ -17,3 +17,9 @@ The importer starts with an empty file. It creates a camera, a target guide and 
 ## Formats
 
 New projects offer 16:9, 9:16 or 1:1. Existing project settings determine camera framing, shot and video model compatibility, handover format and final film dimensions. The final film fits mixed source sizes with padding. Gallery variants use their own settings. Changing the local camera plan never triggers production or changes approved assets.
+
+## Direction and estimates
+
+The local assistant uses German, English and Spanish keywords in shot cues, action, description and purpose. Review the recommendation per shot. Applying it keeps your edited duration. Scripted camera moves take precedence. Lighting affects only the schematic stage. Transitions are editorial notes, including an audio lead when the next shot contains dialogue. Playback uses straight cuts. The JSON rig carries light and cut identifiers when set. The Blender importer uses camera frames only.
+
+The estimate covers one clip attempt per configured block using project catalogue prices. Original timings retain the planned generation duration. Editing duration recalculates the model minimum, rounding or discrete length. A missing rate or an oversized block prevents a combined total. The estimate excludes retries, audio and stills. It never submits a job.

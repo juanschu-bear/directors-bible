@@ -1,7 +1,9 @@
 export const moves = ['fixed', 'push', 'pull', 'left', 'right', 'orbit', 'pan', 'zoom'] as const
 export type Move = typeof moves[number]
-export type Rig = { move: Move; lens: number; height: number; travel: number; seconds: number; distance: number }
-export type Take = { id: string; no: number; size: string; angle: string; move: string; dur: number; action: string; reference: string | null }
+export const lights = ['day','gold','night'] as const
+export const cuts = ['direct','action','sound','end'] as const
+export type Rig = { light?:typeof lights[number]; cut?:typeof cuts[number]; move: Move; lens: number; height: number; travel: number; seconds: number; distance: number }
+export type Take = { desc?:string; purpose?:string; vo?:string|null; id: string; no: number; size: string; angle: string; move: string; dur: number; action: string; reference: string | null }
 
 export function suggestedRig(s: Take): Rig {
   const cue = s.move.toLowerCase()

@@ -36,3 +36,35 @@ test('preview follows the block order and drops unselected shots',()=>{
   assert.deepEqual(previewOrder(shots,[]),shots)
   assert.deepEqual(previewOrder(shots,[{shot_from:3,shot_to:3},{shot_from:1,shot_to:1}]),[{no:3},{no:1}])
 })
+
+import {direction,budget} from '../lib/direction'
+import type {ModelSpec} from '../lib/buzzy/contracts'
+
+test('script directions, dialogue bridges and lighting survive preview export',()=>{
+  const moving={...shot,action:'Sie geht nach links.',desc:'Im Abendlicht',move:''}
+  const {rig}=direction(moving,shot)
+  assert.equal(rig.move,'left')
+  assert.equal(rig.light,'gold')
+  assert.equal(rig.cut,'action')
+  const locked=direction({...moving,move:'locked',desc:'Nacht'}, {...shot,vo:'Hallo'})
+  assert.equal(locked.rig.move,'fixed')
+  assert.equal(locked.rig.light,'night')
+  assert.equal(locked.rig.cut,'sound')
+  assert.equal(direction(shot).rig.cut,'end')
+  assert.equal(cameraPlan([shot],[rig],'9:16').shots[0].rig.cut,'action')
+})
+const model:ModelSpec={id:'m',name:'test',provider:'',kind:'clip',maxAudios:0,maxVideos:0,maxRefs:1,maxPrompt:100,
+  resolutions:['720p'],aspectRatios:['9:16'],minDuration:5,maxDuration:10,durations:[5,10],
+  prices:[{resolution:'720p',credits:1.5,per:'second'}]}
+const block={count:2,model:'m',resolution:'720p',duration:5}
+test('estimate charges once per block and applies discrete durations on edits',()=>{
+  const a=suggestedRig(shot)
+  const price=(seconds:number,m=model)=>budget([shot,shot],[a,{...a,seconds}],[block],[m])[0]
+  assert.equal(price(2.5).credits,7.5)
+  assert.equal(price(2.6).credits,15)
+  assert.equal(price(2.6,{...model,prices:[{...model.prices[0],per:'generation'}]}).credits,1.5)
+  assert.equal(price(8).split,true)
+  assert.equal(price(8).credits,null)
+  assert.equal(price(1,{...model,prices:[]}).credits,null)
+  assert.equal(price(1).billed,5)
+})
