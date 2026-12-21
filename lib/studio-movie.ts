@@ -1,10 +1,10 @@
 import { BlobSource, Input, MP4, canEncodeVideo, BufferTarget, CanvasSource, Mp4OutputFormat, Output } from 'mediabunny'
-import { createStage } from './studio-scene'
+import { paintPhoto, type PhotoShot } from './photo-motion'
 import { movieProfile, type MovieSize } from './studio-quality'
 import type { Rig } from './previs'
 
 /** Render every planned sample, even on devices too slow for real-time playback. */
-export async function studioMovie(rigs:Rig[],aspect:number,size:MovieSize,signal:AbortSignal,report:(percent:number)=>void){
+export async function studioMovie(rigs:Rig[] | PhotoShot[],aspect:number,size:MovieSize,signal:AbortSignal,report:(percent:number)=>void){
   const fps=24
   const counts=rigs.map(r=>Math.max(1,Math.round(r.seconds*fps)))
   const total=counts.reduce((sum,n)=>sum+n,0)
@@ -13,7 +13,10 @@ export async function studioMovie(rigs:Rig[],aspect:number,size:MovieSize,signal
   if(!await canEncodeVideo('avc',{width,height,bitrate}))throw new Error('Unsupported AVC profile')
   signal.throwIfAborted()
   const canvas=document.createElement('canvas')
-  const stage=createStage(canvas,aspect,edge)
+  canvas.width=width
+  canvas.height=height
+  const stage=rigs.length && !('source' in rigs[0])
+    ? (await import('./studio-scene')).createStage(canvas,aspect,edge) : null
   const target=new BufferTarget()
   const output=new Output({format:new Mp4OutputFormat(),target})
   try {
@@ -24,8 +27,12 @@ export async function studioMovie(rigs:Rig[],aspect:number,size:MovieSize,signal
     for(const [i,rig] of rigs.entries()){
       for(let j=0;j<counts[i];j++){
         signal.throwIfAborted()
-        if(canvas.getContext('webgl2')?.isContextLost())throw new Error('WebGL context lost')
-        stage.draw(rig,j/Math.max(1,counts[i]-1))
+        const t=j/Math.max(1,counts[i]-1)
+        if('source' in rig)paintPhoto(canvas,rig,t)
+        else {
+          if(!stage || canvas.getContext('webgl2')?.isContextLost())throw new Error('WebGL context lost')
+          stage.draw(rig,t)
+        }
         await source.add(frame/fps,1/fps,{keyFrame:j===0})
         frame++
         if(frame%2===0){
@@ -53,6 +60,6 @@ export async function studioMovie(rigs:Rig[],aspect:number,size:MovieSize,signal
     if(output.state!=='finalized')await output.cancel().catch(()=>{})
     throw error
   }finally{
-    stage.dispose()
+    stage?.dispose()
   }
 }

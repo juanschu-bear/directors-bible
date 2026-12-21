@@ -7,6 +7,7 @@ import { formatSeconds, listShots } from '@/lib/shots'
 import { listBlocks, listMediaExports } from '@/lib/video'
 import { shotsWithoutAction } from '@/lib/video-plan'
 import { VirtualStudio } from '@/components/VirtualStudio'
+import { PhotoStudio } from '@/components/PhotoStudio'
 import { filmSettings, getProjectId } from '@/lib/projects'
 import { catalog, pick } from '@/lib/catalog'
 import { listJobs } from '@/lib/production'
@@ -69,6 +70,7 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
       <div className="wrap">
         {(running || live.size > 0 || voiceBusy || narration.some((l) => l.running)) && <AutoRefresh seconds={8} />}
         <div className="head"><div><h1>{t.title}</h1><p className="lead">{t.lead}</p></div></div>
+        <PhotoStudio key={projectId+"-photos"} labels={dict.studio} format={ratio}/>
         {staging.length > 0 && <VirtualStudio key={projectId} projectId={projectId} labels={dict.studio} format={ratio}
           models={models} blocks={blocks.map(b=>{
             const model=models.find(m=>m.id===b.model)

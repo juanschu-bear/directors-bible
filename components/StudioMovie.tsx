@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { movieProfile, movieSizes, type MovieSize } from '@/lib/studio-quality'
 import css from './VirtualStudio.module.css'
+import type { PhotoShot } from '@/lib/photo-motion'
 import type { Rig } from '@/lib/previs'
 import type de from '@/app/[lang]/dictionaries/de.json'
 
 export function StudioMovie({rigs,aspect,labels:l,onStart,size,setSize,disabled}:{
   size:MovieSize;setSize:(size:MovieSize)=>void;disabled:boolean
-  rigs:Rig[];aspect:number;labels:typeof de.studio;onStart:()=>void
+  rigs:Rig[] | PhotoShot[];aspect:number;labels:typeof de.studio;onStart:()=>void
 }){
+  const title=rigs.length && 'source' in rigs[0]?l.photoMovie:l.movie
   const job=useRef<AbortController|null>(null)
   const [percent,setPercent]=useState<number|null>(null)
   const [failed,setFailed]=useState(false)
@@ -36,7 +38,7 @@ export function StudioMovie({rigs,aspect,labels:l,onStart,size,setSize,disabled}
     }
   }
 
-  return <section className={css.movie} aria-label={l.movie}>
+  return <section className={css.movie} aria-label={title}>
     <div className={css.row}>
       <label className={css.quality}>{l.quality}
         <select className="input" value={size} disabled={percent!==null}
@@ -49,10 +51,10 @@ export function StudioMovie({rigs,aspect,labels:l,onStart,size,setSize,disabled}
       </label>
       {disabled ? null : url ? <a className="btn primary" href={url} download={`directors-os-${size}.mp4`}>{l.saveMovie}</a> :
         percent!==null ? <button type="button" className="btn ghost" onClick={()=>job.current?.abort()}>{percent}% · {l.cancelMovie}</button> :
-        <button type="button" className="btn primary" onClick={render}>{l.movie}</button>}
+        <button type="button" className="btn primary" onClick={render}>{title}</button>}
     </div>
-    {percent!==null && <progress aria-label={l.movie} value={percent} max={100}/>}
-    {url && <video src={url} aria-label={l.movie} playsInline muted controls preload="metadata"/>}
+    {percent!==null && <progress aria-label={title} value={percent} max={100}/>}
+    {url && <video src={url} aria-label={title} playsInline muted controls preload="metadata"/>}
     {failed && <p className="note" role="alert">{l.movieError}</p>}
   </section>
 }
