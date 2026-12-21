@@ -50,6 +50,11 @@ if frame == 1:
 if options:
     import runpy
     stage = runpy.run_path(str(Path(__file__).with_name("previs-stage.py")))
-    stage["build"](scene, plan, int(options[0]))
+    width, height = map(int, options)
+    if not (0 < width <= 1920 and 0 < height <= 1920 and width*y == height*x):
+        raise ValueError("Invalid preview size")
+    scene.render.resolution_x = width
+    scene.render.resolution_y = height
+    stage["build"](scene, plan)
 scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=str(dest.resolve()))

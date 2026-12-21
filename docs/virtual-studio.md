@@ -26,14 +26,14 @@ The estimate covers one clip attempt per configured block using project catalogu
 
 ## Two silent preview movies
 
-**Browser.** Choose the MP4 preview in Virtual Studio. Keep the tab open, then use Save MP4. This renders the same Three.js stage at 24 fps with the project's framing, including manual edits. No references or stills are embedded. The video stays in browser memory until a rig changes or the studio closes. Use a short selection on memory-constrained devices. Requires WebGL 2 and a WebCodecs AVC encoder. Cancel stops the render. JSON export remains available without those APIs.
+**Browser.** Choose Quick, HD (default) or Full HD in Virtual Studio. Keep the tab open, then review the finished file inline and use Save MP4. Before offering the file for download, the browser checks dimensions, frame count and duration. Changing resolution discards the in-memory file. This renders the same Three.js stage at 24 fps with the project's framing, including manual edits. No references or stills are embedded. The video stays in browser memory until a rig changes or the studio closes. Use a short selection on memory-constrained devices. Requires WebGL 2 and a WebCodecs AVC encoder. Cancel stops the render. JSON export remains available without those APIs.
 
-**Local Blender.** With Python 3.10+, Blender 4.3, FFmpeg (libx264, nlmeans) and ffprobe on PATH, run from the project root:
+**Local Blender.** With Python 3.10+, Blender 4.3, FFmpeg (libx264) and ffprobe on PATH, run from the project root:
 
 ```sh
 python3 scripts/render-previs.py directors-os-camera.json preview.mp4
 ```
 
-This optional Cycles test uses a brass sculpture in an architectural set. The subject differs from the Three.js mannequin. It uses the same camera track and light cues. Neither stage reconstructs a location. The command renders frames in a temporary directory beside the destination, filters sample noise, and checks H.264, frame count, 24 fps and aspect ratio before publishing to a new file. The volume must support hard links. Default scale 30 is for quick motion tests. Use --scale 50 or --scale 100 for larger renders at higher compute and disk cost. No remote rendering, uploads, audio, or video generation services are involved.
+This optional Cycles test uses a brass sculpture in an architectural set. The subject differs from the Three.js mannequin. It uses the same camera track and light cues. Neither stage reconstructs a location. The command renders frames in a temporary directory beside the destination, uses analytical softbox highlights and a sharp mirror reflection to avoid stochastic sparkle, and checks H.264, BT.709 matrix, YUV 4:2:0, frame count, 24 fps and exact dimensions before publishing to a new file. The volume must support hard links. The MP4 selection is included in the exported camera plan and controls both browser and Blender preview size. Portrait sizes are 432×768, 720×1280 and 1080×1920. Landscape sizes reverse the dimensions. Square sizes are 432, 720 and 1080 pixels per side. Older plans without a selection use 30% of full resolution. Explicit --scale 30, --scale 50 or --scale 100 overrides the selection for local rendering. The light cues tint the studio materials. These stylized reflections do not simulate measured lighting at a location. No remote rendering, uploads, audio, or video generation services are involved.
 
 Run the optional integration test with RUN_BLENDER_TEST=1 npm test on a machine with these tools.

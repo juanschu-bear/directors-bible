@@ -1,5 +1,7 @@
 {
   "studio": {
+    "quality": "MP4-Auflösung",
+    "quick": "Schnell",
     "movie": "3D-Vorschau als MP4 erstellen",
     "saveMovie": "MP4 speichern",
     "cancelMovie": "Abbrechen",

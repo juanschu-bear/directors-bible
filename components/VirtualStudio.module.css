@@ -29,3 +29,10 @@
   .studio > summary{gap:8px;padding:12px}
 }
 .studio .grid h3 {margin:0;font-size:1.12rem}
+.movie {display:grid;gap:12px;border-top:1px solid var(--line);padding-top:16px}
+.movie .row {align-items:end}
+.quality {display:grid;gap:5px;color:var(--muted);font-weight:600}
+.quality select {width:100%;margin:0;color:var(--ink)}
+.movie progress {width:100%;accent-color:var(--teal)}
+.movie video {display:block;width:100%;max-height:60vh;border-radius:12px;background:var(--surface2)}
+@media(max-width:600px){.movie .row > *{width:100%;min-width:0}}

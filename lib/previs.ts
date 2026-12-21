@@ -1,3 +1,5 @@
+import type { MovieSize } from './studio-quality'
+
 export const moves = ['fixed', 'push', 'pull', 'left', 'right', 'orbit', 'pan', 'zoom'] as const
 export type Move = typeof moves[number]
 export const lights = ['day','gold','night'] as const
@@ -30,8 +32,8 @@ export function pose(r: Rig, progress: number) {
   const z = Math.cos(angle) * r.distance + (r.move === 'push' ? (1-t)*r.travel : r.move === 'pull' ? t*r.travel : 0)
   return { x, y:r.height, z, aimX:r.move === 'pan' ? offset : 0, aimY:1.2, lens:r.lens * (r.move === 'zoom' ? 1+t*r.travel/r.distance : 1) }
 }
-export function cameraPlan(takes: Take[], rigs: Rig[], format: string) {
-  return { version:1, format, fps:24, shots:takes.map(({no}, i) => {
+export function cameraPlan(takes: Take[], rigs: Rig[], format: string, previewSize?: MovieSize) {
+  return { version:1, format, previewSize, fps:24, shots:takes.map(({no}, i) => {
     const rig = rigs[i]
     const count = Math.max(1,Math.round(rig.seconds*24))
     return { no, rig, frames:Array.from({length:count}, (_,j)=>pose(rig,j/Math.max(1,count-1))) }

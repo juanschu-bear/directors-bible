@@ -1,32 +1,96 @@
 """Optional, self-contained lighting and camera test set for Blender 4.3."""
 from math import pi, sin, cos
 import bpy
-from mathutils import Vector
 
 
-def build(scene, plan, scale):
+def build(scene, plan):
     scene.render.engine = 'CYCLES'
-    scene.cycles.samples = 4 if scale < 50 else 12
-    scene.cycles.max_bounces = 3
+    scene.cycles.samples = 4
+    scene.cycles.max_bounces = 1
+    scene.cycles.use_adaptive_sampling = False
+    scene.cycles.use_animated_seed = False
+    scene.cycles.filter_width = 1.25
     scene.cycles.use_denoising = False
-    scene.render.resolution_percentage = scale
+    scene.render.image_settings.compression = 12
     scene.render.use_persistent_data = True
     scene.world = bpy.data.worlds.new('Studio')
     scene.world.color = (.09, .12, .14)
 
-    def finish(name, rgb, metal, rough):
+    # Analytic softbox reflections for a clean, low-sample motion preview.
+    # The surface normals and reflected view vector are evaluated per ray.
+    tints = []
+
+    def finish(name, rgb, gloss):
         mat = bpy.data.materials.new(name)
         mat.use_nodes = True
-        node = mat.node_tree.nodes.get('Principled BSDF')
-        node.inputs['Base Color'].default_value = (*rgb, 1)
-        node.inputs['Metallic'].default_value = metal
-        node.inputs['Roughness'].default_value = rough
+        nodes, links = mat.node_tree.nodes, mat.node_tree.links
+        nodes.clear()
+
+        def feed(socket, value):
+            if isinstance(value, bpy.types.NodeSocket):
+                links.new(value, socket)
+            else:
+                socket.default_value = value
+
+        def calc(op, a, b):
+            n = nodes.new('ShaderNodeMath')
+            n.operation = op
+            feed(n.inputs[0], a)
+            feed(n.inputs[1], b)
+            return n.outputs[0]
+
+        def dot(vector, direction):
+            n = nodes.new('ShaderNodeVectorMath')
+            n.operation = 'DOT_PRODUCT'
+            feed(n.inputs[0], vector)
+            n.inputs[1].default_value = direction
+            return n.outputs['Value']
+
+        def lobe(vector, direction, power, strength):
+            cosine = calc('MAXIMUM', dot(vector, direction), 0)
+            return calc('MULTIPLY', calc('POWER', cosine, power), strength)
+
+        geom = nodes.new('ShaderNodeNewGeometry')
+        normal = geom.outputs['Normal']
+        reflection = nodes.new('ShaderNodeTexCoord').outputs['Reflection']
+        base = calc('ADD', .055, lobe(normal, (-.56,-.56,.61), 2.2, 1.1))
+        if gloss:
+            for axis, power, strength in [
+                ((-.66,-.52,.54), 25, 7), ((.81,-.43,.4), 85, 10),
+                ((.27,.85,.45), 14, 5), ((-.85,.48,.2), 48, 9),
+                ((0,0,1), 8, 1.8)]:
+                base = calc('ADD', base, lobe(reflection, axis, power, strength*gloss))
+        layer = nodes.new('ShaderNodeLayerWeight')
+        base = calc('ADD', base, calc('MULTIPLY',layer.outputs['Facing'], .35))
+        if name == 'Brass':
+            base = calc('POWER',base,1.45)
+        if name == 'Petrol':
+            depth = calc('MAXIMUM',dot(geom.outputs['Position'],(0,1,0)),0)
+            base = calc('DIVIDE',base,calc('ADD',1,calc('MULTIPLY',depth,.19)))
+        if name == 'Porcelain':
+            edge = calc('POWER',layer.outputs['Facing'],3)
+            base = calc('ADD',base,calc('MULTIPLY',edge,1.6))
+        tint = nodes.new('ShaderNodeRGB').outputs[0]
+        tints.append((tint,rgb))
+        emission = nodes.new('ShaderNodeEmission')
+        feed(emission.inputs['Color'], tint)
+        feed(emission.inputs['Strength'], base)
+        shader = emission.outputs[0]
+        if name == 'Ink':
+            mirror = nodes.new('ShaderNodeBsdfAnisotropic')
+            mirror.inputs['Color'].default_value = (.085,.105,.115,1)
+            mirror.inputs['Roughness'].default_value = 0
+            add = nodes.new('ShaderNodeAddShader')
+            feed(add.inputs[0], shader)
+            feed(add.inputs[1], mirror.outputs[0])
+            shader = add.outputs[0]
+        feed(nodes.new('ShaderNodeOutputMaterial').inputs[0], shader)
         return mat
 
-    gold = finish('Brass', (.82, .46, .14), .87, .24)
-    teal = finish('Petrol', (.017, .085, .087), .32, .34)
-    ink = finish('Ink', (.013, .023, .027), .42, .24)
-    pearl = finish('Porcelain', (.83, .78, .62), .1, .2)
+    gold = finish('Brass', (.75,.42,.13), 1.45)
+    teal = finish('Petrol', (.013,.073,.08), .55)
+    ink = finish('Ink', (.016,.042,.046), 0)
+    pearl = finish('Porcelain', (1,.94,.85), .38)
 
     def surface(mat, bevel=0):
         obj = bpy.context.object
@@ -68,26 +132,13 @@ def build(scene, plan, scale):
             cylinder(side*2.15,y-.32,3,.028,6,gold)
     cylinder(0,12,4,2,12,teal)
 
-    def lamp(location, size, power, color):
-        bpy.ops.object.light_add(type='AREA', location=location)
-        obj = bpy.context.object
-        obj.rotation_euler = (Vector((0,0,1.2))-obj.location).to_track_quat('-Z','Y').to_euler()
-        obj.data.size, obj.data.energy, obj.data.color = size, power, color
-        return obj.data
-
-    key = lamp((-3,-3,4), 3, 520, (1,1,1))
-    lamp((3,-1,2), 1.5, 180, (.52,.83,1))
-    rim = lamp((0,3,2), 2, 650, (1,.64,.3))
-    lamp((0,9,3), 2, 900, (1,.62,.27))
     frame = 1
     for shot in plan['shots']:
         look = shot.get('rig', {}).get('light', 'day')
-        key.color, key.energy, rim.color = {
-            'gold': ((1,.68,.38),580,(1,.4,.15)),
-            'day': ((1,.94,.84),520,(.83,.96,1)),
-            'night': ((.26,.45,1),250,(.2,.65,1))
-        }[look]
-        for light, field in [(key,'color'),(key,'energy'),(rim,'color')]:
+        tint = {'gold': (1.45,.96,.58), 'day': (1,1,1),
+                'night': (.38,.66,1.4)}[look]
+        for socket, rgb in tints:
+            socket.default_value = (*[a*b for a,b in zip(rgb,tint)],1)
             for f in (frame,frame+len(shot['frames'])-1):
-                light.keyframe_insert(data_path=field, frame=f)
+                socket.keyframe_insert(data_path='default_value', frame=f)
         frame += len(shot['frames'])

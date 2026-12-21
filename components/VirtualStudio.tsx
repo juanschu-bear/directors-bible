@@ -6,6 +6,7 @@ import { direction, budget, type BudgetBlock } from '@/lib/direction'
 import type { ModelSpec } from '@/lib/buzzy/contracts'
 import type { createStage } from '@/lib/studio-scene'
 import type de from '@/app/[lang]/dictionaries/de.json'
+import type { MovieSize } from '@/lib/studio-quality'
 import { StudioMovie } from './StudioMovie'
 import css from './VirtualStudio.module.css'
 
@@ -35,6 +36,7 @@ function Preview({projectId,takes,format,blocks,models,labels:l}:Props) {
   const canvas=useRef<HTMLCanvasElement>(null)
   const stage=useRef<Stage|null>(null)
   const [failed,setFailed]=useState(false)
+  const [size,setSize]=useState<MovieSize>('hd')
   const [index,setIndex]=useState(0)
   const [playing,setPlaying]=useState(false)
   const [progress,setProgress]=useState(0)
@@ -93,7 +95,7 @@ function Preview({projectId,takes,format,blocks,models,labels:l}:Props) {
   }
   function download(){
     const a=document.createElement('a')
-    a.href=URL.createObjectURL(new Blob([JSON.stringify(cameraPlan(takes,rigs,format))],{type:'application/json'}))
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(cameraPlan(takes,rigs,format,size))],{type:'application/json'}))
     a.download='directors-os-camera.json'
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -167,10 +169,10 @@ function Preview({projectId,takes,format,blocks,models,labels:l}:Props) {
         </details>
       </div>
     </div>
+    <StudioMovie disabled={failed} size={size} setSize={setSize} key={JSON.stringify([aspect,rigs])} rigs={rigs} aspect={aspect} labels={l} onStart={()=>setPlaying(false)}/>
     <p className="note">{l.hint} {l.save}</p>
     <div className={css.row}>
       <button type="button" className="btn ghost" onClick={()=>{setPlaying(false);setProgress(0);change(suggestedRig(shot))}}>{l.reset}</button>
-      {!failed && <StudioMovie key={JSON.stringify([aspect,rigs])} rigs={rigs} aspect={aspect} labels={l} onStart={()=>setPlaying(false)}/>}
       <button type="button" className="btn ghost" onClick={download}>{l.export}</button>
     </div>
   </div>
