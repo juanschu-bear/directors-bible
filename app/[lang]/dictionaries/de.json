@@ -1,5 +1,10 @@
 {
   "studio": {
+    "planTitle": "Freigegebener Plan · Stufe 8",
+    "approvedPlan": "Kamera und Licht aus dem Einstellungsplan. Der Übergang ist eine Schnittnotiz.",
+    "restorePlan": "Plan wiederherstellen",
+    "openCap": "Produkt-Renderer · Verschluss öffnen",
+    "closeCap": "Produkt-Renderer · Verschluss schließen",
     "photos": "Foto zu Video",
     "photoMovie": "Foto-Film als MP4 erstellen",
     "localPhotos": "Fotos bleiben im Browser. Wähle die Reihenfolge und den Bildausschnitt. Der Export ist stumm. Beim Neuladen gehen die Einstellungen verloren.",

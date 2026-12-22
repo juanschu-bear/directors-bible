@@ -45,3 +45,19 @@ Open Video → Photo to video, even before planning shots. JPEG, PNG and WebP fi
 Each photo starts with a gentle push. Select the start or end point, tap the subject and adjust zoom. The preview slider scrubs through that shot. Set the duration, then use the arrows to reorder. For a layered shot, trace the visible foreground clockwise or counterclockwise and place the anchor inside. The selected layer scales by up to 13% relative to the background. Use a simple outline whose edges are visible from the anchor. An unsafe mask blocks export until corrected or reset. Inspect edges for seams. Avoid selecting faces, lettering or objects partly hidden behind a second foreground.
 
 The browser encodes a silent H.264 sequence at 24 fps with straight cuts. It uses two projected image layers where marked. There is no inferred room geometry, generated fill or human motion. Larger batches need more memory. Use short selections on phones.
+
+## Direction handoff
+
+The existing idea workflow runs stages 1 through 8. Stage 8 receives the project frame, the selected template, approved stages 3 and 7, and available asset views. Its existing writing call now requests an optional structured `studio` field per shot. It encodes the camera path, focal length, distance, height, travel, lighting preset and outgoing edit note. Duration still comes from the shot. Opening and closing a bottle can additionally be declared as `productAction`. No new provider call or database migration is needed. The additional output can increase token usage.
+
+The approval RPC writes the standard shot fields. The richer data stays in the approved stage run. Video joins only that project's approved stage 8 output and checks the shot number and source fields. A changed shot, a reopened plan or a legacy plan without a cue uses the earlier editable defaults. A manual browser override can be restored to the plan. Three.js and the camera JSON use the current rig. The export contains numerical frames and cue identifiers, excluding project prompts, dialogue and media URLs.
+
+The Blender camera importer reads the track. The optional Blender test set also reads light presets. Its subject is abstract. The separate product adapter takes a trusted compiled product template with the `--studio` input mode:
+
+```sh
+python3 scripts/render-product.py directors-os-camera.json preview.mp4 --template /path/to/compiled-template
+```
+
+The current product template accepts 9:16, 24 fps and a maximum of 86,400 frames. It maps camera positions from metres to model units, applies the lens and light preset, and handles explicit cap actions. Use only a trusted local executable. The adapter passes numerical data, never script text, to the renderer. The shot list uses straight cuts. Audio leads, arbitrary action prose, dialogue, cast, locations, atmospheric effects and the template's default music and end card are not automatically rendered. Inspect framing against the actual product, especially when parts extend outside the original silhouette.
+
+The production block pipeline, pricing and supervisor still operate on their existing inputs. Local previews never create generation jobs or production approvals. Their technical export checks do not run the creative supervisor. Photo editing remains independent.

@@ -1,3 +1,4 @@
+import type { StudioCue } from './studio-plan'
 import type { MovieSize } from './studio-quality'
 
 export const moves = ['fixed', 'push', 'pull', 'left', 'right', 'orbit', 'pan', 'zoom'] as const
@@ -5,9 +6,13 @@ export type Move = typeof moves[number]
 export const lights = ['day','gold','night'] as const
 export const cuts = ['direct','action','sound','end'] as const
 export type Rig = { light?:typeof lights[number]; cut?:typeof cuts[number]; move: Move; lens: number; height: number; travel: number; seconds: number; distance: number }
-export type Take = { desc?:string; purpose?:string; vo?:string|null; id: string; no: number; size: string; angle: string; move: string; dur: number; action: string; reference: string | null }
+export type Take = { studio?:StudioCue; desc?:string; purpose?:string; vo?:string|null; id: string; no: number; size: string; angle: string; move: string; dur: number; action: string; reference: string | null }
 
 export function suggestedRig(s: Take): Rig {
+  if(s.studio){
+    const {move,lens,height,distance,travel,light,cut}=s.studio
+    return {move,lens,height,distance,travel,light,cut,seconds:s.dur}
+  }
   const cue = s.move.toLowerCase()
   const move: Move = /static|locked|statisch|feststeh|fija/.test(cue) ? 'fixed'
     : /orbit|arc|kreis|órbita/.test(cue) ? 'orbit'
@@ -36,7 +41,7 @@ export function cameraPlan(takes: Take[], rigs: Rig[], format: string, previewSi
   return { version:1, format, previewSize, fps:24, shots:takes.map(({no}, i) => {
     const rig = rigs[i]
     const count = Math.max(1,Math.round(rig.seconds*24))
-    return { no, rig, frames:Array.from({length:count}, (_,j)=>pose(rig,j/Math.max(1,count-1))) }
+    return { no, rig, ...(takes[i].studio?.productAction?{productAction:takes[i].studio?.productAction}:{}), frames:Array.from({length:count}, (_,j)=>pose(rig,j/Math.max(1,count-1))) }
   }) }
 }
 

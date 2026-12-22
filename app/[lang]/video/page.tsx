@@ -1,3 +1,5 @@
+import { approvedStudioPlan } from '@/lib/stages'
+import { matchStudioPlan } from '@/lib/studio-plan'
 import { previewOrder } from '@/lib/previs'
 import { SubmitButton } from '@/components/SubmitButton'
 import Link from 'next/link'
@@ -40,7 +42,8 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
   const g = dict.gen
   const [shots, blocks, exportsList, catalogModels, projectId, jobs, voiceLines, assets] = await Promise.all([listShots(), listBlocks(), listMediaExports(), catalog('clip'), getProjectId(), listJobs(), listVoiceLines(), listAssets()])
   const [audioLinks, narration] = await Promise.all([buzzyAudioLinks(), listNarration()])
-  const project = await filmSettings(projectId)
+  const [project,approved]=await Promise.all([filmSettings(projectId),shots.length?approvedStudioPlan(projectId):undefined])
+  const studioFor=matchStudioPlan(approved)
   const ratio = project.aspect_ratio
   const models = catalogModels.filter(m => m.aspectRatios.includes(ratio))
   const figures = assets.filter((a) => a.kind === 'character')
@@ -77,7 +80,7 @@ export default async function VideoPage({ searchParams }: PageProps<'/[lang]/vid
             return {count:shots.filter(s=>s.no>=b.shot_from && s.no<=b.shot_to).length,
               duration:b.generation_duration,model:b.model,resolution:b.resolution ?? (model?resOf(model,b.quality):'')}
           })}
-          takes={staging.map(s => ({id:s.id,no:s.no,move:s.move,angle:s.angle,size:s.size,dur:s.dur,desc:s.desc,purpose:s.purpose,vo:s.vo,action:s.action,reference:s.stillPath ? s.thumbnailUrl : null}))} />}
+          takes={staging.map(s => ({studio:studioFor(s),id:s.id,no:s.no,move:s.move,angle:s.angle,size:s.size,dur:s.dur,desc:s.desc,purpose:s.purpose,vo:s.vo,action:s.action,reference:s.stillPath ? s.thumbnailUrl : null}))} />}
         {models.length < catalogModels.length && <p className="note">{dict.studio.filtered} {ratio}</p>}
         <div className="shotgrid">
           <div className="stack">

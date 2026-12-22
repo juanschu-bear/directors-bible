@@ -1,5 +1,10 @@
 {
   "studio": {
+    "planTitle": "Approved plan · Stage 8",
+    "approvedPlan": "Camera and light from the shot plan. The transition is an editing note.",
+    "restorePlan": "Restore plan",
+    "openCap": "Product renderer · Open cap",
+    "closeCap": "Product renderer · Close cap",
     "photos": "Photo to video",
     "photoMovie": "Export photo film as MP4",
     "localPhotos": "Photos stay in this browser. Choose the order and framing. The export is silent. Reloading clears your edits.",

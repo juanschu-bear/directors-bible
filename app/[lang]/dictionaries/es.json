@@ -1,5 +1,10 @@
 {
   "studio": {
+    "planTitle": "Plan aprobado · Etapa 8",
+    "approvedPlan": "Cámara y luz del plan de rodaje. La transición es una nota de montaje.",
+    "restorePlan": "Restaurar plan",
+    "openCap": "Render de producto · Abrir tapón",
+    "closeCap": "Render de producto · Cerrar tapón",
     "photos": "Foto a vídeo",
     "photoMovie": "Crear película en MP4",
     "localPhotos": "Las fotos quedan en el navegador. Elige el orden y el encuadre. El vídeo se exporta sin sonido. Al recargar se borran los ajustes.",

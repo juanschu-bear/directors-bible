@@ -19,7 +19,7 @@ const controls = [
 
 export function VirtualStudio(props:Props) {
   const [open,setOpen]=useState(false)
-  const key=JSON.stringify(props.takes.map(t=>[t.id,t.dur,t.move,t.size,t.angle,t.action,t.desc,t.vo,t.purpose]))
+  const key=JSON.stringify(props.takes.map(t=>[t.id,t.dur,t.move,t.size,t.angle,t.action,t.desc,t.vo,t.purpose,t.studio]))
   return <details className={`pickbox ${css.studio}`} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--brassink)" strokeWidth="1.7" aria-hidden="true">
@@ -42,7 +42,7 @@ function Preview({projectId,takes,format,blocks,models,labels:l}:Props) {
   const [progress,setProgress]=useState(0)
   const [a,b]=format.split(':').map(Number)
   const aspect=a/b
-  const storage=(s:Take)=>JSON.stringify(['previs-v1',projectId,s.id,s.move,s.angle,s.size,s.dur])
+  const storage=(s:Take)=>JSON.stringify(['previs-v1',projectId,s.id,s.move,s.angle,s.size,s.dur,...(s.studio?[s.studio]:[])])
   const [rigs,setRigs]=useState(()=>takes.map(s=>{
     const base=suggestedRig(s)
     try{
@@ -56,7 +56,7 @@ function Preview({projectId,takes,format,blocks,models,labels:l}:Props) {
   const costs=useMemo(()=>budget(takes,rigs,blocks,models),[takes,rigs,blocks,models])
   const total=costs.every(c=>c.credits!==null)?+costs.reduce((sum,c)=>sum+(c.credits??0),0).toFixed(4):null
   const {rig:proposal,reason}=direction(shot,takes[index+1])
-  const active=Object.entries(proposal).every(([k,v])=>k==='seconds'||rig[k as keyof Rig]===v)
+  const active=(!shot.studio || rig.seconds===proposal.seconds) && Object.entries(proposal).every(([k,v])=>k==='seconds'||rig[k as keyof Rig]===v)
   const current=useRef({rig,progress})
   useEffect(()=>{
     current.current={rig,progress}
@@ -131,13 +131,15 @@ function Preview({projectId,takes,format,blocks,models,labels:l}:Props) {
         <p className="note">{[shot.size,shot.angle,shot.move].filter(Boolean).join(' · ')}</p>
         <p>{shot.action||shot.desc}</p>
         <section className={css.advisor}>
-          <strong>{l.advisor}</strong>
+          <strong>{shot.studio?l.planTitle:l.advisor}</strong>
           <h3>{l.moves[moves.indexOf(proposal.move)]} · {proposal.lens} mm · {proposal.distance} m</h3>
           <p>{l[reason]}</p>
+          {shot.studio && <p>{shot.purpose}</p>}
+          {shot.studio?.productAction && <p>{l[shot.studio.productAction]}</p>}
           <p className="note">{l[proposal.light!]} · {l[proposal.cut!]}</p>
           <button type="button" className="btn ghost" disabled={active} onClick={()=>{
-            setPlaying(false);setProgress(0);change({...proposal,seconds:rig.seconds})
-          }}>{active?'✓ '+l.active:l.apply}</button>
+            setPlaying(false);setProgress(0);change(shot.studio?proposal:{...proposal,seconds:rig.seconds})
+          }}>{active?'✓ '+l.active:shot.studio?l.restorePlan:l.apply}</button>
         </section>
         <details className="pickbox">
         <summary><b>{l.manual}</b><span className="chg">⌄</span></summary>

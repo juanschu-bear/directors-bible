@@ -3,6 +3,7 @@ import type { ModelSpec } from './buzzy/contracts'
 import { durationForModel } from './video-plan'
 
 export function direction(s:Take, next?:Take) {
+  if(s.studio)return {rig:suggestedRig(s),reason:'approvedPlan'} as const
   const script = [s.desc,s.action,s.purpose].join(' ').toLowerCase()
   const motion = /walk|run\b|runs|crosses|läuft|geht|rennt|durchquert|camina|corre|cruza/i.test(s.action)
   const detail = /detail|close|nah|primer plano|detalle/i.test(s.size || script)
