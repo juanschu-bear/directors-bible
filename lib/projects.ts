@@ -26,3 +26,10 @@ export async function listProjectCards(){
   return {...p,active:p.id===active,shots:shots.length,approved:shots.filter(s=>s.stillStatus==='frei').length,seconds:shots.reduce((n,s)=>n+Number(s.dur),0),cover}
  }))
 }
+
+export async function filmSettings(projectId:string) {
+ const {supabase}=await requireUser()
+ const {data,error}=await supabase.from('projects').select('title,aspect_ratio').eq('id',projectId).is('archived_at',null).single()
+ if(error)throw error
+ return data
+}

@@ -8,7 +8,7 @@ import { catalog, pick, modelLabel } from '@/lib/catalog'
 import { FIGURE_LINE } from '@/lib/blocks'
 import { listJobs } from '@/lib/production'
 import { listRules } from '@/lib/rules'
-import { getProjectId } from '@/lib/projects'
+import { filmSettings, getProjectId } from '@/lib/projects'
 import { GenerateButton } from '@/components/GenerateButton'
 import { CopyButton } from '@/components/CopyButton'
 import { UploadDrop } from '@/components/UploadDrop'
@@ -31,6 +31,7 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const num = Number(no)
   if (!Number.isInteger(num) || num < 1) notFound()
   const [shot, shots, catImage, catClip, projectId, jobs, bibleRules] = await Promise.all([getShot(num), listShots(), catalog('image'), catalog('clip'), getProjectId(), listJobs(), listRules()])
+  const {aspect_ratio:ratio} = await filmSettings(projectId)
   // Synced Buzzy catalog when available, otherwise the limits noted on 2026-11-28 (display only).
   const imageModels = catImage.length > 0 ? catImage.map((m) => ({ id: m.id, name: m.name, maxRefs: m.maxRefs, maxRes: m.resolutions.at(-1) ?? '', maxPrompt: m.maxPrompt })) : [...fallbackImage]
   const videoModels = catClip.length > 0 ? catClip.map((m) => ({ id: m.id, name: m.name, min: m.minDuration ?? 0, range: `${m.minDuration ?? ''}–${m.maxDuration ?? ''} s`, maxRes: m.resolutions.at(-1) ?? '' })) : [...fallbackVideo]
@@ -77,9 +78,10 @@ export default async function ShotPage({ params, searchParams }: PageProps<'/[la
   const gen = (label: string, quiet: boolean) => {
     const m = catImage.find((c) => c.id === im.id)
     if (!m) return <p className="note">{dict.gen.needCatalog}</p>
+    if (!m.aspectRatios.includes(ratio)) return <p className="note">{dict.studio.filtered} {ratio}</p>
     const paths = refRows.flatMap((r) => (r.asset_views?.image ? [r.asset_views.image] : [])).slice(0, m.maxRefs)
     return <GenerateButton locale={lang} attempts={3} quiet={quiet}
-      input={{ projectId, shotId: shot.id, model: m.id, prompt: refRows.some((r) => r.asset_views?.assets?.kind === 'character' && r.asset_views.image) ? `${shot.prompt}\n${FIGURE_LINE}` : shot.prompt, resolution: pick(m.resolutions, ['2k', '1k']), aspectRatio: pick(m.aspectRatios, ['16:9']), references: paths }}
+      input={{ projectId, shotId: shot.id, model: m.id, prompt: refRows.some((r) => r.asset_views?.assets?.kind === 'character' && r.asset_views.image) ? `${shot.prompt}\n${FIGURE_LINE}` : shot.prompt, resolution: pick(m.resolutions, ['2k', '1k']), aspectRatio: ratio, references: paths }}
       labels={{ fix: quiet ? t.fixLabel : undefined, fixHint: t.fixHint, quote: label, quoting: dict.gen.quoting, max: dict.gen.max, confirm: dict.gen.confirm, cancel: dict.gen.cancel, started: dict.gen.started, error: dict.gen.error, unknown: dict.production.priceUnknown, runTitle: t.runTitle, runText: fill(t.runText, { a: 1, m: 3 }) }} />
   }
   const checkRow = (c: { ruleId: string; result: string; note: string }, k: number) => {

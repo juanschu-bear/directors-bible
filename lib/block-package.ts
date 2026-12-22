@@ -2,7 +2,7 @@ import 'server-only'
 import { ZipArchive } from 'archiver'
 import { PassThrough, Readable } from 'node:stream'
 import { requireUser } from './auth'
-import { getProjectId } from './projects'
+import { filmSettings, getProjectId } from './projects'
 import { listShots } from './shots'
 import { planBlocks, blockPrompt, masterPrompt } from './blocks'
 import sharp from 'sharp'
@@ -57,6 +57,7 @@ Show the final prompt and which image you use for which shot, then wait for appr
 export async function blockPackage(blockId?: string, projectId?: string) {
   const { supabase } = await requireUser()
   const pid = await getProjectId(projectId)
+  const project = await filmSettings(pid)
   let q = supabase.from('video_blocks').select('id,position,shot_from,shot_to').eq('project_id', pid).is('archived_at', null).order('position')
   if (blockId) q = q.eq('id', blockId)
   const { data: blocks, error } = await q
@@ -139,7 +140,7 @@ export async function blockPackage(blockId?: string, projectId?: string) {
       if (plan) {
         // The planner rows name references by labels the agent cannot see. Each row gets a line that points at what was really uploaded.
         const rows = [...mine]
-        const text = (head(no, all.length, shots.length, b.shot_from, b.shot_to, files.length) + blockPrompt(plan, 'Aspect ratio: 16:9.', shots.length).slice(masterPrompt.text.length).replace('ATTACHED SHOT PLANNER EXCERPT', 'SHOT PLANNER EXCERPT').replace(/^- All lanterns stay unlit.*\n/m, '').replace(/^- Keep every character's wardrobe exactly as in the references.*\n/m, "- Keep every person's wardrobe exactly as in the approved shot frames. Do not change clothing.\n")).replace(/^Reference images: .*$/gm, () => {
+        const text = (head(no, all.length, shots.length, b.shot_from, b.shot_to, files.length) + blockPrompt(plan, `Aspect ratio: ${project.aspect_ratio}.`, shots.length, project).slice(masterPrompt.text.length).replace('ATTACHED SHOT PLANNER EXCERPT', 'SHOT PLANNER EXCERPT').replace(/^- All lanterns stay unlit.*\n/m, '').replace(/^- Keep every character's wardrobe exactly as in the references.*\n/m, "- Keep every person's wardrobe exactly as in the approved shot frames. Do not change clothing.\n")).replace(/^Reference images: .*$/gm, () => {
           const x = rows.shift()
           if (!x) return 'Reference images: see the list of uploaded images'
           const people = who.get(x.no) ?? []
