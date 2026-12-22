@@ -96,9 +96,9 @@ export function seenFindings(answer: unknown, duration: number): CheckFinding[] 
   return read.data.findings.slice(0, 4).map((f) => ({ kind: 'seen' as const, area: 'look' as const, level: 'note' as const, at: f.at === null ? null : r1(Math.min(Math.max(0, f.at), Math.max(0, duration - 0.1))), text: f.text.replace(/\s+/g, ' ').slice(0, 180) }))
 }
 
-/** The whole check of 1 video: the areas that were looked into at all, and everything found. */
+/** The whole check of 1 video: the areas that were looked into in full (a measurement that broke off leaves its area out), and everything found. */
 export function selfCheck(o: { measured: CheckFinding[]; seen: CheckFinding[] | null; looked: number; raw: RawCheck; captions: boolean; blocks: boolean }): SelfCheck {
-  const areas: CheckArea[] = CHECK_AREAS.filter((a) => (a === 'length' ? o.raw.length !== undefined : a === 'sound' ? o.raw.audio !== undefined : a === 'picture' ? !!o.raw.light || !!o.raw.blacks : a === 'captions' ? o.captions : a === 'blocks' ? o.blocks : o.seen !== null && o.looked > 0))
+  const areas: CheckArea[] = CHECK_AREAS.filter((a) => (a === 'length' ? o.raw.length !== undefined : a === 'sound' ? o.raw.audio === false || (o.raw.audio === true && !!o.raw.silences) : a === 'picture' ? !!o.raw.light && !!o.raw.blacks && !!o.raw.freezes : a === 'captions' ? o.captions : a === 'blocks' ? o.blocks : o.seen !== null && o.looked > 0))
   return { looked: o.seen === null ? 0 : o.looked, areas, findings: [...o.measured, ...(o.seen ?? [])] }
 }
 

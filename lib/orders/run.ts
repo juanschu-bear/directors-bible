@@ -598,7 +598,10 @@ async function checkFilm(c: {
       }
     } catch (e) { console.error('self check look failed', e instanceof Error ? e.message : 'unknown') }
   }
-  return selfCheck({ measured, seen, looked, raw: raw.data, captions: c.captions, blocks: c.blocks })
+  const check = selfCheck({ measured, seen, looked, raw: raw.data, captions: c.captions, blocks: c.blocks })
+  // "In order" is only said of a film whose length, sound and picture were all measured to the end; a finding is told either way.
+  const whole = (['length', 'sound', 'picture'] as const).every((a) => check.areas.includes(a))
+  return whole || check.findings.length ? check : null
 }
 
 export async function renderOutput(orderId: string, index: number, after: number | null = index - 1, again = false) {

@@ -70,6 +70,10 @@ test('measurements that are missing are not judged, and their area is not called
   const raw: RawCheck = { planned: 25 }
   assert.deepEqual(kinds(raw), [])
   assert.deepEqual(selfCheck({ measured: [], seen: null, looked: 0, raw, captions: false, blocks: false }).areas, [])
+  // The pass over the film broke off: its length and that it has sound are known from its header, silence and picture were never measured.
+  const half: RawCheck = { planned: 25, length: 25, audio: true }
+  assert.deepEqual(selfCheck({ measured: measuredFindings(half, ctx()), seen: null, looked: 0, raw: half, captions: false, blocks: false }).areas, ['length'])
+  assert.deepEqual(selfCheck({ measured: [], seen: null, looked: 0, raw: { ...half, silences: [], blacks: [], freezes: [] }, captions: false, blocks: false }).areas, ['length', 'sound'])
 })
 
 test('what he saw: at most 4, always a hint, on a second inside the film; a broken answer counts as not looked', () => {
