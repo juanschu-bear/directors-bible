@@ -61,3 +61,15 @@ python3 scripts/render-product.py directors-os-camera.json preview.mp4 --templat
 The current product template accepts 9:16, 24 fps and a maximum of 86,400 frames. It maps camera positions from metres to model units, applies the lens and light preset, and handles explicit cap actions. Use only a trusted local executable. The adapter passes numerical data, never script text, to the renderer. The shot list uses straight cuts. Audio leads, arbitrary action prose, dialogue, cast, locations, atmospheric effects and the template's default music and end card are not automatically rendered. Inspect framing against the actual product, especially when parts extend outside the original silhouette.
 
 The production block pipeline, pricing and supervisor still operate on their existing inputs. Local previews never create generation jobs or production approvals. Their technical export checks do not run the creative supervisor. Photo editing remains independent.
+
+## Local visual checks
+
+Keep `visual_qc.py` next to both render scripts. After the technical checks, FFmpeg decodes every frame into a 64 × 64 grayscale sample. Comparisons restart at each planned cut. The renderer writes a sibling `preview.qc.json` with shot numbers, seconds from the start of the movie (exclusive end), and findings. Choose a fresh basename for each export.
+
+- `clear` means no threshold fired.
+- `review` keeps the MP4 and flags a very dark or bright central quarter for at least half a second, a one-frame brightness spike or dip, or low image change during a planned camera move. Motion uses the mean absolute luma change over six frames, with a threshold of 0.85 on a 0–255 scale for a full second or an entire shorter shot of at least 12 frames. Fixed shots are exempt from the motion check.
+- `hold` retains the render as `preview.hold.mp4` and exits with an error before publishing the normal MP4. At least six consecutive frames within a shot were nearly black or white. Check intentional fades manually.
+
+For an existing 24 fps preview with the matching camera plan, run `python3 scripts/visual_qc.py plan.json preview.mp4` to print the report without moving files. Run `python3 tests/test_visual_qc.py` with FFmpeg installed to exercise the checks.
+
+These measurements cannot establish artistic quality, identify the subject, infer the camera direction from pixels or verify its framing. A moving subject can mask a stuck camera. The checks apply only to local Blender and StudioLink commands. No media leaves the machine.

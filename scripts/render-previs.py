@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from visual_qc import publish_checked
 
 
 def render(source, dest, scale):
@@ -49,7 +50,7 @@ def render(source, dest, scale):
                 or stream['pix_fmt'] != 'yuv420p' or stream['color_space'] != 'bt709'
                 or stream['avg_frame_rate'] != '24/1' or stream['codec_name'] != 'h264'):
             raise RuntimeError('Output does not match the camera plan')
-        dest.hardlink_to(movie)
+        publish_checked(plan, movie, dest)
         print(f'{dest} | {width}x{height} | {count} frames | {count/24:.2f} s | {plan["format"]}')
 
 

@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 import subprocess
 import tempfile
+from visual_qc import publish_checked
 
 
 def track(plan):
@@ -64,7 +65,7 @@ def render(source, dest, template):
                   'v:0','-show_streams','-of','json',output]))['streams'][0]
         if (int(meta['nb_read_frames']),meta['width'],meta['height'],meta['avg_frame_rate']) != (len(rows),width,height,'24/1'):
             raise RuntimeError('Export verification failed')
-        dest.hardlink_to(output)
+        publish_checked(plan, output, dest)
         print(dest, len(rows), 'frames')
 
 
