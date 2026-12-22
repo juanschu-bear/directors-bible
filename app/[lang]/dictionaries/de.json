@@ -1049,7 +1049,11 @@
     "dropNow": "Loslassen, dann lädt alles hoch",
     "toMaterial": "Material öffnen",
     "materialNote": "Clips, Aufnahmen und Musik lädst du auf der Seite „Material“ hoch.",
-    "planLink": "Bildplan"
+    "planLink": "Bildplan",
+    "checkOk": "Geprüft: in Ordnung",
+    "checkNote1": "Geprüft: 1 Auffälligkeit",
+    "checkNotes": "Geprüft: {n} Auffälligkeiten",
+    "checkSerious": "Geprüft: Braucht dich"
   },
   "cut": {
     "title": "Director's Cut",

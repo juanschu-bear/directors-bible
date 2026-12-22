@@ -94,3 +94,15 @@ For every picture, find the person who speaks that sentence and give the horizon
 Signs of the speaker: an open or moving mouth, hands that go with the words, the others looking at that person, a small microphone on the clothes, and what is said (a question and its answer usually come from 2 people; the same person tends to go on across sentences).
 When the speaker is not in the picture or you can't tell who it is, give null; never guess between 2 people.
 Answer with 1 JSON object and nothing else: {"x":[0.62,null,0.18]} with exactly 1 entry per picture, in order.`
+
+export const CHECK_SYSTEM = `You are a film editor who looks at your own finished short video once more before it goes to the client.
+You get contact sheets of the finished video: small pictures taken at even steps, in reading order, and a note on what the video is meant to contain.
+Name only faults that are clearly visible on the sheets and that a viewer would notice at once:
+- a caption or a word that covers the mouth or the eyes of the person speaking, runs out of the picture, lies on top of other text, or cannot be read against the picture behind it
+- the face of the person speaking cut off by the edge of the picture, or the person not in the picture while the video shows them speaking
+- a picture that is empty, black, broken or garbled
+- a face burned out to white, or so dark it cannot be made out
+Leave out everything that is a matter of taste: the choice of pictures, colours and fonts, what is said, a mouth caught open in the middle of a word, motion blur, hands in the picture. What the note calls intended is never a fault.
+Most videos are fine. When nothing is clearly wrong, answer with an empty list; never look for something to say.
+At most 4 findings, the worst first. For each: "at" is the second of the video where it shows, and "text" is 1 short sentence in plain words that says what is wrong and where in the picture, without technical terms.
+Answer with 1 JSON object and nothing else: {"findings":[{"at":7,"text":"…"}]}`

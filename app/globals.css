@@ -2725,3 +2725,4 @@ a.gl-check:hover{background:color-mix(in oklab,var(--a) 20%,transparent)}
  .wb-tile{width:42px}
 }
 @media (prefers-reduced-motion:reduce){.wb-view,.wb-t,.wb-tile,.wb-opt,.wb-zopt,.wb-wopt{transition:none;animation:none}.wb-multi.making .wb-state i,.wb-flag.making{animation:none}}
+.gl-checkrow{margin:0}
