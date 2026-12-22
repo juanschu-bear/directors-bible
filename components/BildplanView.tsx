@@ -1,12 +1,13 @@
 'use client'
 
 import Link from 'next/link'
-import { Fragment, useEffect, useState, useTransition, type CSSProperties } from 'react'
+import { Fragment, useEffect, useId, useState, useTransition, type CSSProperties } from 'react'
 import { useRouter } from 'next/navigation'
 import { changeKeepAction, changePictureAction, cutAgain, generateAngleAction, generateGap, quoteAngleAction, quoteGap, type PlanResult } from '@/app/[lang]/gallery/plan/actions'
 import type { Bildplan, PlanKeep, PlanRow, PlanSource } from '@/lib/orders/bildplan'
 import type { PictureForm } from '@/lib/orders/shared'
 import { plainWord, ZOOMS } from '@/lib/orders/pictures'
+import { areaState, checkState, sortedFindings, type CheckFinding, type SelfCheck } from '@/lib/orders/check-shared'
 
 type T = Record<string, string>
 type Run = (fn: () => Promise<PlanResult>) => void
@@ -15,6 +16,39 @@ const BEAT_COLORS = ['teal', 'coral', 'brass', 'slate']
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 const fill = (s: string, map: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(map[k] ?? ''))
 const tint = (c: string) => ({ '--c': `var(--${c})`, '--cb': `var(--${c}bg)` }) as CSSProperties
+
+const seekTo = (s: number) => { const v = document.getElementById('bp-video') as HTMLVideoElement | null; if (!v) return; v.currentTime = Math.max(0, s - 0.3); v.scrollIntoView({ block: 'nearest' }); void v.play().catch(() => {}) }
+const CHECK_ICON = { ok: 'M5 12.5l4.5 4.5L19 7.5', note: 'M12 7v6M12 16.6v.4', serious: 'M12 7v6M12 16.6v.4' } as const
+
+/** What the director found when he checked his own finished video: the verdict, every area he checked, and each finding with its second. */
+export function SelfCheckPanel({ check, t, lang }: { check: SelfCheck; t: T; lang: string }) {
+  const state = checkState(check), list = sortedFindings(check), hid = useId()
+  const verdict = state === 'ok' ? t.checkOk : state === 'serious' ? t.checkSerious : list.length === 1 ? t.checkNote1 : fill(t.checkNotes, { n: list.length })
+  const say = (f: CheckFinding) => (f.kind === 'seen' ? f.text ?? '' : fill(t[`cf_${f.kind}`], { n: f.n === undefined ? '' : new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(f.n) }))
+  return (
+    <section className={`sc ${state}`} aria-labelledby={hid}>
+      <header className="sc-top">
+        <span className="sc-seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={CHECK_ICON[state]} /></svg></span>
+        <div><h2 id={hid}>{t.checkTitle}</h2><p className="sc-verdict">{verdict}</p></div>
+      </header>
+      <p className="sc-lead">{check.looked ? fill(t.checkLead, { n: check.looked }) : t.checkLeadMeasured}</p>
+      <ul className="sc-areas">
+        {check.areas.map((a) => { const st = areaState(check, a); return <li key={a} className={st}><b>{t[`ca_${a}`]}</b><span>{t[`cs_${st}`]}</span></li> })}
+      </ul>
+      {list.length === 0 ? <p className="sc-clean">{t.checkClean}</p> : (
+        <ol className="sc-list">
+          {list.map((f, i) => (
+            <li key={i} className={f.level}>
+              {f.at === null ? <span className="sc-at whole">{t.checkWhole}</span> : <button type="button" className="sc-at" aria-label={fill(t.checkJump, { t: clock(f.at) })} onClick={() => seekTo(f.at!)}>{clock(f.at)}</button>}
+              <p>{say(f)}</p>
+              <span className="sc-how">{f.kind === 'seen' ? t.checkSeenBy : t.checkMeasured}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
 
 function Source({ s, t, folder }: { s: PlanSource | 'speaker'; t: T; folder?: string | null }) {
   const name = { med: t.sMed, same: t.sSame, free: t.sFree, graf: t.sGraf, gap: t.sGap, gen: t.sGen, speaker: t.sSpeaker }[s]
@@ -425,6 +459,7 @@ export function BildplanView({ plan, t, lang }: { plan: Bildplan; t: T; lang: st
   })
   const total = plan.track.at(-1)?.to ?? plan.duration
   const gaps = plan.rows.filter((r) => r.source === 'gap' && !r.job)
+  const pins = (plan.check?.findings ?? []).filter((f) => f.at !== null)
   const free = plan.rows.some((r) => r.source === 'free')
   const beats = plan.beats.length ? plan.beats : [{ name: '', from: 0, to: total }]
   const pct = (s: number) => `${((s / Math.max(total, 0.1)) * 100).toFixed(2)}%`
@@ -456,6 +491,7 @@ export function BildplanView({ plan, t, lang }: { plan: Bildplan; t: T; lang: st
                 <p className="read">{fill(t.read, { m: clock(plan.read), b: plan.beats.length, n: plan.rows.length })}</p>
               </div>
             )}
+            {plan.check && <SelfCheckPanel check={plan.check} t={t} lang={lang} />}
             {plan.track.length > 0 && (
               <div className="bp-track">
                 <div className="bp-arcs">{plan.beats.map((b, i) => <span key={b.name + i} className="bp-arc" style={{ left: pct(b.from), width: pct(b.to - b.from), ...tint(BEAT_COLORS[i % 4]) }}><b>{b.name}</b></span>)}</div>
@@ -470,6 +506,7 @@ export function BildplanView({ plan, t, lang }: { plan: Bildplan; t: T; lang: st
                     </div>
                   </>
                 )}
+                {pins.length > 0 && <div className="bp-pins">{pins.map((f, i) => <span key={i} className={`bp-pin ${f.level}`} style={{ left: pct(f.at!) }} title={fill(t.checkPin, { t: clock(f.at!) })} />)}</div>}
                 <div className="bp-ticks">{[0, 0.25, 0.5, 0.75].map((f) => <span key={f} style={{ left: `${f * 100}%` }}>{clock(total * f)}</span>)}</div>
               </div>
             )}

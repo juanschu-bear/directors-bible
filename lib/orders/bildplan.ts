@@ -4,6 +4,8 @@ import { adminClient } from '../supabase/admin'
 import { MEDIA_BUCKET } from '../media'
 import { sentences, frameAt, type CutPlan, type Graphic, type OrderFrames, type OrderOutput, type OrderSpec, type Picture, type PictureForm } from './shared'
 import { behindOf, cutClipsOf, groupOf, wordFrame, type GroupCut, type OrderGroup, type OrderPlan } from './run'
+import type { SelfCheck } from './check-shared'
+import { readCheck } from './check'
 import { applyChange, applyKeepChange, beatSpans, behindRoles, blockMain, BEHIND, peopleOf, personAt, plainWord, shownWord, ZOOMS, type BehindRole, type KeepChange, type PictureChange } from './pictures'
 import { TITLE_SECONDS } from '../series/captions'
 import { FORMATS } from '../series/plan'
@@ -57,6 +59,8 @@ export type Bildplan = {
   words: boolean
   /** How many word blocks stand in the cut as it is now. */
   blocks: number
+  /** What the director found when he checked the finished video; null for a video from before the self-check. */
+  check: SelfCheck | null
 }
 
 export type OrderRow = { id: string; user_id: string; project_id: string; status: string; lang: 'de' | 'en' | 'es'; spec: OrderSpec; plan: OrderPlan | null; outputs: OrderOutput[]; updated_at: string }
@@ -79,7 +83,7 @@ export async function orderOfVariant(userId: string, variantId: string) {
   if (index < 0) return null
   const out = order.outputs[index]
   const gi = order.plan?.groups.findIndex((g) => keyOf(g) === keyOf(out)) ?? -1
-  type V = { id: string; plan: { words?: { at: number; text: string; role?: string }[]; missed?: { at: number; why: string }[] } | null; title: string; format: string; duration: number; thumbnail_path: string | null; file_path: string }
+  type V = { id: string; plan: { words?: { at: number; text: string; role?: string }[]; missed?: { at: number; why: string }[]; check?: unknown } | null; title: string; format: string; duration: number; thumbnail_path: string | null; file_path: string }
   // After a new cut the version is another video: the plan shows and plays that one, even when it was opened from the old one.
   let current = v as V
   if (out.variantId && out.variantId !== variantId) {
@@ -318,6 +322,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     changed: siblings.some((x) => x.changed), rendering, editable: !!cut && order.status !== 'running' && !rendering, lang: order.lang,
     keeps, people: peopleOut, lane, narrow, screen: FORMATS[out.format as keyof typeof FORMATS] ? FORMATS[out.format as keyof typeof FORMATS].width / FORMATS[out.format as keyof typeof FORMATS].height : narrow, angleReady: angleReady(), angles: { count: done.length, usd: Math.round(done.reduce((n, j) => n + Number(j.usd), 0) * 100) / 100 },
     words: wordsOn, blocks: keeps.filter((k) => k.word?.state === 'ok').length,
+    check: readCheck(v.plan?.check),
   }
 }
 

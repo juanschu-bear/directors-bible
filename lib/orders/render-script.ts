@@ -7,7 +7,8 @@ import { lookCode } from './look-script'
 // above the speaker, with the speaker small in a circle, or a graphic over the blurred speaker. Then the finish, the graphics and captions,
 // every voice brought to 1 level and cleaned, music measured and set under it, a sound on every picture, loudness for social feeds.
 // Where the director chose words behind the head, the person is cut out and the word laid between the room and the person, piece by piece.
-// It leaves a few pictures of the finished film for the cutting table and measures the loudness it ended at.
+// It leaves a few pictures of the finished film for the cutting table and measures the loudness it ended at. Last it checks its own film:
+// length, sound and picture are measured, and sheets of its pictures are laid out for the director to look at.
 export const orderRenderScript = String.raw`
 const fs=require('node:fs');const {pipeline}=require('node:stream/promises');const {execFileSync,spawnSync,spawn}=require('node:child_process');
 ${lookCode}
@@ -196,6 +197,47 @@ ${behindCode}
   run(['-ss',Math.max(0,Math.min(D-0.05,w.shot)).toFixed(2),'-i','clip.mp4','-frames:v','1','-vf','scale=720:-2','-q:v','3','-y','w'+w.at+'.jpg']);
   await put(u.url,'w'+w.at+'.jpg','image/jpeg');
  }
- fs.writeFileSync('result.json',JSON.stringify({bytes:fs.statSync('clip.mp4').size,duration:Math.round(D*100)/100,lufs:loud(['-i','clip.mp4']),words}));
+ // The director checks his own finished film before he hands it over. Measured here: its real length, whether it has sound and where it
+ // falls silent, where the picture is black or stands still, and the light of the picture twice a second. A part that fails is left out.
+ const check={planned:Math.round(D*100)/100};
+ // What ffmpeg wrote while it read the film. With "whole" the pass must have run to its end: a pass that broke off or ran out of time measured nothing.
+ const probe=(args,whole)=>{const r=spawnSync(ff,['-hide_banner','-nostats',...args],{encoding:'utf8',timeout:240000,maxBuffer:64*1024*1024});if(whole&&(r.error||r.status!==0))throw Error('pass_failed_'+(r.error?r.error.code||'error':r.status));return String(r.stderr||'')};
+ const spans=(log,a,b,end)=>{const out=[],re=new RegExp('('+a+'|'+b+')\\s*:\\s*(-?[0-9.]+)','g');let m,open=null;while((m=re.exec(log))){if(m[1]===a)open=Number(m[2]);else if(open!==null){out.push({from:Math.max(0,open),to:Number(m[2])});open=null}}if(open!==null)out.push({from:Math.max(0,open),to:end});return out};
+ try{
+  const head=probe(['-i','clip.mp4']),dm=/Duration: (\d+):(\d+):([0-9.]+)/.exec(head);
+  if(!dm)throw Error('film_unreadable');
+  check.length=Math.round((Number(dm[1])*3600+Number(dm[2])*60+Number(dm[3]))*100)/100;
+  check.audio=/Stream #[^\n]*Audio/.test(head);
+  const end=check.length||D;
+  const log=probe(['-i','clip.mp4','-vf','blackdetect=d=0.4:pix_th=0.10,freezedetect=n=-55dB:d=2',...(check.audio?['-af','silencedetect=noise=-45dB:d=1.2']:['-an']),'-f','null','-'],true);
+  check.blacks=spans(log,'black_start','black_end',end);check.freezes=spans(log,'freeze_start','freeze_end',end);
+  if(check.audio)check.silences=spans(log,'silence_start','silence_end',end);
+ }catch(e){console.error('check_measure_failed',String(e&&e.message||e))}
+ try{
+  const shot=spawnSync(ff,['-hide_banner','-loglevel','error','-i','clip.mp4','-vf','fps=2,scale=64:64,format=rgb24','-f','rawvideo','-'],{timeout:240000,maxBuffer:256*1024*1024});
+  if(shot.error||shot.status!==0)throw Error('pass_failed_'+(shot.error?shot.error.code||'error':shot.status));
+  const raw=shot.stdout||Buffer.alloc(0);
+  const N=64*64*3,light=[];
+  for(let f=0;(f+1)*N<=raw.length;f++){let sum=0,white=0;for(let i=f*N;i<(f+1)*N;i+=3){const R=raw[i],G=raw[i+1],B=raw[i+2];sum+=0.2126*R+0.7152*G+0.0722*B;if(R>=250&&G>=250&&B>=250)white++}light.push([Math.round(sum/4096),Math.round(white/4096*1000)/10])}
+  if(light.length)check.light=light;
+ }catch(e){console.error('check_light_failed',String(e&&e.message||e))}
+ // And he looks at it: pictures of the finished film at even steps, laid out on sheets, each with its second written on it.
+ let sheets=null;
+ const sheetUrls=p.sheetUploads||[];
+ if(sheetUrls.length){try{
+  const len=check.length||D,tall=p.height>p.width*1.2,wide=p.width>p.height*1.2,cols=wide?3:4,rows=wide?4:3,per=cols*rows;
+  const tw=wide?480:tall?270:320,th=Math.round(tw*p.height/p.width/2)*2,step=Math.max(1,Math.ceil(len/(per*sheetUrls.length)));
+  const font=Object.keys(p.fonts||{}).find((f)=>/\.(ttf|otf)$/.test(f));
+  const label=font?",drawtext=fontfile=fonts/"+font+":text='%{eif\\:t\\:d}s':x=8:y=8:fontsize=26:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=6":'';
+  const make=(withLabel)=>run(['-i','clip.mp4','-vf','fps=1/'+step+',scale='+tw+':'+th+(withLabel?label:'')+',tile='+cols+'x'+rows+':padding=4:color=black','-q:v','4','-y','sheet%d.jpg']);
+  let labels=!!font;
+  try{make(labels)}catch(e){if(!labels)throw e;labels=false;make(false)}
+  const files=fs.readdirSync('.').filter((f)=>/^sheet\d+\.jpg$/.test(f)).sort((a,b)=>parseInt(a.slice(5))-parseInt(b.slice(5))).slice(0,sheetUrls.length);
+  // Small files, sent whole and tried twice: a connection that went stale while the film was measured must not cost the look.
+  const send=async(url,file)=>{const body=fs.readFileSync(file);for(let n=0;;n++){try{const r=await fetch(url,{method:'PUT',headers:{'Content-Type':'image/jpeg'},body});if(r.ok)return;throw Error('upload_failed_'+r.status)}catch(e){if(n>=1)throw e;await new Promise((ok)=>setTimeout(ok,800))}}};
+  for(let i=0;i<files.length;i++)await send(sheetUrls[i],files[i]);
+  sheets={n:files.length,step,per,labels,pictures:Math.min(files.length*per,Math.floor(len/step)+1)};
+ }catch(e){console.error('check_sheets_failed',String(e&&e.message||e))}}
+ fs.writeFileSync('result.json',JSON.stringify({bytes:fs.statSync('clip.mp4').size,duration:Math.round(D*100)/100,lufs:loud(['-i','clip.mp4']),words,check,sheets}));
 })().catch((e)=>{console.error('order_render_failed',String(e&&e.message||e));process.exit(1)});
 `

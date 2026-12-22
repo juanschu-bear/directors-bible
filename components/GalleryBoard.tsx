@@ -20,6 +20,14 @@ const ideasOf = (v: GalleryVariant, t: T) => [
   v.format === '9:16' ? [t.ideaWide, t.ideaWideWish] : [t.ideaTall, t.ideaTallWish], [t.ideaWords, t.ideaWordsWish],
 ] as const
 
+
+/** What the director found when he checked this video himself; with a picture plan it leads there, where every finding stands on its second. */
+function CheckLine({ check, href, t }: { check: NonNullable<GalleryVariant['check']>; href: string | null; t: T }) {
+  const text = check.state === 'serious' ? t.checkSerious : check.n === 0 ? t.checkOk : check.n === 1 ? t.checkNote1 : t.checkNotes.replace('{n}', String(check.n))
+  const icon = <svg viewBox="0 0 24 24" aria-hidden="true"><path d={check.state === 'ok' ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 7v6M12 16.6v.4'} /></svg>
+  return <p className="gl-checkrow">{href && check.state !== 'ok' ? <Link className={`gl-check ${check.state}`} href={href}>{icon}{text}</Link> : <span className={`gl-check ${check.state}`}>{icon}{text}</span>}</p>
+}
+
 function Card({ v, t, lang, onWish }: { v: GalleryVariant; t: T; lang: string; onWish: (v: GalleryVariant, wish: string, fromNote?: boolean) => void }) {
   const [playing, setPlaying] = useState(false)
   const [panel, setPanel] = useState<'posted' | null>(null)
@@ -46,6 +54,7 @@ function Card({ v, t, lang, onWish }: { v: GalleryVariant; t: T; lang: string; o
           {(v.subtitles === 'words' || v.subtitles === 'sentences') && <span className="k-voice">{v.subtitles === 'words' ? t.subWords : t.subSentences}</span>}
         </p>
         <span className={`chip ${STATUS[v.status]}`}>{label}</span>
+        {v.check && <CheckLine check={v.check} href={v.bildplan ? `/${lang}/gallery/plan/${v.id}` : null} t={t} />}
         {v.status === 'new' && v.fixedNote && <p className="gl-where">{t.fixedWas.replace('{x}', v.fixedNote)}</p>}
         {v.status === 'posted' && where && <p className="gl-where">{t.postedOn} <b>{where}</b></p>}
         {/* 1 sentence is the way from every video to the next one: the director reads it and shows what he understood before anything runs. */}

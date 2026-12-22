@@ -27,7 +27,9 @@ import { graphicsAss } from './graphics'
 import { behindMute, behindWindows, clearUnderTitle, graphicsAndSounds, sentencesToPicture, type BehindWindow } from './pictures'
 import { chooseFree, freeFootageReady, orientationOf, searchFree, storeFree, type Extra, type FreeVideo } from './free-footage'
 import { orderFramesScript } from './frames-script'
-import { FRAMING_SYSTEM, jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
+import { CHECK_SYSTEM, FRAMING_SYSTEM, jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
+import { measuredFindings, rawCheckSchema, seenFindings, selfCheck } from './check'
+import { checkState, type CheckFinding } from './check-shared'
 import { cleanTitle, cutParts, cutPlanSchema, fitFor, fittingPictures, frameAt, groupsOf, lengthsOf, outputsOf, partsLength, sentences, shorterPlan, steadyFraming, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderFrames, type OrderLength, type OrderOutput, type OrderSpec } from './shared'
 
 /**
@@ -541,6 +543,67 @@ function timelineEvents(g: OrderGroup, reads: Read[], frames: OrderFrames, spec:
  * Renders 1 version. Several run at once; the cutting table can follow only 1 timeline, so the lead render of each round (`after` is the
  * lead before it, null for the others) shows its cut piece by piece, the others report when they start, finish or fail.
  */
+/** At most this many sheets of 12 pictures each are looked at: a picture every second up to a minute, further apart on longer films. */
+const CHECK_SHEETS = 5
+const CHECK_TARGET = -14
+
+/** Where a picture or a graphic fills the frame, in seconds of the film: a still or a white graphic is meant there. */
+function stillWindows(parts: CutPart[]) {
+  const out: { from: number; to: number }[] = []
+  let t = 0
+  for (const p of parts) {
+    const d = p.to - p.from
+    if (p.graphic || (p.cover && p.cover.form !== 'circle')) out.push({ from: t, to: t + d })
+    t += d
+  }
+  return out
+}
+
+const checkLine = (n: number, state: 'ok' | 'note' | 'serious'): Txt => state === 'serious'
+  ? L('Selbstkontrolle: Dieses Video braucht dich', 'Self-check: this video needs you', 'Autocontrol: este video te necesita')
+  : n === 0 ? L('Selbstkontrolle: alles in Ordnung', 'Self-check: all good', 'Autocontrol: todo en orden')
+    : n === 1 ? L('Selbstkontrolle: 1 Auffälligkeit, sie steht im Bildplan', 'Self-check: 1 thing to look at, it is in the picture plan', 'Autocontrol: 1 observación, está en el plan de imágenes')
+      : L(`Selbstkontrolle: ${n} Auffälligkeiten, sie stehen im Bildplan`, `Self-check: ${n} things to look at, they are in the picture plan`, `Autocontrol: ${n} observaciones, están en el plan de imágenes`)
+
+/**
+ * The director's check of 1 finished film: the measurements of the render turned into findings, and his look at the sheets of its pictures.
+ * A look that fails leaves the measured part standing; nothing here is rendered again.
+ */
+async function checkFilm(c: {
+  raw: unknown; sheets: { n: number; step: number; per: number; labels: boolean; pictures: number } | null; sheetPaths: string[]; lang: Lang; format: string; duration: number; lufs: number | null
+  speech: boolean; music: boolean; captions: boolean; captionWords: number; title: string; blocks: boolean; missed: number[]; pictures: { from: number; to: number }[]
+}, provider: AIProvider = new AnthropicProvider()) {
+  const raw = rawCheckSchema.safeParse(c.raw)
+  if (!raw.success) return null
+  const measured = measuredFindings(raw.data, { lufs: c.lufs, target: CHECK_TARGET, speech: c.speech, music: c.music, captions: c.captions, captionLines: c.captionWords, blocks: c.blocks, missedBlocks: c.missed, pictures: c.pictures })
+  let seen: CheckFinding[] | null = null, looked = 0
+  // A film without sound or with a black picture is held back anyway; he looks at the others.
+  if (c.sheets && c.sheets.n > 0) {
+    try {
+      const images = (await Promise.all(c.sheetPaths.slice(0, c.sheets.n).map((p) => thumbBase64(p)))).filter((b): b is string => !!b).map((base64) => ({ base64, mime: 'image/jpeg' as const }))
+      if (images.length === c.sheets.n) {
+        const step = c.sheets.step, how = c.sheets.labels
+          ? `Every picture has its second of the video written in its top left corner; that label is not part of the video.`
+          : `The first picture is second 0, every following picture is ${step} ${step === 1 ? 'second' : 'seconds'} later, counted on across the sheets (${c.sheets.per} pictures per sheet).`
+        const meant = [
+          `The video is ${Math.round(c.duration)} seconds long, format ${c.format}.`,
+          c.captions ? 'Captions are burned into the picture; they are intended.' : 'No captions were ordered; a picture without text is intended.',
+          c.title ? `In the first ${TITLE_SECONDS} seconds a title stands at the top of the picture ("${c.title.slice(0, 80)}"); it is intended.` : '',
+          c.blocks ? 'In some places large words stand behind the head of the person speaking and are partly hidden by the head; that is the intended effect.' : '',
+          c.pictures.length ? 'In some places a picture or a graphic fills the whole frame instead of the person speaking; that is intended.' : '',
+        ].filter(Boolean).join(' ')
+        const result = await provider.stream({ system: CHECK_SYSTEM, prompt: `${images.length} ${images.length === 1 ? 'sheet' : 'sheets'}. ${how}\n${meant}\nWrite every "text" in ${LANG_NAME[c.lang]}.`, images, maxTokens: 1200 }, () => {})
+        seen = seenFindings(jsonOf(result.text), c.duration)
+        if (seen) looked = c.sheets.pictures
+      }
+    } catch (e) { console.error('self check look failed', e instanceof Error ? e.message : 'unknown') }
+  }
+  const check = selfCheck({ measured, seen, looked, raw: raw.data, captions: c.captions, blocks: c.blocks })
+  // "In order" is only said of a film whose length, sound and picture were all measured to the end; a finding is told either way.
+  const whole = (['length', 'sound', 'picture'] as const).every((a) => check.areas.includes(a))
+  return whole || check.findings.length ? check : null
+}
+
 export async function renderOutput(orderId: string, index: number, after: number | null = index - 1, again = false) {
   const o = await load(orderId)
   const out = o.outputs[index]
@@ -595,18 +658,30 @@ export async function renderOutput(orderId: string, index: number, after: number
       if (r.error) throw r.error
       return { at, url: r.data.signedUrl }
     }))
+    // The director looks at his finished film before he hands it over: its pictures go on a few sheets next to the video.
+    const sheetPaths = Array.from({ length: CHECK_SHEETS }, (_, i) => `${o.user_id}/variant-${variantId}-check${i}.jpg`)
+    const sheetUploads = (await Promise.all(sheetPaths.map((path) => db().storage.from(MEDIA_BUCKET).createSignedUploadUrl(path, { upsert: true })))).map((r) => r.data?.signedUrl ?? null)
     const result = JSON.parse((await runMediaScript(orderRenderScript, {
       sources: await Promise.all(clips.map((c) => signed(c.file_path))), parts, width, height, fits, ass, gfx, sfx, look: true, fonts: captionFonts, music, speech: words.length > 0,
       upload: up.data.signedUrl, thumbUpload: upThumb.data.signedUrl, thumbAt: 1.2, frameUploads: frames.map((f) => f.url), behind, wordUploads,
-    }, { vcpus: 4, timeout: 720000, ...(model ? { packages: [MATTING_RUNTIME], files: [{ path: 'matting.onnx', content: model }] } : {}), onLine: (line) => { if (lead && line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null; words?: { at: number; text: string; role?: string; from: number; to: number; shown: boolean; why?: string }[] }
+      sheetUploads: sheetUploads.every((u) => u) ? sheetUploads : [],
+    }, { vcpus: 4, timeout: 720000, ...(model ? { packages: [MATTING_RUNTIME], files: [{ path: 'matting.onnx', content: model }] } : {}), onLine: (line) => { if (lead && line.startsWith('@@')) try { reportRender(feed, JSON.parse(line.slice(2)) as RenderLine, out.title, g.parts.length, !!out.style) } catch { /* a broken line is skipped */ } } })).toString()) as { bytes: number; duration: number; lufs: number | null; words?: { at: number; text: string; role?: string; from: number; to: number; shown: boolean; why?: string }[]; check?: unknown; sheets?: { n: number; step: number; per: number; labels: boolean; pictures: number } | null }
     const shownWords = (result.words ?? []).filter((w) => w.shown).map((w) => ({ at: w.at, text: w.text, ...(w.role ? { role: w.role } : {}), from: w.from, to: w.to }))
     if (result.words?.some((w) => !w.shown)) console.error('words behind the head left out', result.words.filter((w) => !w.shown).map((w) => w.why).join(','))
     // A block the film couldn't set at all (nobody in the frame, no room above the head): the plan tells why it is missing there.
     const missed = [...new Map((result.words ?? []).filter((w) => !w.shown && !shownWords.some((x) => x.at === w.at)).map((w) => [w.at, w.why ?? 'error'])).entries()].map(([at, why]) => ({ at, why }))
+    // His own check of the finished film: what was measured, and what he saw on the sheets. It never stops a video from arriving.
+    const check = await checkFilm({
+      raw: result.check, sheets: result.sheets ?? null, sheetPaths, lang: o.lang, format: out.format, duration: result.duration, lufs: result.lufs,
+      speech: words.length > 0, music: !!music, captions: !!out.style, captionWords: words.length, title: out.style && g.title ? g.title : '',
+      blocks: behind.length > 0, missed: missed.map((m) => m.at), pictures: stillWindows(parts),
+    }).catch((e) => { console.error('self check failed', e instanceof Error ? e.message : 'unknown'); return null })
+    // The sheets were only for his look.
+    if (result.sheets?.n) await db().storage.from(MEDIA_BUCKET).remove(sheetPaths.slice(0, result.sheets.n)).catch(() => {})
     const subtitles = !out.style ? 'none' : ['cinema', 'quote', 'quiet', 'type', 'board'].includes(out.style) ? 'sentences' : 'words'
     const { error: ve } = await db().from('variants').insert({
       id: variantId, user_id: o.user_id, project_id: o.project_id, title: out.title, hook: g.title.slice(0, 80), format: formatOf(width, height), duration: result.duration, width, height, subtitles,
-      music_id: music ? o.spec.musicId : null, music_label: musicLabel.slice(0, 120), plan: { order: o.id, output: out.key, parts: g.parts, ...(shownWords.length ? { words: shownWords } : {}), ...(missed.length ? { missed } : {}) }, ...(again && out.variantId ? { replaces: out.variantId } : {}),
+      music_id: music ? o.spec.musicId : null, music_label: musicLabel.slice(0, 120), plan: { order: o.id, output: out.key, parts: g.parts, ...(shownWords.length ? { words: shownWords } : {}), ...(missed.length ? { missed } : {}), ...(check ? { check } : {}) }, ...(again && out.variantId ? { replaces: out.variantId } : {}),
       source: 'render', status: 'new', file_path: filePath, thumbnail_path: thumbPath, content_type: 'video/mp4', byte_size: result.bytes,
     })
     if (ve) throw ve
@@ -616,6 +691,7 @@ export async function renderOutput(orderId: string, index: number, after: number
     feed.push(
       ...(lead && frames.length ? [{ step: 'check' as const, kind: 'sheet', data: { frames: frames.map((f) => f.path) } }] : []),
       ...(lead && result.lufs !== null ? [{ step: 'check' as const, kind: 'loudness', data: { lufs: result.lufs, target: -14 } }] : []),
+      ...(lead && check ? [{ step: 'check' as const, kind: 'log', data: { text: checkLine(check.findings.length, checkState(check)) } }] : []),
       { step: 'deliver', kind: 'deliver', data: { variantId, title: out.title, duration: result.duration, format: out.format, frame: frames[0]?.path ?? null } },
       { step: 'deliver', kind: 'log', data: { text: L(`${out.title} liegt in der Galerie`, `${out.title} is in the gallery`, `${out.title} está en la galería`) } },
     )

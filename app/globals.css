@@ -2382,6 +2382,40 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
 .bp-about .lab{font-size:.78rem;font-weight:700;color:var(--brass)}
 .bp-about p{font-size:1.06rem;line-height:1.5;margin-top:4px;max-width:62ch}
 .bp-about .read{margin-top:10px;font-size:.84rem;color:var(--muted)}
+/* The self-check of a finished video: the verdict in its colour, every checked area, each finding with its second */
+.sc{--c:var(--teal);--cbg:var(--tealbg);margin-top:14px;padding:18px 20px;border-radius:18px;border:1px solid color-mix(in oklab,var(--c) 38%,var(--line));background:linear-gradient(165deg,color-mix(in oklab,var(--cbg) 78%,var(--surface)),var(--surface) 62%);box-shadow:var(--shadow)}
+.sc.note{--c:var(--brassink);--cbg:var(--brassbg)}.sc.serious{--c:var(--coral);--cbg:var(--coralbg)}
+.sc-top{display:flex;align-items:center;gap:12px}
+.sc-seal{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--surface);box-shadow:0 8px 18px -8px var(--c)}
+.sc-seal svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.sc h2{font:700 .8rem var(--body);color:var(--muted);margin:0}
+.sc-verdict{font:700 1.3rem/1.2 var(--display);letter-spacing:-.01em;color:var(--c)}
+.sc-lead{margin-top:10px;font-size:.92rem;line-height:1.5;color:var(--muted);max-width:62ch}
+.sc-areas{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.sc-areas li{--a:var(--teal);display:inline-flex;align-items:baseline;gap:7px;padding:6px 12px 6px 10px;border-radius:999px;font-size:.84rem;line-height:1.3;background:color-mix(in oklab,var(--a) 11%,transparent);border:1px solid color-mix(in oklab,var(--a) 32%,transparent)}
+.sc-areas li.note{--a:var(--brassink)}.sc-areas li.serious{--a:var(--coral)}
+.sc-areas li::before{content:"";align-self:center;width:8px;height:8px;border-radius:50%;background:var(--a);flex:none}
+.sc-areas b{font-weight:700;color:var(--ink)}.sc-areas span{color:var(--a);font-weight:600}
+.sc-clean{margin-top:14px;font-size:1rem;line-height:1.5}
+.sc-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.sc-list li{--a:var(--brassink);display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 14px 8px 8px;border-radius:14px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--a)}
+.sc-list li.serious{--a:var(--coral)}
+.sc-list p{font-size:1rem;line-height:1.4;overflow-wrap:anywhere}
+.sc-at{min-width:62px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid color-mix(in oklab,var(--a) 40%,transparent);background:color-mix(in oklab,var(--a) 12%,transparent);color:var(--a);font:700 .95rem var(--body);font-variant-numeric:tabular-nums;cursor:pointer;display:inline-grid;place-items:center;transition:transform .14s cubic-bezier(.23,1,.32,1),background .18s}
+.sc-at:hover{background:color-mix(in oklab,var(--a) 22%,transparent)}.sc-at:active{transform:scale(.96)}
+.sc-at:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.sc-at.whole{cursor:default;font-size:.74rem;font-weight:600;text-align:center;line-height:1.2;padding:0 8px;max-width:76px}
+.sc-how{font-size:.74rem;font-weight:600;color:var(--muted);white-space:nowrap}
+.bp-pins{position:relative;height:12px;margin-top:3px}
+.bp-pin{position:absolute;top:0;width:10px;height:10px;margin-left:-5px;border-radius:50% 50% 50% 0;transform:rotate(135deg);background:var(--brassink);box-shadow:0 0 0 2px var(--bg)}
+.bp-pin.serious{background:var(--coral)}
+@media (max-width:560px){.sc{padding:16px}.sc-list li{grid-template-columns:auto minmax(0,1fr);gap:10px}.sc-how{display:none}}
+@media (prefers-reduced-motion:reduce){.sc-at{transition:none}}
+/* The same verdict on the gallery card: 1 line that leads to the finding */
+.gl-check{--a:var(--teal);display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:3px 12px 3px 9px;border-radius:999px;font-size:.84rem;font-weight:600;color:var(--a);background:color-mix(in oklab,var(--a) 11%,transparent);border:1px solid color-mix(in oklab,var(--a) 32%,transparent);text-decoration:none}
+.gl-check.note{--a:var(--brassink)}.gl-check.serious{--a:var(--coral)}
+.gl-check svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+a.gl-check:hover{background:color-mix(in oklab,var(--a) 20%,transparent)}
 .bp-track{margin-top:18px}
 .bp-arcs{position:relative;height:26px}
 .bp-arc{position:absolute;top:0;height:100%;border-bottom:3px solid var(--c);padding:0 6px;overflow:hidden;white-space:nowrap}
@@ -2691,3 +2725,4 @@ button.os-style{padding:0;font:inherit;color:inherit;text-align:left}
  .wb-tile{width:42px}
 }
 @media (prefers-reduced-motion:reduce){.wb-view,.wb-t,.wb-tile,.wb-opt,.wb-zopt,.wb-wopt{transition:none;animation:none}.wb-multi.making .wb-state i,.wb-flag.making{animation:none}}
+.gl-checkrow{margin:0}

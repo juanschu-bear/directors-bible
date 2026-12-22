@@ -8,6 +8,8 @@ import { validClipHeader } from './direct-upload-validation'
 import type { Json } from './supabase/database.types'
 import { accountClient } from './elevenlabs/account'
 import { withPlan } from './orders/bildplan'
+import { readCheck } from './orders/check'
+import { checkState } from './orders/check-shared'
 import { ElevenError } from './elevenlabs/client'
 import {
   clipRequest, fixNote, folderName, takeRequest, formatOf, musicRequest, musicTypes, postedEntry, thumbTypes, validMusicHeader, variantRequest, videoTypes,
@@ -95,6 +97,11 @@ export async function completeVariant(userId: string, id: string) {
   return { id: row.id, status: 'new' }
 }
 
+function checkOf(plan: unknown) {
+  const c = readCheck((plan as { check?: unknown } | null)?.check)
+  return c ? { state: checkState(c), n: c.findings.length } : null
+}
+
 export async function listVariants(projectId?: string) {
   const { supabase, userId } = await requireUser()
   const id = await getProjectId(projectId)
@@ -108,6 +115,8 @@ export async function listVariants(projectId?: string) {
     url: await signedMediaUrl(v.file_path, 3600), thumbUrl: await signedMediaUrl(v.thumbnail_path, 3600),
     // A version the director cut has a picture plan that can be opened and changed, once its cut is stored sentence by sentence.
     bildplan: planned.has(v.id),
+    // What the director found when he checked his finished film: in order, things to look at, or a fault that needs the user.
+    check: checkOf(v.plan),
   })))
 }
 export type GalleryVariant = Awaited<ReturnType<typeof listVariants>>[number]
