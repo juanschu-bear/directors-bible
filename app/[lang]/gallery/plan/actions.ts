@@ -4,11 +4,12 @@ import { revalidatePath } from 'next/cache'
 import { start } from 'workflow/api'
 import { z } from 'zod'
 import { requireUser } from '@/lib/auth'
-import { changeKeep, changePicture, gapOf, keyOf, markJob, queueAgain } from '@/lib/orders/bildplan'
+import { changeBySpots, changeKeep, changePicture, gapOf, keyOf, markJob, queueAgain } from '@/lib/orders/bildplan'
 import { attachAngleJob, failAngleJob, quoteAngle, startAngle } from '@/lib/orders/angles'
 import { gapPrompt, ZOOMS, type KeepChange, type PictureChange } from '@/lib/orders/pictures'
 import { quoteGeneration, startGeneration } from '@/lib/production-actions'
 import { PICTURE_FORMS } from '@/lib/orders/shared'
+import { MAX_SPOTS, spotChangeSchema, type SpotChange } from '@/lib/orders/spots-shared'
 import { makeAngle, rerenderOrder } from '@/workflows/order'
 
 export type PlanResult = { ok: true } | { ok: false; code: string }
@@ -68,6 +69,25 @@ export async function changePictureAction(variantId: string, pic: number, change
   try {
     const { userId } = await requireUser()
     await changePicture(userId, z.uuid().parse(variantId), z.number().int().min(0).max(40).parse(pic), changeSchema.parse(change))
+    done()
+    return { ok: true }
+  } catch (e) { return { ok: false, code: codeOf(e) } }
+}
+
+const spotChanges = z.array(spotChangeSchema).min(1).max(MAX_SPOTS * 12)
+/** The notes on places of the video, as the director understood them, go into the plan all at once, and the video is cut again. */
+export async function cutSpotsAction(variantId: string, stamp: string, changes: SpotChange[]): Promise<PlanResult> {
+  try {
+    const { userId } = await requireUser()
+    await changeBySpots(userId, z.uuid().parse(variantId), z.string().min(1).max(20).parse(stamp), spotChanges.parse(changes))
+  } catch (e) { return { ok: false, code: codeOf(e) } }
+  return cutAgain(variantId)
+}
+/** Takes back 1 thing a note changed: a sentence comes back, the music goes back to normal, a word is spelled as heard, the title as it was. */
+export async function undoSpotAction(variantId: string, change: SpotChange): Promise<PlanResult> {
+  try {
+    const { userId } = await requireUser()
+    await changeBySpots(userId, z.uuid().parse(variantId), null, [spotChangeSchema.parse(change)])
     done()
     return { ok: true }
   } catch (e) { return { ok: false, code: codeOf(e) } }

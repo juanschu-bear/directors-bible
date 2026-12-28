@@ -6,6 +6,8 @@ import { sentences, frameAt, type CutPlan, type Graphic, type OrderFrames, type 
 import { behindOf, cutClipsOf, groupOf, wordFrame, type GroupCut, type OrderGroup, type OrderPlan } from './run'
 import type { SelfCheck } from './check-shared'
 import { readCheck } from './check'
+import { applySpots, planStamp, spellWords, type SpotChange, type SpotContext } from './spots-shared'
+import type { MusicLevel } from './shared'
 import { applyChange, applyKeepChange, beatSpans, behindRoles, blockMain, BEHIND, peopleOf, personAt, plainWord, shownWord, ZOOMS, type BehindRole, type KeepChange, type PictureChange } from './pictures'
 import { TITLE_SECONDS } from '../series/captions'
 import { FORMATS } from '../series/plan'
@@ -61,7 +63,12 @@ export type Bildplan = {
   blocks: number
   /** What the director found when he checked the finished video; null for a video from before the self-check. */
   check: SelfCheck | null
+  /** What a note on a place of the video can be read against: whether it has music and captions, its title, and how many versions share this cut. */
+  spots: { stamp: string; music: boolean; captions: boolean; title: string; versions: number }
+  /** What notes changed that no other part of the plan shows: sentences taken out, music turned, words spelled differently, the title. Each can go back. */
+  edits: PlanEdit[]
 }
+export type PlanEdit = { kind: 'cut'; keep: number; at: number; text: string } | { kind: 'music'; keep: number; at: number; level: MusicLevel; text: string } | { kind: 'spell'; w: string; to: string; count: number } | { kind: 'title'; now: string; was: string }
 
 export type OrderRow = { id: string; user_id: string; project_id: string; status: string; lang: 'de' | 'en' | 'es'; spec: OrderSpec; plan: OrderPlan | null; outputs: OrderOutput[]; updated_at: string }
 type ClipRow = { id: string; name: string; folder: string | null; thumbnail_path: string | null; duration: number; width: number; height: number }
@@ -187,6 +194,8 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
   const wideOf = (k: (typeof keepList)[number]) => arOf(ids[k.clip]) > narrow + 0.1
   const people = peopleOf(keepList.filter((k) => wideOf(k) && !k.room && k.x !== undefined).map((k) => k.x!))
   const textOf = (k: (typeof keepList)[number]) => sentences(reads.find((r) => r.clip_id === ids[k.clip])?.words ?? [])[k.s]
+  // A sentence as its captions show it, with the spelling a note gave it.
+  const shownText = (k: (typeof keepList)[number]) => { const s = textOf(k); return !s ? '' : k.fix?.length ? spellWords(s.words, [{ s: 0, fix: k.fix }]).map((w) => w.w).join(' ') : s.text }
   // Where a sentence starts in the video: its own stretch, or (where sentences run together as 1 stretch) inside the stretch that holds it.
   const starts: number[] = []
   parts.reduce((n, p) => (starts.push(n), n + p.to - p.from), 0)
@@ -256,7 +265,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     return { lines, director: main === null ? null : shownWord(main), options, blocked, tone: wins[0]?.tone ?? 0, state, why, frame }
   }
   const keeps: PlanKeep[] = keepList.map((k, i) => {
-    const id = ids[k.clip], sent = textOf(k), mid = sent ? (sent.from + sent.to) / 2 : 0, at = timeOf(i, id, sent?.from)
+    const id = ids[k.clip], sent = textOf(k), mid = sent ? (sent.from + sent.to) / 2 : 0, at = k.off ? null : timeOf(i, id, sent?.from)
     const frame = k.f ?? frameAt(frames, id, mid) ?? clips.find((c) => c.id === id)?.thumbnail_path ?? null
     if (frame) want.add(frame)
     const job = jobs.find((j) => j.keep === i)
@@ -270,7 +279,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     const dd = k.d ?? { x: k.x, z: k.z, room: k.room }
     const h = Number(clips.find((c) => c.id === id)?.height ?? 1080)
     return {
-      i, at: at ?? -1, text: sent?.text ?? '', frame, wide, ar: arOf(id), inCut: at !== null,
+      i, at: at ?? -1, text: shownText(k), frame, wide, ar: arOf(id), inCut: at !== null,
       person: wide && !k.room ? personAt(people, k.x) : null, x: k.x ?? null, unsure: !!k.u, room: !!k.room, z: zl,
       soft: zl === 2 && h <= 1080 && !(k.angle && !k.angle.off),
       director: { person: wide && !dd.room ? personAt(people, dd.x) : null, room: !!dd.room, z: dd.room ? 1 : near(dd.z ?? 1) },
@@ -315,6 +324,13 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
   for (const pp of peopleOut) pp.frame = url(pp.frame)
   const read = [...speaking].reduce((n, id) => n + Number(clips.find((c) => c.id === id)?.duration ?? 0), 0)
   const siblings = order.outputs.filter((x) => keyOf(x) === keyOf(out))
+  // Where a sentence that was taken out would play: at the next one that still does.
+  const later = (i: number) => keeps.find((k) => k.i > i && k.inCut)?.at ?? t
+  const edits: PlanEdit[] = keepList.flatMap((k, i): PlanEdit[] => (k.off ? [{ kind: 'cut', keep: i, at: later(i), text: shownText(k) }] : k.mus && keeps[i].inCut ? [{ kind: 'music', keep: i, at: keeps[i].at, level: k.mus, text: shownText(k) }] : []))
+  const spelled = new Map<string, Extract<PlanEdit, { kind: 'spell' }>>()
+  for (const f of keepList.flatMap((k) => k.fix ?? [])) { const e = spelled.get(`${f.w}>${f.to}`); if (e) e.count++; else spelled.set(`${f.w}>${f.to}`, { kind: 'spell', w: f.w, to: f.to, count: 1 }) }
+  edits.push(...spelled.values())
+  if (plan?.title0 !== undefined && plan.title0 !== plan.title) edits.push({ kind: 'title', now: plan.title, was: plan.title0 })
   const rendering = siblings.some((x) => x.status === 'queued' || x.status === 'rendering')
   return {
     variantId, orderId: order.id, index, title: v.title, format: v.format, duration: Number(v.duration), thumb: url(v.thumbnail_path), video: url(v.file_path),
@@ -323,6 +339,7 @@ export async function loadBildplan(userId: string, variantId: string): Promise<B
     keeps, people: peopleOut, lane, narrow, screen: FORMATS[out.format as keyof typeof FORMATS] ? FORMATS[out.format as keyof typeof FORMATS].width / FORMATS[out.format as keyof typeof FORMATS].height : narrow, angleReady: angleReady(), angles: { count: done.length, usd: Math.round(done.reduce((n, j) => n + Number(j.usd), 0) * 100) / 100 },
     words: wordsOn, blocks: keeps.filter((k) => k.word?.state === 'ok').length,
     check: readCheck(v.plan?.check),
+    spots: { stamp: plan ? planStamp(plan) : '', music: !!order.spec.musicId, captions: !!out.style, title: group?.title ?? '', versions: siblings.length }, edits,
   }
 }
 
@@ -353,7 +370,9 @@ export async function rebuildVideo(userId: string, o: OrderRow, gi: number, plan
   const groups = o.plan!.groups.map((x, i) => (i === gi ? next : x))
   // Only a change the film shows asks for a new cut; a gap that keeps its graphic looks the same.
   const said = (p: CutPlan) => (p.behind ?? []).filter((b) => b.w).map((b) => JSON.stringify([b.at, plainWord(b.w), !!b.main])).sort()
-  const shows = JSON.stringify([next.parts, next.sources, said(plan)]) !== JSON.stringify([g.parts, g.sources, g.cut ? said(g.cut.plan) : []])
+  // The music over a sentence and the spelling of its captions don't move the cut, but the film shows them.
+  const heard = (p: CutPlan) => p.keep.map((k) => (k.off ? 0 : [k.mus ?? '', k.fix ?? []]))
+  const shows = JSON.stringify([next.parts, next.sources, next.title, said(plan), heard(plan)]) !== JSON.stringify([g.parts, g.sources, g.title, g.cut ? said(g.cut.plan) : [], g.cut ? heard(g.cut.plan) : []])
   return { plan: { ...o.plan!, groups }, outputs: o.outputs.map((x) => (shows && keyOf(x) === keyOf(g) ? { ...x, changed: true } : x)) }
 }
 
@@ -390,6 +409,36 @@ export async function changeKeep(userId: string, variantId: string, keep: number
       if (!change.lines.every((l) => said(l.w))) throw new Error('word_missing')
     }
     return rebuildVideo(userId, o, gi, applyKeepChange(g.cut.plan, keep, change))
+  })
+}
+
+/** What a note on this video can be checked against: the people in it, whether it has music and captions, and what every sentence says. */
+export async function spotContext(userId: string, o: Pick<OrderRow, 'spec'>, g: OrderGroup, style: string | null): Promise<SpotContext> {
+  const { cutClips } = await cutClipsOf(userId, g.cut!, g.extras ?? {})
+  const { data } = await db().from('source_clips').select('id,width,height').eq('user_id', userId).in('id', g.cut!.all.filter((id) => !id.startsWith('x:')))
+  const narrow = Math.min(...o.spec.formats.map((f) => FORMATS[f].width / FORMATS[f].height))
+  const wide = new Set((data ?? []).filter((c) => Number(c.width) / Math.max(1, Number(c.height)) > narrow + 0.1).map((c) => c.id as string))
+  const keep = g.cut!.plan.keep
+  return {
+    // The same people, in the same order, as the plan shows them.
+    people: peopleOf(keep.filter((k) => wide.has(g.cut!.all[k.clip]) && !k.room && k.x !== undefined).map((k) => k.x!)),
+    music: !!o.spec.musicId, captions: !!style, speaking: new Set(keep.map((k) => k.clip)),
+    words: (i) => (keep[i] ? cutClips[keep[i].clip]?.sentences[keep[i].s]?.words ?? [] : []),
+  }
+}
+
+/** Puts the changes of all notes into the plan at once, or none of them. The notes must have been read against the plan as it is now. */
+export async function changeBySpots(userId: string, variantId: string, stamp: string | null, changes: SpotChange[]) {
+  const found = await orderOfVariant(userId, variantId)
+  if (!found || found.gi < 0 || !found.group?.cut) throw new Error('plan_missing')
+  const gi = found.gi
+  await changeOrder(userId, found.order.id, async (o) => {
+    if (o.status === 'running') throw new Error('order_running')
+    const g = o.plan!.groups[gi]
+    if (!g?.cut) throw new Error('plan_missing')
+    if (o.outputs.some((x) => keyOf(x) === keyOf(g) && (x.status === 'queued' || x.status === 'rendering'))) throw new Error('order_rendering')
+    if (stamp !== null && planStamp(g.cut.plan) !== stamp) throw new Error('plan_changed')
+    return rebuildVideo(userId, o, gi, applySpots(g.cut.plan, changes, await spotContext(userId, o, g, found.out.style)))
   })
 }
 
