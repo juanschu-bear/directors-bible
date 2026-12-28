@@ -65,6 +65,24 @@ test('a word is spelled differently here or everywhere; its time and its full st
   assert.deepEqual(applySpots(spell(true), [{ do: 'unspell', w: 'Onjoko', to: 'ONIOKO' }], ctx()).keep, plan().keep)
 })
 
+test('a corrected word can be corrected again by what the captions show now', () => {
+  const shown = (p: CutPlan) => spellWords(words, fixesOf(p, 0)).map((w) => w.w).join(' ')
+  const one = applySpots(plan(), [{ do: 'spell', keep: 0, w: 'Onjoko', to: 'Onioco', all: true }], ctx())
+  const two = applySpots(one, [{ do: 'spell', keep: 0, w: 'Onioco', to: 'ONIOKO Labs', all: true }], ctx())
+  assert.equal(shown(two), 'Hola soy de ONIOKO Labs. Esto cambia todo hoy. Nadie lo ve venir. ONIOKO Labs te lo muestra.')
+  assert.deepEqual(two.keep[0].fix, [{ w: 'Onjoko', to: 'ONIOKO Labs' }])
+  assert.equal(shown(applySpots(two, [{ do: 'spell', keep: 3, w: 'onioko labs', to: 'Eso', all: false }], ctx())), 'Hola soy de ONIOKO Labs. Esto cambia todo hoy. Nadie lo ve venir. Eso te lo muestra.')
+  assert.equal(spotProblem(one, { do: 'spell', keep: 0, w: 'Onjoko', to: 'x', all: false }, ctx()), 'word_missing', 'the old spelling is not in the captions any more')
+  assert.deepEqual(applySpots(one, [{ do: 'spell', keep: 0, w: 'Onioco', to: 'Onjoko', all: true }], ctx()).keep, plan().keep, 'spelled as heard again, nothing is left')
+})
+
+test('a new correction never pushes out an earlier one, in any sentence it reaches', () => {
+  const full = plan(); full.keep[3] = { ...full.keep[3], fix: Array.from({ length: 8 }, (_, i) => ({ w: `x${i}`, to: `y${i}` })) }
+  assert.equal(spotProblem(full, { do: 'spell', keep: 0, w: 'Onjoko', to: 'ONIOKO', all: true }, ctx()), 'too_many_words')
+  assert.equal(spotProblem(full, { do: 'spell', keep: 0, w: 'Onjoko', to: 'ONIOKO', all: false }, ctx()), null)
+  assert.equal(spotProblem(full, { do: 'spell', keep: 1, w: 'cambia', to: 'cambió', all: true }, ctx()), null, 'a full sentence the word is not in does not matter')
+})
+
 test('1 word can become 2 and 2 words 1, inside the same time', () => {
   const two = spellWords(words, [{ s: 1, fix: [{ w: 'cambia', to: 'lo cambia' }] }]).slice(4, 9)
   assert.deepEqual(two.map((w) => w.w), ['Esto', 'lo', 'cambia', 'todo', 'hoy.'])

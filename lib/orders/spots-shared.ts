@@ -39,6 +39,22 @@ export type SpotContext = { people: number[]; music: boolean; captions: boolean;
 
 const has = (words: Word[], w: string) => { const want = w.split(/\s+/).map(plainWord).filter(Boolean); return want.length > 0 && words.some((_, j) => want.every((x, n) => words[j + n] && plainWord(words[j + n].w) === x)) }
 
+const MAX_FIX = 8
+const plainWords = (w: string) => w.split(/\s+/).map(plainWord).filter(Boolean).join(' ')
+/**
+ * The words as they were heard that a sentence now shows as w: a note names what the captions show, a correction is kept for what was
+ * heard. So a word that was corrected before is found by its new spelling, and no longer by the old one.
+ */
+function heardAs(k: Keep, words: Word[], w: string): string[] {
+  const fix = k.fix ?? [], from = fix.filter((f) => plainWords(f.to) === plainWords(w)).map((f) => f.w)
+  return has(words, w) && !fix.some((f) => plainWords(f.w) === plainWords(w)) ? [...from, w] : from
+}
+/** The corrections of a sentence after w is spelled as to; a word that is spelled as heard again needs none. */
+function respell(k: Keep, words: Word[], w: string, to: string): NonNullable<Keep['fix']> {
+  const heard = heardAs(k, words, w), same = (f: string) => heard.some((h) => plainWords(h) === plainWords(f))
+  return [...(k.fix ?? []).filter((f) => !same(f.w)), ...heard.filter((h) => h !== to).map((h) => ({ w: h, to }))]
+}
+
 /** Why a change can't be made in this video, or null when it can. */
 export function spotProblem(plan: CutPlan, c: SpotChange, x: SpotContext): string | null {
   if ('pic' in c) {
@@ -55,15 +71,14 @@ export function spotProblem(plan: CutPlan, c: SpotChange, x: SpotContext): strin
   if (c.do === 'music' && !x.music) return 'no_music'
   if (c.do === 'spell') {
     if (!x.captions) return 'no_captions'
-    if (!has(x.words(c.keep), c.w) || c.w === c.to) return 'word_missing'
-    if (!c.all && !plan.keep[c.keep].fix?.some((f) => plainWord(f.w) === plainWord(c.w)) && (plan.keep[c.keep].fix?.length ?? 0) >= 8) return 'word_missing'
+    if (c.w === c.to || !heardAs(plan.keep[c.keep], x.words(c.keep), c.w).length) return 'word_missing'
+    // Every sentence it reaches must have room: an earlier correction is never pushed out by a new one.
+    if (plan.keep.some((k, i) => (i === c.keep || c.all) && respell(k, x.words(i), c.w, c.to).length > MAX_FIX)) return 'too_many_words'
   }
   if (c.do === 'title' && !x.captions) return 'no_captions'
   if (c.do === 'block_out' && !plan.behind?.some((b) => b.at === c.keep && b.w)) return 'block_missing'
   return null
 }
-
-const setFix = (k: Keep, w: string, to: string): Keep => ({ ...k, fix: [...(k.fix ?? []).filter((f) => plainWord(f.w) !== plainWord(w)), { w, to }].slice(-8) })
 
 function applyOne(plan: CutPlan, c: SpotChange, x: SpotContext): CutPlan {
   const keep = (i: number, fn: (k: Keep) => Keep): CutPlan => ({ ...plan, keep: plan.keep.map((k, j) => (j === i ? fn(k) : k)) })
@@ -77,7 +92,11 @@ function applyOne(plan: CutPlan, c: SpotChange, x: SpotContext): CutPlan {
     case 'cut': return keep(c.keep, (k) => ({ ...k, off: true }))
     case 'back': return keep(c.keep, (k) => without(k, 'off'))
     case 'music': { const level = c.level; return keep(c.keep, (k) => (level === 'normal' ? without(k, 'mus') : { ...k, mus: level })) }
-    case 'spell': return { ...plan, keep: plan.keep.map((k, j) => (j === c.keep || (c.all && has(x.words(j), c.w)) ? setFix(k, c.w, c.to) : k)) }
+    case 'spell': return { ...plan, keep: plan.keep.map((k, j) => {
+      if (j !== c.keep && !c.all) return k
+      const fix = respell(k, x.words(j), c.w, c.to)
+      return fix.length ? { ...k, fix } : without(k, 'fix')
+    }) }
     case 'unspell': return { ...plan, keep: plan.keep.map((k) => { if (!k.fix) return k; const fix = k.fix.filter((f) => !(f.w === c.w && f.to === c.to)); return fix.length ? { ...k, fix } : without(k, 'fix') }) }
     case 'title': return { ...plan, title: c.text, title0: plan.title0 ?? plan.title }
     case 'block_out': return applyKeepChange(plan, c.keep, { kind: 'words', lines: [] })
