@@ -30,6 +30,7 @@ import { orderFramesScript } from './frames-script'
 import { CHECK_SYSTEM, FRAMING_SYSTEM, jsonOf, LANG_NAME, PLAN_SYSTEM } from './prompt'
 import { measuredFindings, rawCheckSchema, seenFindings, selfCheck } from './check'
 import { checkState, type CheckFinding } from './check-shared'
+import { fixesOf, musicWindows, spellWords, type MusicWindow } from './spots-shared'
 import { cleanTitle, cutParts, cutPlanSchema, fitFor, fittingPictures, frameAt, groupsOf, lengthsOf, outputsOf, partsLength, sentences, shorterPlan, steadyFraming, wholeParts, type CutClip, type CutPart, type CutPlan, type Lang, type OrderFrames, type OrderLength, type OrderOutput, type OrderSpec } from './shared'
 
 /**
@@ -629,7 +630,9 @@ export async function renderOutput(orderId: string, index: number, after: number
     const { width, height } = FORMATS[out.format]
     // A version narrower than its material is framed as the director chose; everything else fills the frame from the middle.
     const fits = clips.map((c, i) => fitFor({ width: Number(c.width), height: Number(c.height) }, { width, height }, g.crop.find((x) => x.clip === i)))
-    const words = wordsOnTimeline(g.parts.map((p) => ({ from: p.from, to: p.to, words: reads.find((r) => r.clip_id === g.sources[p.source])?.words ?? [] })))
+    // The captions spell a word the way a note on the video corrected it; what is heard and where it is cut stays the same.
+    const heard = (id: string) => reads.find((r) => r.clip_id === id)?.words ?? []
+    const words = wordsOnTimeline(g.parts.map((p) => { const id = g.sources[p.source]; return { from: p.from, to: p.to, words: spellWords(heard(id), fixesOf(g.cut?.plan, g.cut?.all.indexOf(id) ?? -1)) } }))
     const duration = partsLength(g.parts)
     // Under the title board of the first seconds no circle: it would sit behind the title.
     const parts = out.style && g.title ? clearUnderTitle(g.parts) : g.parts
@@ -641,10 +644,10 @@ export async function renderOutput(orderId: string, index: number, after: number
     // The words of a word block stand in the picture already: the running word leaves them out.
     const ass = out.style ? buildAss({ width, height, duration, words, style: out.style, title: g.title, mute: behindMute(behind) }) : ''
     const gfx = graphicsAss({ width, height, items })
-    let music: { url: string; gain: number } | undefined, musicLabel = ''
+    let music: { url: string; gain: number; windows?: MusicWindow[] } | undefined, musicLabel = ''
     if (o.spec.musicId) {
       const { data: track } = await db().from('music_tracks').select('name,file_path').eq('id', o.spec.musicId).eq('user_id', o.user_id).maybeSingle()
-      if (track) { music = { url: await signed(track.file_path as string), gain: words.length ? 0.3 : 0.7 }; musicLabel = String(track.name ?? '') }
+      if (track) { music = { url: await signed(track.file_path as string), gain: words.length ? 0.3 : 0.7, windows: musicWindows(parts, g.cut?.plan.keep ?? [], (i) => sentencePlace(g, i, heard)) }; musicLabel = String(track.name ?? '') }
     }
     const variantId = crypto.randomUUID()
     const filePath = `${o.user_id}/variant-${variantId}.mp4`, thumbPath = `${o.user_id}/variant-${variantId}-thumb.jpg`
@@ -709,16 +712,19 @@ type RenderLine = { k: 'loaded' | 'part' | 'joined' | 'finish' | 'burn' | 'mixed
 /** The picture of 1 word behind the head as the finished film shows it, next to the video it belongs to. */
 export const wordFrame = (userId: string, variantId: string, at: number) => `${userId}/variant-${variantId}-w${at}.jpg`
 
+/** Where a kept sentence of a video is said: which of its sources, and from which second to which. */
+function sentencePlace(g: OrderGroup, at: number, wordsOf: (clipId: string) => Word[]) {
+  const k = g.cut?.plan.keep[at]
+  if (!k) return null
+  const id = g.cut!.all[k.clip], source = g.sources.indexOf(id), s = sentences(wordsOf(id))[k.s]
+  return source >= 0 && s ? { source, from: s.from, to: s.to } : null
+}
+
 /** The words behind the head of 1 video, where they stand in this cut: each found in its own sentence. */
 export function behindOf(g: OrderGroup, parts: CutPart[], wordsOf: (clipId: string) => Word[], after = 0): BehindWindow[] {
   const plan = g.cut?.plan
   if (!plan?.behind?.length) return []
-  return behindWindows(parts, plan.behind, (at) => {
-    const k = plan.keep[at]
-    if (!k) return null
-    const id = g.cut!.all[k.clip], source = g.sources.indexOf(id), s = sentences(wordsOf(id))[k.s]
-    return source >= 0 && s ? { source, from: s.from, to: s.to } : null
-  }, (source) => wordsOf(g.sources[source]), after)
+  return behindWindows(parts, plan.behind, (at) => (plan.keep[at]?.off ? null : sentencePlace(g, at, wordsOf)), (source) => wordsOf(g.sources[source]), after)
 }
 
 /** The model that cuts the person out, as the platform carries it; a changed or broken file is not used. */

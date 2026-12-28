@@ -201,12 +201,18 @@ export const fittingPictures = (broll: Picture[]) => broll.filter((b) => b.kind 
 export const storySchema = z.object({ about: z.string().max(320).catch(''), beats: z.array(z.object({ name: z.string().trim().min(1).max(48), at: z.number().int().min(0) })).max(6).catch([]) })
 export type Story = z.infer<typeof storySchema>
 
+/** The music over 1 sentence: louder, quieter, or silent. */
+export const MUSIC_LEVELS = ['up', 'down', 'off'] as const
+export type MusicLevel = (typeof MUSIC_LEVELS)[number]
+
 /**
  * 1 kept sentence. Set after the plan, for a version narrower than its clip: x, where its speaker stands (0 left to 1 right), u when that
  * could not be seen; f, a sharper picture of the moment; z, how close the frame goes (1 wide, 1.4 medium, 2 close); room, the whole picture
  * instead of 1 person; angle, a generated new camera angle of the sentence (its clip, the second of the source it starts at, how far
  * its picture lags behind the voice, and off when the sentence went back to the original); angleJob while that angle is being made;
  * d, what the director had chosen before the first change by hand, so the plan can show where it was overruled.
+ * Set by a note on a place of the finished video: off, the sentence is left out (it can come back); mus, the music over it; fix, words its
+ * captions spell differently than the reading heard them.
  */
 export const keepSchema = z.object({
   clip: z.number().int().min(0), s: z.number().int().min(0),
@@ -215,6 +221,8 @@ export const keepSchema = z.object({
   angle: z.object({ clip: z.number().int().min(0), from: z.number().min(0), lag: z.number().min(-1).max(1), off: z.boolean().optional() }).optional(),
   angleJob: z.string().max(60).optional(),
   d: z.object({ x: z.number().min(0).max(1).optional(), z: z.number().min(1).max(2.5).optional(), room: z.boolean().optional() }).optional(),
+  off: z.boolean().optional().catch(undefined), mus: z.enum(MUSIC_LEVELS).optional().catch(undefined),
+  fix: z.array(z.object({ w: z.string().max(40), to: z.string().max(40) })).max(8).optional().catch(undefined),
 })
 export type Keep = z.infer<typeof keepSchema>
 
@@ -237,6 +245,8 @@ export const cutPlanSchema = z.object({
   rank: z.array(z.number().int().min(0)).max(400).optional().catch(undefined),
   /** Word blocks behind the head: the lines of each kept sentence that stand big between the room and the speaker. */
   behind: z.array(behindSchema).max(60).optional().catch(undefined),
+  /** The title the director had written, kept from the first change by hand on. */
+  title0: z.string().max(70).optional().catch(undefined),
 })
 export type CutPlan = z.infer<typeof cutPlanSchema>
 
@@ -291,6 +301,7 @@ export function cutParts(plan: CutPlan, clips: CutClip[], o: { pauses: boolean; 
   const zoomOf = (i: number, k: Keep) => (k.room ? undefined : k.z !== undefined ? (k.z > 1.01 ? k.z : undefined) : zoomed.has(i) ? ZOOM : undefined)
   const spans: Span[] = []
   keep.forEach((k, i) => {
+    if (k.off) return
     const c = clips[k.clip], s = c.sentences[k.s]
     const pieces: Word[][] = [[]]
     for (const w of s.words) { const cur = pieces.at(-1)!, prev = cur.at(-1); if (o.pauses && prev && w.t - prev.e > 0.6) pieces.push([w]); else cur.push(w) }
@@ -300,7 +311,7 @@ export function cutParts(plan: CutPlan, clips: CutClip[], o: { pauses: boolean; 
       const from = Math.max(0, p[0].t - PAD_IN), to = Math.min(c.duration, p.at(-1)!.e + PAD_OUT)
       const last = spans.at(-1)
       // Without cutting pauses, sentences that follow each other in the clip stay 1 stretch with their natural pause.
-      const joins = last && last.source === k.clip && (o.pauses ? from - last.to < 0.2 : keep[i - 1]?.clip === k.clip && keep[i - 1]?.s === k.s - 1) && from >= last.from
+      const joins = last && last.source === k.clip && (o.pauses ? from - last.to < 0.2 : keep[i - 1]?.clip === k.clip && keep[i - 1]?.s === k.s - 1 && !keep[i - 1]?.off) && from >= last.from
       // A change of speaker is a cut of its own: the framing jumps to the other person instead of sliding across the room.
       // A sentence with its own camera angle, or with the whole room, stays its own stretch as well.
       const same = (last?.zoom ?? 1) === (zoomOf(i, k) ?? 1) && last?.x === k.x && !!last?.fit === !!k.room && (!(ang || last?.ang) || last?.keep === i)

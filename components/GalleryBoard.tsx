@@ -83,6 +83,7 @@ function Card({ v, t, lang, onWish }: { v: GalleryVariant; t: T; lang: string; o
           {v.status === 'new' && <form action={approve.bind(null, v.id)}><SubmitButton className="btn primary">{t.approve}</SubmitButton></form>}
           {(v.status === 'approved' || v.status === 'posted') && v.url && <a className={`btn ${v.status === 'approved' ? 'primary' : 'ghost'}`} href={v.url} download={`${v.title}.mp4`}>{t.download}</a>}
           {(v.status === 'approved' || v.status === 'posted') && <button type="button" className="btn ghost" aria-expanded={panel === 'posted'} onClick={() => setPanel(panel === 'posted' ? null : 'posted')}>{t.posted}</button>}
+          {v.bildplan && <Link className="btn ghost gl-spot" href={`/${lang}/gallery/plan/${v.id}#stellen`}>{t.spotLink}</Link>}
           {v.bildplan && <Link className="btn ghost" href={`/${lang}/gallery/plan/${v.id}`}>{t.planLink}</Link>}
         </div>
 

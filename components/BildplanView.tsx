@@ -7,6 +7,7 @@ import { changeKeepAction, changePictureAction, cutAgain, generateAngleAction, g
 import type { Bildplan, PlanKeep, PlanRow, PlanSource } from '@/lib/orders/bildplan'
 import type { PictureForm } from '@/lib/orders/shared'
 import { plainWord, ZOOMS } from '@/lib/orders/pictures'
+import { SpotButton, SpotMark, SpotPanel, useSpots } from './SpotPanel'
 import { areaState, checkState, sortedFindings, type CheckFinding, type SelfCheck } from '@/lib/orders/check-shared'
 
 type T = Record<string, string>
@@ -21,7 +22,7 @@ const seekTo = (s: number) => { const v = document.getElementById('bp-video') as
 const CHECK_ICON = { ok: 'M5 12.5l4.5 4.5L19 7.5', note: 'M12 7v6M12 16.6v.4', serious: 'M12 7v6M12 16.6v.4' } as const
 
 /** What the director found when he checked his own finished video: the verdict, every area he checked, and each finding with its second. */
-export function SelfCheckPanel({ check, t, lang }: { check: SelfCheck; t: T; lang: string }) {
+export function SelfCheckPanel({ check, t, lang, onNote }: { check: SelfCheck; t: T; lang: string; /** Turns a finding into a note at its second. */ onNote?: (at: number, text: string) => void }) {
   const state = checkState(check), list = sortedFindings(check), hid = useId()
   const verdict = state === 'ok' ? t.checkOk : state === 'serious' ? t.checkSerious : list.length === 1 ? t.checkNote1 : fill(t.checkNotes, { n: list.length })
   const say = (f: CheckFinding) => (f.kind === 'seen' ? f.text ?? '' : fill(t[`cf_${f.kind}`], { n: f.n === undefined ? '' : new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(f.n) }))
@@ -41,7 +42,7 @@ export function SelfCheckPanel({ check, t, lang }: { check: SelfCheck; t: T; lan
             <li key={i} className={f.level}>
               {f.at === null ? <span className="sc-at whole">{t.checkWhole}</span> : <button type="button" className="sc-at" aria-label={fill(t.checkJump, { t: clock(f.at) })} onClick={() => seekTo(f.at!)}>{clock(f.at)}</button>}
               <p>{say(f)}</p>
-              <span className="sc-how">{f.kind === 'seen' ? t.checkSeenBy : t.checkMeasured}</span>
+              {onNote && f.at !== null ? <button type="button" className="sc-note" onClick={() => onNote(f.at!, say(f))}>{t.spFromCheck}</button> : <span className="sc-how">{f.kind === 'seen' ? t.checkSeenBy : t.checkMeasured}</span>}
             </li>
           ))}
         </ol>
@@ -465,6 +466,9 @@ export function BildplanView({ plan, t, lang }: { plan: Bildplan; t: T; lang: st
   const pct = (s: number) => `${((s / Math.max(total, 0.1)) * 100).toFixed(2)}%`
   const laned = plan.people.length > 0 && plan.lane.some((l) => l.who !== 'one')
   const who = names(plan.people.length, t)
+  const spots = useSpots(plan, t, lang)
+  // Notes need a video and its stored cut: only there can the director change exactly 1 place.
+  const noted = !!plan.video && !!plan.spots.stamp
   return (
     <section className="screen bp" id="bildplan">
       <div className="wrap">
@@ -478,12 +482,17 @@ export function BildplanView({ plan, t, lang }: { plan: Bildplan; t: T; lang: st
         {note && <p className={`bp-note${note.bad ? ' bad' : ''}`} role="status">{note.text}</p>}
 
         <div className={`bp-hero${plan.screen > 1 ? ' wide' : ''}`}>
-          <div className="bp-phone" style={{ '--ar': String(plan.screen) } as CSSProperties}>
-            {plan.video ? <video id="bp-video" src={plan.video} poster={plan.thumb ?? undefined} controls playsInline preload="metadata" /> : plan.thumb ? <img src={plan.thumb} alt={t.preview} /> : null}
+          <div className={`bp-left${spots.draft ? ' marking' : ''}`}>
+            <div className="bp-phone" style={{ '--ar': String(plan.screen) } as CSSProperties}>
+              {plan.video ? <video id="bp-video" src={plan.video} poster={plan.thumb ?? undefined} controls={!spots.draft} playsInline preload="metadata" /> : plan.thumb ? <img src={plan.thumb} alt={t.preview} /> : null}
+              {noted && <SpotMark spots={spots} t={t} />}
+            </div>
+            {noted && <SpotButton spots={spots} plan={plan} t={t} />}
           </div>
           <div className="bp-head">
             <h1>{t.title}</h1>
             <p className="bp-sub">„{plan.title}“</p>
+            {noted && <SpotPanel spots={spots} plan={plan} t={t} />}
             {plan.about && (
               <div className="bp-about">
                 <span className="lab">{t.about}</span>
@@ -491,7 +500,7 @@ export function BildplanView({ plan, t, lang }: { plan: Bildplan; t: T; lang: st
                 <p className="read">{fill(t.read, { m: clock(plan.read), b: plan.beats.length, n: plan.rows.length })}</p>
               </div>
             )}
-            {plan.check && <SelfCheckPanel check={plan.check} t={t} lang={lang} />}
+            {plan.check && <SelfCheckPanel check={plan.check} t={t} lang={lang} onNote={noted && plan.editable && !spots.draft && !spots.full ? spots.begin : undefined} />}
             {plan.track.length > 0 && (
               <div className="bp-track">
                 <div className="bp-arcs">{plan.beats.map((b, i) => <span key={b.name + i} className="bp-arc" style={{ left: pct(b.from), width: pct(b.to - b.from), ...tint(BEAT_COLORS[i % 4]) }}><b>{b.name}</b></span>)}</div>

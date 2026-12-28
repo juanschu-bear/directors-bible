@@ -163,7 +163,9 @@ ${behindCode}
  if(music>=0){
   // The music is measured and set under the voice, or as the main sound when nobody speaks; the given gain only when it can't be measured.
   const mI=loud(['-t','120','-i','music']),mdb=mI===null?20*Math.log10(p.music.gain||0.3):(p.speech?BED:-16)-mI;
-  const fade='afade=t=in:d=0.6,afade=t=out:st='+Math.max(0,D-1.6).toFixed(2)+':d=1.5';
+  // Where a note asked for the music louder, quieter or gone: its level moves there within a quarter second and back again.
+  const turns=(p.music.windows||[]).filter((w)=>w.to>w.from).map((w)=>'+('+(w.gain-1).toFixed(2)+')*clip(min((t-'+(w.from-0.25).toFixed(2)+')/0.25,('+(w.to+0.25).toFixed(2)+'-t)/0.25),0,1)').join('');
+  const fade=(turns?"volume='max(0,1"+turns+")':eval=frame,":'')+'afade=t=in:d=0.6,afade=t=out:st='+Math.max(0,D-1.6).toFixed(2)+':d=1.5';
   audio+=p.speech
    ?';['+music+':a]volume='+mdb.toFixed(1)+'dB,'+fade+'[m];[vo]asplit=2[v1][v2];[m][v1]sidechaincompress=threshold=0.02:ratio=9:attack=15:release=450:makeup=1[md];[v2][md]amix=inputs=2:duration=first:normalize=0[mx]'
    :';['+music+':a]volume='+mdb.toFixed(1)+'dB,'+fade+'[m];[vo][m]amix=inputs=2:duration=first:normalize=0[mx]';
