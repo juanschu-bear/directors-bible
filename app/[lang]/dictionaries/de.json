@@ -19,6 +19,7 @@
     "projects": "Projekte",
     "gallery": "Schnitt und Galerie",
     "cut": "Director's Cut",
+    "toolbox": "Werkzeugkasten",
     "material": "Material",
     "inspiration": "Inspiration",
     "hooks": "Einstiege",
@@ -2208,5 +2209,428 @@
     "whoIntroOnePlain": "Der Director hat in jedem Satz entschieden, wie nah das Bild rangeht. Willst du etwas anders, tippst du unten auf den Satz. Der Monitor zeigt genau das, was im Video zu sehen ist.",
     "guide3tPlain": "Neu rendern",
     "guide3Plain": "Hast du etwas geändert, tippst du oben auf „Neu rendern“. Danach zeigt das Video deine Wahl."
+  },
+  "toolbox": {
+    "title": "Werkzeugkasten",
+    "lead": "Alles, was die Directors mit deinem Video machen können, in 7 Schubladen. Was heute geht, nimmst du mit 1 Tipp in einen Auftrag.",
+    "drawers": "Schubladen",
+    "showLabel": "Was willst du sehen?",
+    "use": "In den Auftrag",
+    "useLabel": "{x} in den Auftrag nehmen",
+    "toGallery": "Zur Galerie",
+    "allNow": "Alle {n} gehen heute",
+    "count": "{a} von {n} gehen heute",
+    "none": "{n} kommen noch",
+    "shelfTitle": "{n} Untertitel-Stile",
+    "shelfText": "Tippe auf einen Stil, um ihn in den Auftrag zu nehmen. Ohne Wahl schlägt der Director dir passende vor, nach Tempo und Thema deines Clips.",
+    "styleWish": "Untertitel im Stil „{s}“.",
+    "hooksLink": "Die passenden Sätze dazu findest du unter Einstiege",
+    "show": {
+      "all": "Alles",
+      "now": "Geht heute",
+      "later": "Kommt noch"
+    },
+    "status": {
+      "on": "Geht heute",
+      "always": "Immer dabei",
+      "cost": "Kostet extra",
+      "setup": "Zugang fehlt",
+      "soon": "Kommt noch"
+    },
+    "legend": {
+      "on": "Nimmst du in den Auftrag",
+      "always": "Macht der Director von selbst",
+      "cost": "Nur auf dein Ja, Preis steht vorher da",
+      "setup": "Gebaut, braucht noch 1 Verbindung",
+      "soon": "Noch nicht gebaut"
+    },
+    "energy": {
+      "1": "ruhig",
+      "2": "lebendig",
+      "3": "schnell"
+    },
+    "short": {
+      "you": "Mit dir im Bild",
+      "pictures": "Bilder ins Video",
+      "type": "Schrift, die mitspielt",
+      "cut": "Schnitt und Rhythmus",
+      "sound": "Ton",
+      "open": "Einstiege",
+      "long": "Lange Videos"
+    },
+    "drawer": {
+      "you": {
+        "title": "Mit dir im Bild",
+        "text": "Du bleibst die Aufnahme. Satz für Satz wird entschieden, wie groß du bist und wo du stehst."
+      },
+      "pictures": {
+        "title": "Bilder ins Video",
+        "text": "Was du sagst, bekommt ein Bild, und deine Stimme läuft darunter weiter."
+      },
+      "type": {
+        "title": "Schrift, die mitspielt",
+        "text": "Schrift, die mit deiner Stimme läuft, Wort für Wort."
+      },
+      "cut": {
+        "title": "Schnitt und Rhythmus",
+        "text": "Leerlauf raus, Tempo rein, jedes Format sauber gesetzt."
+      },
+      "sound": {
+        "title": "Ton",
+        "text": "Deine Stimme vorn, die Musik dahinter, laut genug für jede Plattform."
+      },
+      "open": {
+        "title": "Einstiege: die ersten 2 Sekunden",
+        "text": "Hier entscheidet sich, ob jemand bleibt."
+      },
+      "long": {
+        "title": "Lange Videos",
+        "text": "Du im Kreis, die Fläche gehört dem Inhalt. Zahlen, Zitate und Clips gehen auch in kurzen Videos."
+      }
+    },
+    "items": {
+      "zoom": {
+        "title": "Heranfahren",
+        "text": "Bei dem Satz, der sitzen muss, geht das Bild nah an dich heran.",
+        "note": "",
+        "wish": "Heranfahren an den starken Sätzen."
+      },
+      "behind": {
+        "title": "Wörter hinter deinem Kopf",
+        "text": "Du wirst Bild für Bild freigestellt. Das Wort steht zwischen dir und dem Raum.",
+        "note": "",
+        "wish": "Mit Wörtern hinter dem Kopf."
+      },
+      "block": {
+        "title": "Wortblock hinter dir",
+        "text": "Ein ganzer Satz baut sich Wort für Wort hinter dir auf, das wichtigste riesig.",
+        "note": "Wort und Größe änderst du im Bildplan",
+        "wish": "Mit Wörtern hinter dem Kopf, als Wortblöcke an den stärksten Stellen."
+      },
+      "circle": {
+        "title": "Du klein in der Ecke",
+        "text": "Das Bild füllt alles, du bleibst als Kreis sichtbar.",
+        "note": "Pro Bild umstellbar im Bildplan",
+        "wish": "Mit B-Roll, ich bleibe dabei klein als Kreis in der Ecke sichtbar."
+      },
+      "split": {
+        "title": "Geteilter Bildschirm",
+        "text": "Oben läuft, worüber du sprichst. Unten sprichst du.",
+        "note": "Pro Bild umstellbar im Bildplan",
+        "wish": "Mit B-Roll als geteilter Bildschirm, oben das Bild, unten ich."
+      },
+      "follow": {
+        "title": "Immer bei dem, der spricht",
+        "text": "Aus einem breiten Gespräch wird Hochformat, und der Ausschnitt springt zu der Person, die gerade redet.",
+        "note": "",
+        "wish": ""
+      },
+      "angle": {
+        "title": "Anderer Blickwinkel",
+        "text": "Aus deiner frontalen Aufnahme entstehen Blickwinkel, die nie gefilmt wurden.",
+        "note": "Im Bildplan eines fertigen Videos",
+        "wish": ""
+      },
+      "card": {
+        "title": "Bild in Bild",
+        "text": "Oben läuft das Thema, unten sitzt du in einer Karte mit runden Ecken.",
+        "note": "",
+        "wish": ""
+      },
+      "room": {
+        "title": "Anderer Hintergrund",
+        "text": "Dein Raum verschwindet, du stehst an einem anderen Ort.",
+        "note": "",
+        "wish": ""
+      },
+      "world": {
+        "title": "Du in einer gebauten Welt",
+        "text": "Freigestellt wanderst du in eine gestaltete Szene.",
+        "note": "",
+        "wish": ""
+      },
+      "broll": {
+        "title": "B-Roll aus deinem Material",
+        "text": "Der Director sucht in deinen Clips das Bild, das zum Sinn des Satzes passt.",
+        "note": "",
+        "wish": "Mit B-Roll aus meinem Material."
+      },
+      "free": {
+        "title": "Freie Clips dazu",
+        "text": "Hast du nichts Passendes, sucht er in einer Datenbank mit freien Clips.",
+        "note": "Kommt mit B-Roll mit",
+        "wish": "Mit B-Roll, auch aus freien Clips."
+      },
+      "made": {
+        "title": "Erzeugte Szene",
+        "text": "Fehlt ein Bild, wird es als kurzer Clip erzeugt.",
+        "note": "Im Bildplan eines fertigen Videos",
+        "wish": ""
+      },
+      "photo": {
+        "title": "Fotos und Screenshots",
+        "text": "Foto, Produktbild oder Schlagzeile als Karte, mit langsamer Fahrt.",
+        "note": "",
+        "wish": ""
+      },
+      "ui": {
+        "title": "Nachgebaute Oberflächen",
+        "text": "Chat, Suchfeld oder Profilseite mit deinem Inhalt, im Takt gefüllt.",
+        "note": "",
+        "wish": ""
+      },
+      "paperworld": {
+        "title": "Gebaute Welten",
+        "text": "Papierlandschaft, Lichttunnel, Schaltpult: jede Szene bekommt ihre Welt.",
+        "note": "",
+        "wish": ""
+      },
+      "product": {
+        "title": "Deine Produkte im Gerät",
+        "text": "Deine Oberfläche oder eine Sitzung mit einem Extended Expert, im Handy gezeigt.",
+        "note": "",
+        "wish": ""
+      },
+      "remake": {
+        "title": "Der Stil eines Vorbilds",
+        "text": "Der Look eines Videos, das dir gefällt, angepasst auf deine Geschichte.",
+        "note": "",
+        "wish": ""
+      },
+      "wall": {
+        "title": "Schrift als Bild",
+        "text": "Eine Wand aus Sätzen, die durchgestrichen und gestempelt wird.",
+        "note": "",
+        "wish": ""
+      },
+      "controls": {
+        "title": "Bewegte Bedienelemente",
+        "text": "Schalter kippen, ein Zeiger klickt, im Takt deiner Wörter.",
+        "note": "",
+        "wish": ""
+      },
+      "pauses": {
+        "title": "Pausen und Füllwörter raus",
+        "text": "Jeder Leerlauf fliegt raus, deine Sätze bleiben ganz.",
+        "note": "",
+        "wish": "Pausen und Füllwörter raus."
+      },
+      "series": {
+        "title": "Viele Clips aus 1 Aufnahme",
+        "text": "Aus einer langen Aufnahme werden die stärksten Momente, jeder als eigener Clip.",
+        "note": "",
+        "wish": "Eine Serie kurzer Clips aus den besten Momenten."
+      },
+      "formats": {
+        "title": "Hoch, quadratisch, quer",
+        "text": "Derselbe Schnitt, für jeden Kanal neu gerahmt.",
+        "note": "",
+        "wish": "In Hoch 9:16, Quadrat 1:1 und Quer 16:9."
+      },
+      "lengths": {
+        "title": "Mehrere Längen",
+        "text": "Dieselbe Geschichte in 60, 30 und 15 Sekunden.",
+        "note": "",
+        "wish": "Je in 60, 30 und 15 Sekunden."
+      },
+      "look": {
+        "title": "Farbe und Licht",
+        "text": "Jeder Clip wird gemessen und bekommt einen Film-Look, der zu seinem Licht passt.",
+        "note": "",
+        "wish": ""
+      },
+      "check": {
+        "title": "Selbstkontrolle",
+        "text": "Der Director sieht sich sein fertiges Video noch einmal an und nennt Fehler.",
+        "note": "",
+        "wish": ""
+      },
+      "beat": {
+        "title": "Schnitte auf den Takt",
+        "text": "Der Takt der Musik wird gemessen, Bildwechsel landen auf den Schlägen.",
+        "note": "",
+        "wish": ""
+      },
+      "duck": {
+        "title": "Musik weicht der Stimme",
+        "text": "Sobald du sprichst, geht die Musik zurück. In den Lücken kommt sie wieder.",
+        "note": "Musik kommt aus deinem Material",
+        "wish": "Mit Musik."
+      },
+      "voice": {
+        "title": "Stimme klar gemacht",
+        "text": "Dumpfes, scharfe S-Laute und Lautstärkesprünge werden ausgeglichen.",
+        "note": "",
+        "wish": ""
+      },
+      "loud": {
+        "title": "Lautstärke für die Plattformen",
+        "text": "Jede Fassung wird gemessen und so laut gestellt, wie Reels es brauchen.",
+        "note": "",
+        "wish": ""
+      },
+      "sfx": {
+        "title": "Geräusche auf den Punkt",
+        "text": "Ein Rauschen zum Bildwechsel, ein Schlag zur Zahl.",
+        "note": "Wenn Bilder oder Grafiken im Video sind",
+        "wish": ""
+      },
+      "langs": {
+        "title": "Untertitel in 3 Sprachen",
+        "text": "Spanisch, Deutsch und Englisch aus derselben Aufnahme.",
+        "note": "",
+        "wish": ""
+      },
+      "board": {
+        "title": "Titeltafel",
+        "text": "In den ersten 3 Sekunden steht da, warum man bleiben soll.",
+        "note": "Kommt mit Untertiteln mit",
+        "wish": ""
+      },
+      "o_anti": {
+        "title": "Gegenthese",
+        "text": "Ein Satz, den alle glauben, wird durchgestrichen.",
+        "note": "",
+        "wish": ""
+      },
+      "o_question": {
+        "title": "Große Frage",
+        "text": "Eine Frage, die man nicht sofort beantworten kann.",
+        "note": "",
+        "wish": ""
+      },
+      "o_number": {
+        "title": "Zahl zuerst",
+        "text": "Eine echte Zahl von dir füllt das Bild.",
+        "note": "",
+        "wish": ""
+      },
+      "o_first": {
+        "title": "Bild vor dir",
+        "text": "Erst ein gefilmtes Bild, du nur im Kreis.",
+        "note": "",
+        "wish": ""
+      },
+      "o_silence": {
+        "title": "Stille mit 1 Wort",
+        "text": "Schwarz, 1 Wort, 1 Ton.",
+        "note": "",
+        "wish": ""
+      },
+      "o_warn": {
+        "title": "Warnung",
+        "text": "Du rätst vom Weiterschauen ab.",
+        "note": "",
+        "wish": ""
+      },
+      "o_proof": {
+        "title": "Beweis zuerst",
+        "text": "Ein Suchfeld tippt die Frage, dann kommt die Antwort.",
+        "note": "",
+        "wish": ""
+      },
+      "o_promise": {
+        "title": "Versprechen",
+        "text": "Du sagst, was man in 30 Sekunden gewinnt.",
+        "note": "",
+        "wish": ""
+      },
+      "l_number": {
+        "title": "Große Zahlen",
+        "text": "Deine Zahl zählt riesig hoch, du verschwimmst dahinter.",
+        "note": "Pro Bild umstellbar im Bildplan",
+        "wish": "Mit B-Roll, wichtige Zahlen groß als Grafik."
+      },
+      "l_quote": {
+        "title": "Zitat",
+        "text": "Ein Satz, groß gesetzt und still.",
+        "note": "Pro Bild umstellbar im Bildplan",
+        "wish": "Mit B-Roll, starke Sätze als Zitat im Bild."
+      },
+      "l_clip": {
+        "title": "Clip, bildfüllend",
+        "text": "Ein gefilmtes Bild nimmt die ganze Fläche.",
+        "note": "Pro Bild umstellbar im Bildplan",
+        "wish": "Mit B-Roll, die das ganze Bild füllt."
+      },
+      "l_chapter": {
+        "title": "Kapiteltitel",
+        "text": "Ein großes Wort eröffnet den Abschnitt.",
+        "note": "",
+        "wish": ""
+      },
+      "l_chain": {
+        "title": "Kette",
+        "text": "Eins führt zum Nächsten, Glied für Glied.",
+        "note": "",
+        "wish": ""
+      },
+      "l_layers": {
+        "title": "Schichten im Raum",
+        "text": "Ebenen, die sich übereinanderlegen.",
+        "note": "",
+        "wish": ""
+      },
+      "l_product": {
+        "title": "Produkt im Fenster",
+        "text": "Deine Oberfläche, durch die die Kamera fährt.",
+        "note": "",
+        "wish": ""
+      },
+      "l_session": {
+        "title": "Sitzung",
+        "text": "Eine Sitzung mit einem Extended Expert läuft im Bild.",
+        "note": "",
+        "wish": ""
+      },
+      "l_before": {
+        "title": "Vorher und neu",
+        "text": "2 Spalten nebeneinander.",
+        "note": "",
+        "wish": ""
+      },
+      "l_with": {
+        "title": "Mit und ohne",
+        "text": "Was passiert, wenn du es nutzt, und was, wenn nicht.",
+        "note": "",
+        "wish": ""
+      },
+      "l_bars": {
+        "title": "Balken",
+        "text": "Größen im Vergleich, jede in ihrer Farbe.",
+        "note": "",
+        "wish": ""
+      },
+      "l_time": {
+        "title": "Verlauf über Zeit",
+        "text": "2 Linien, die auseinanderlaufen.",
+        "note": "",
+        "wish": ""
+      },
+      "l_sum": {
+        "title": "Rechnung",
+        "text": "Eine Rechnung, Schritt für Schritt.",
+        "note": "",
+        "wish": ""
+      },
+      "l_lights": {
+        "title": "Ampel",
+        "text": "Rot, Gelb, Grün: wo jemand heute steht.",
+        "note": "",
+        "wish": ""
+      },
+      "l_steps": {
+        "title": "Schritte",
+        "text": "Eine Reihenfolge, Stufe für Stufe.",
+        "note": "",
+        "wish": ""
+      },
+      "l_end": {
+        "title": "Schlussbild",
+        "text": "Das Kernwort und der nächste Schritt.",
+        "note": "",
+        "wish": ""
+      }
+    }
   }
 }

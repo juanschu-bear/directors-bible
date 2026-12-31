@@ -19,6 +19,7 @@
     "projects": "Projects",
     "gallery": "Cut and gallery",
     "cut": "Director's Cut",
+    "toolbox": "Toolbox",
     "material": "Material",
     "inspiration": "Inspiration",
     "hooks": "Hooks",
@@ -2208,5 +2209,428 @@
     "checkSeenBy": "seen",
     "checkMeasured": "measured",
     "checkPin": "Finding at {t}"
+  },
+  "toolbox": {
+    "title": "Toolbox",
+    "lead": "Everything the directors can do with your video, in 7 drawers. What works today goes into an order with 1 tap.",
+    "drawers": "Drawers",
+    "showLabel": "What do you want to see?",
+    "use": "Add to order",
+    "useLabel": "Add {x} to an order",
+    "toGallery": "To the gallery",
+    "allNow": "All {n} work today",
+    "count": "{a} of {n} work today",
+    "none": "{n} still to come",
+    "shelfTitle": "{n} caption styles",
+    "shelfText": "Tap a style to add it to an order. If you choose none, the director suggests fitting ones by the pace and topic of your clip.",
+    "styleWish": "Captions in the style “{s}”.",
+    "hooksLink": "The lines to go with them are under Hooks",
+    "show": {
+      "all": "Everything",
+      "now": "Works today",
+      "later": "Still to come"
+    },
+    "status": {
+      "on": "Works today",
+      "always": "Always included",
+      "cost": "Costs extra",
+      "setup": "Access missing",
+      "soon": "Still to come"
+    },
+    "legend": {
+      "on": "You add it to an order",
+      "always": "The director does it anyway",
+      "cost": "Only when you say yes, price shown first",
+      "setup": "Built, still needs 1 connection",
+      "soon": "Not built yet"
+    },
+    "energy": {
+      "1": "calm",
+      "2": "lively",
+      "3": "fast"
+    },
+    "short": {
+      "you": "You in the picture",
+      "pictures": "Pictures into the video",
+      "type": "Lettering that plays along",
+      "cut": "Cut and rhythm",
+      "sound": "Sound",
+      "open": "Openings",
+      "long": "Long videos"
+    },
+    "drawer": {
+      "you": {
+        "title": "You in the picture",
+        "text": "Your recording stays the base. Sentence by sentence it is decided how large you are and where you stand."
+      },
+      "pictures": {
+        "title": "Pictures into the video",
+        "text": "What you say gets a picture while your voice goes on."
+      },
+      "type": {
+        "title": "Lettering that plays along",
+        "text": "Lettering that runs with your voice, word by word."
+      },
+      "cut": {
+        "title": "Cut and rhythm",
+        "text": "Dead air out, pace in, every format framed properly."
+      },
+      "sound": {
+        "title": "Sound",
+        "text": "Your voice in front, the music behind it, loud enough for every platform."
+      },
+      "open": {
+        "title": "Openings: the first 2 seconds",
+        "text": "This is where people decide whether to stay."
+      },
+      "long": {
+        "title": "Long videos",
+        "text": "You in the circle, the surface belongs to the content. Numbers, quotes and clips work in short videos too."
+      }
+    },
+    "items": {
+      "zoom": {
+        "title": "Moving in",
+        "text": "On the sentence that has to land, the frame moves in close.",
+        "note": "",
+        "wish": "Move in on the strong sentences."
+      },
+      "behind": {
+        "title": "Words behind your head",
+        "text": "You are cut out frame by frame. The word stands between you and the room.",
+        "note": "",
+        "wish": "With words behind the head."
+      },
+      "block": {
+        "title": "Word block behind you",
+        "text": "A whole sentence builds up behind you word by word, the key one huge.",
+        "note": "Change words and size in the picture plan",
+        "wish": "With words behind the head, as word blocks at the strongest moments."
+      },
+      "circle": {
+        "title": "You small in the corner",
+        "text": "The picture fills the frame, you stay visible in a circle.",
+        "note": "Can be changed per picture in the picture plan",
+        "wish": "With B-roll, and I stay visible small in a circle in the corner."
+      },
+      "split": {
+        "title": "Split screen",
+        "text": "What you talk about on top, you below.",
+        "note": "Can be changed per picture in the picture plan",
+        "wish": "With B-roll as a split screen, the picture on top and me below."
+      },
+      "follow": {
+        "title": "Always on who is speaking",
+        "text": "A wide conversation becomes vertical, and the frame jumps to whoever is talking.",
+        "note": "",
+        "wish": ""
+      },
+      "angle": {
+        "title": "Another camera angle",
+        "text": "Your frontal recording becomes angles that were never filmed.",
+        "note": "In the picture plan of a finished video",
+        "wish": ""
+      },
+      "card": {
+        "title": "Picture in picture",
+        "text": "The topic runs on top, you sit below in a card with round corners.",
+        "note": "",
+        "wish": ""
+      },
+      "room": {
+        "title": "Another background",
+        "text": "Your room disappears and you stand somewhere else.",
+        "note": "",
+        "wish": ""
+      },
+      "world": {
+        "title": "You in a built world",
+        "text": "Cut out, you move into a designed scene.",
+        "note": "",
+        "wish": ""
+      },
+      "broll": {
+        "title": "B-roll from your material",
+        "text": "The director searches your clips for the picture that fits the meaning.",
+        "note": "",
+        "wish": "With B-roll from my material."
+      },
+      "free": {
+        "title": "Free clips on top",
+        "text": "If you have nothing fitting, he searches a database of free clips.",
+        "note": "Comes with B-roll",
+        "wish": "With B-roll, free clips included."
+      },
+      "made": {
+        "title": "Generated scene",
+        "text": "If a picture is missing, it is generated as a short clip.",
+        "note": "In the picture plan of a finished video",
+        "wish": ""
+      },
+      "photo": {
+        "title": "Photos and screenshots",
+        "text": "A photo, product shot or headline as a card with a slow move.",
+        "note": "",
+        "wish": ""
+      },
+      "ui": {
+        "title": "Rebuilt interfaces",
+        "text": "A chat, search field or profile with your content, filled in time.",
+        "note": "",
+        "wish": ""
+      },
+      "paperworld": {
+        "title": "Built worlds",
+        "text": "Paper landscape, light tunnel, control desk: every scene gets its world.",
+        "note": "",
+        "wish": ""
+      },
+      "product": {
+        "title": "Your products on a device",
+        "text": "Your interface or a session with an Extended Expert, shown on a phone.",
+        "note": "",
+        "wish": ""
+      },
+      "remake": {
+        "title": "The style of a model",
+        "text": "The look of a video you like, adapted to your story.",
+        "note": "",
+        "wish": ""
+      },
+      "wall": {
+        "title": "Lettering as the picture",
+        "text": "A wall of sentences that gets crossed out and stamped.",
+        "note": "",
+        "wish": ""
+      },
+      "controls": {
+        "title": "Moving controls",
+        "text": "Switches flip, a pointer clicks, in time with your words.",
+        "note": "",
+        "wish": ""
+      },
+      "pauses": {
+        "title": "Pauses and fillers out",
+        "text": "All dead air goes, your sentences stay whole.",
+        "note": "",
+        "wish": "Take pauses and filler words out."
+      },
+      "series": {
+        "title": "Many clips from 1 recording",
+        "text": "A long recording becomes its strongest moments, each as its own clip.",
+        "note": "",
+        "wish": "A series of short clips from the best moments."
+      },
+      "formats": {
+        "title": "Vertical, square, landscape",
+        "text": "The same cut, framed anew for every channel.",
+        "note": "",
+        "wish": "In vertical 9:16, square 1:1 and landscape 16:9."
+      },
+      "lengths": {
+        "title": "Several lengths",
+        "text": "The same story in 60, 30 and 15 seconds.",
+        "note": "",
+        "wish": "Each in 60, 30 and 15 seconds."
+      },
+      "look": {
+        "title": "Colour and light",
+        "text": "Every clip is measured and gets a film look that suits its light.",
+        "note": "",
+        "wish": ""
+      },
+      "check": {
+        "title": "Self-check",
+        "text": "The director watches the finished video once more and names faults.",
+        "note": "",
+        "wish": ""
+      },
+      "beat": {
+        "title": "Cuts on the beat",
+        "text": "The beat is measured, picture changes land on it.",
+        "note": "",
+        "wish": ""
+      },
+      "duck": {
+        "title": "Music makes room for the voice",
+        "text": "As soon as you speak, the music steps back. In the gaps it returns.",
+        "note": "Music comes from your material",
+        "wish": "With music."
+      },
+      "voice": {
+        "title": "Voice made clear",
+        "text": "Muddiness, sharp S sounds and jumps in volume are evened out.",
+        "note": "",
+        "wish": ""
+      },
+      "loud": {
+        "title": "Loudness for the platforms",
+        "text": "Every version is measured and set as loud as reels need.",
+        "note": "",
+        "wish": ""
+      },
+      "sfx": {
+        "title": "Sounds right on time",
+        "text": "A whoosh on a picture change, a hit on a number.",
+        "note": "When the video has pictures or graphics",
+        "wish": ""
+      },
+      "langs": {
+        "title": "Captions in 3 languages",
+        "text": "Spanish, German and English from the same recording.",
+        "note": "",
+        "wish": ""
+      },
+      "board": {
+        "title": "Title board",
+        "text": "For the first 3 seconds it says why to stay.",
+        "note": "Comes with captions",
+        "wish": ""
+      },
+      "o_anti": {
+        "title": "Counter-claim",
+        "text": "A sentence everyone believes gets crossed out.",
+        "note": "",
+        "wish": ""
+      },
+      "o_question": {
+        "title": "Big question",
+        "text": "A question you can’t answer right away.",
+        "note": "",
+        "wish": ""
+      },
+      "o_number": {
+        "title": "Number first",
+        "text": "A real number of yours fills the frame.",
+        "note": "",
+        "wish": ""
+      },
+      "o_first": {
+        "title": "Picture before you",
+        "text": "First a filmed picture, you only in the circle.",
+        "note": "",
+        "wish": ""
+      },
+      "o_silence": {
+        "title": "Silence with 1 word",
+        "text": "Black, 1 word, 1 sound.",
+        "note": "",
+        "wish": ""
+      },
+      "o_warn": {
+        "title": "Warning",
+        "text": "You advise against watching on.",
+        "note": "",
+        "wish": ""
+      },
+      "o_proof": {
+        "title": "Proof first",
+        "text": "A search field types the question, then comes the answer.",
+        "note": "",
+        "wish": ""
+      },
+      "o_promise": {
+        "title": "Promise",
+        "text": "You say what people gain in 30 seconds.",
+        "note": "",
+        "wish": ""
+      },
+      "l_number": {
+        "title": "Big numbers",
+        "text": "Your number counts up huge while you blur behind it.",
+        "note": "Can be changed per picture in the picture plan",
+        "wish": "With B-roll, important numbers large as graphics."
+      },
+      "l_quote": {
+        "title": "Quote",
+        "text": "1 sentence, set large and still.",
+        "note": "Can be changed per picture in the picture plan",
+        "wish": "With B-roll, strong sentences as quotes on screen."
+      },
+      "l_clip": {
+        "title": "Clip, full frame",
+        "text": "A filmed picture takes the whole frame.",
+        "note": "Can be changed per picture in the picture plan",
+        "wish": "With B-roll that fills the whole frame."
+      },
+      "l_chapter": {
+        "title": "Chapter title",
+        "text": "A big word opens the section.",
+        "note": "",
+        "wish": ""
+      },
+      "l_chain": {
+        "title": "Chain",
+        "text": "One leads to the next, link by link.",
+        "note": "",
+        "wish": ""
+      },
+      "l_layers": {
+        "title": "Layers in space",
+        "text": "Levels that stack up.",
+        "note": "",
+        "wish": ""
+      },
+      "l_product": {
+        "title": "Product in a window",
+        "text": "Your interface with the camera moving through it.",
+        "note": "",
+        "wish": ""
+      },
+      "l_session": {
+        "title": "Session",
+        "text": "A session with an Extended Expert runs on screen.",
+        "note": "",
+        "wish": ""
+      },
+      "l_before": {
+        "title": "Before and now",
+        "text": "2 columns side by side.",
+        "note": "",
+        "wish": ""
+      },
+      "l_with": {
+        "title": "With and without",
+        "text": "What happens if you use it, and if you don’t.",
+        "note": "",
+        "wish": ""
+      },
+      "l_bars": {
+        "title": "Bars",
+        "text": "Sizes compared, each in its colour.",
+        "note": "",
+        "wish": ""
+      },
+      "l_time": {
+        "title": "Change over time",
+        "text": "2 lines that drift apart.",
+        "note": "",
+        "wish": ""
+      },
+      "l_sum": {
+        "title": "Calculation",
+        "text": "A calculation, step by step.",
+        "note": "",
+        "wish": ""
+      },
+      "l_lights": {
+        "title": "Traffic light",
+        "text": "Red, yellow, green: where someone stands today.",
+        "note": "",
+        "wish": ""
+      },
+      "l_steps": {
+        "title": "Steps",
+        "text": "A sequence, stair by stair.",
+        "note": "",
+        "wish": ""
+      },
+      "l_end": {
+        "title": "Closing picture",
+        "text": "The key word and the next step.",
+        "note": "",
+        "wish": ""
+      }
+    }
   }
 }

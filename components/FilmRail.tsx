@@ -88,11 +88,14 @@ export function StationTabs({ lang, stations, next }: Pick<Props, 'lang' | 'stat
   const pathname = usePathname()
   const at = locate(pathname, lang)
   const s = stations.find((x) => x.key === at.station)
+  // The page you are on comes into sight in the row, also when it is the last of several.
+  const row = useRef<HTMLElement>(null)
+  useEffect(() => { const nav = row.current, on = nav?.querySelector<HTMLElement>('[aria-current]'); if (nav && on) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2 }, [pathname])
   if (!s) return null
   return (
     <div className={`rl-tabs ${s.tone}`}>
       <div className="wrap">
-        <nav aria-label={s.name}>{s.items.map((x) => <Link key={x.item} href={`/${lang}${MENU_PATH[x.item]}`} aria-current={at.item === x.item ? 'page' : undefined}>{x.label}</Link>)}</nav>
+        <nav ref={row} aria-label={s.name}>{s.items.map((x) => <Link key={x.item} href={`/${lang}${MENU_PATH[x.item]}`} aria-current={at.item === x.item ? 'page' : undefined}>{x.label}</Link>)}</nav>
         {next && next.item !== at.item && <Link className="rl-next" href={`/${lang}${MENU_PATH[next.item]}`}>{next.label} <span aria-hidden="true">→</span></Link>}
       </div>
     </div>

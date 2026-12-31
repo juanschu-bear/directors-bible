@@ -11,7 +11,7 @@ import { addSample, blendSpeed, etaSeconds, spoken, type Sample } from '@/lib/et
 import { CAPTION_STYLES, type CaptionStyle } from '@/lib/series/captions'
 import { groupsOf, lengthsOf, MAX_OUTPUTS, MAX_VIDEOS, maxVideosFor, outputsOf, perVideo, sortLengths, videoCount, type Lang, type OrderLength, type OrderSpec } from '@/lib/orders/shared'
 import type { OrderView } from '@/lib/orders/data'
-import { WISH_EVENT, type VideoWish } from '@/lib/orders/wish'
+import { TOOL_EVENT, WISH_EVENT, withTool, type ToolWish, type VideoWish } from '@/lib/orders/wish'
 import { unfix } from '@/app/[lang]/gallery/actions'
 import type de from '@/app/[lang]/dictionaries/de.json'
 
@@ -296,6 +296,20 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
     const on = (e: Event) => { const d = (e as CustomEvent<VideoWish>).detail; if (d?.variantId && d.wish) takeWish.current(d) }
     window.addEventListener(WISH_EVENT, on)
     return () => window.removeEventListener(WISH_EVENT, on)
+  }, [])
+  // A tool taken from the toolbox: its sentence joins the wish, so it can be read, changed and added to before anything is ordered.
+  const takeTool = useRef<(wish: string) => void>(() => {})
+  takeTool.current = (tool) => {
+    setOpen(true)
+    if (step === 'running') { setHeld(true); return }
+    if (step === 'done' || step === 'failed') { reset(); setWish(tool); return }
+    setStep('what'); setWish((w) => withTool(w, tool))
+  }
+  useEffect(() => {
+    // Taking the event tells the toolbox that a window is there; without an open film there is none.
+    const on = (e: Event) => { const d = (e as CustomEvent<ToolWish>).detail; if (d?.wish) { e.preventDefault(); takeTool.current(d.wish) } }
+    window.addEventListener(TOOL_EVENT, on)
+    return () => window.removeEventListener(TOOL_EVENT, on)
   }, [])
   const edit = (patch: Partial<OrderSpec>) => { setSpec((s) => (s ? { ...s, ...patch } : s)); setTouched(true) }
 

@@ -2726,3 +2726,124 @@ a.gl-check:hover{background:color-mix(in oklab,var(--a) 20%,transparent)}
 }
 @media (prefers-reduced-motion:reduce){.wb-view,.wb-t,.wb-tile,.wb-opt,.wb-zopt,.wb-wopt{transition:none;animation:none}.wb-multi.making .wb-state i,.wb-flag.making{animation:none}}
 .gl-checkrow{margin:0}
+
+/* ───────── Toolbox: everything the directors can do, in 7 drawers ───────── */
+:root{--violet:#5E4DB8;--violetbg:#E4E0F5;--rose:#A8365F;--rosebg:#F3DCE5;--moss:#3D7438;--mossbg:#DCEBD8}
+:root[data-theme=dark]{--violet:#B4A7FF;--violetbg:#211C38;--rose:#F290B7;--rosebg:#33171F;--moss:#9AD290;--mossbg:#15261A}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--violet:#B4A7FF;--violetbg:#211C38;--rose:#F290B7;--rosebg:#33171F;--moss:#9AD290;--mossbg:#15261A}}
+.c-violet{--c:var(--violet);--cbg:var(--violetbg)}.c-rose{--c:var(--rose);--cbg:var(--rosebg)}.c-moss{--c:var(--moss);--cbg:var(--mossbg)}
+.tb-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,540px);gap:28px 56px;align-items:center;margin:8px 0 22px}
+.tb-hero .lead{color:var(--muted);font-size:1.12rem;max-width:44ch;margin-top:14px}
+.tb-legend{display:grid;gap:9px;margin:24px 0 0}
+.tb-legend div{display:grid;grid-template-columns:138px minmax(0,1fr);gap:14px;align-items:center}
+.tb-legend dt{justify-self:start}.tb-legend dd{margin:0;color:var(--muted);font-size:.93rem;line-height:1.35}
+.tb-st{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;font-size:.8rem;font-weight:650;line-height:1.2;white-space:nowrap}
+.tb-st::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+.tb-st.on{color:var(--teal);background:var(--tealbg)}
+.tb-st.always{color:var(--slate);background:var(--slatebg)}
+.tb-st.cost{color:var(--coral);background:var(--coralbg)}
+.tb-st.setup{color:var(--brassink);background:var(--brassbg)}
+.tb-st.soon{color:var(--muted);background:var(--surface2)}
+/* The cabinet: 7 drawer fronts on a dark body seen from above and to the left; the lettering drawer stands open with its styles rising out of it like index cards. */
+.tb-cab{perspective:1500px;perspective-origin:20% -10%;padding:70px 40px 30px 10px}
+.tb-box{position:relative;transform-style:preserve-3d;transform:rotateX(11deg) rotateY(-23deg);display:grid;gap:7px;padding:14px;border-radius:14px;
+  background:linear-gradient(160deg,#2a3436,#141c1d 70%);box-shadow:0 60px 80px -50px rgba(0,0,0,.75)}
+:root[data-theme=light] .tb-box{background:linear-gradient(160deg,#3a4648,#1d2729 70%)}
+.tb-side{position:absolute;top:0;right:0;width:150px;height:100%;transform-origin:right center;transform:rotateY(-90deg);border-radius:0 14px 14px 0;background:linear-gradient(90deg,#0d1415,#1b2426)}
+.tb-top{position:absolute;left:0;top:0;width:100%;height:150px;transform-origin:top center;transform:rotateX(-90deg);border-radius:14px 14px 0 0;background:linear-gradient(0deg,#344042,#222c2e)}
+.tb-dr{position:relative;display:block;height:50px;transform-style:preserve-3d;text-decoration:none;color:inherit;transition:transform .22s cubic-bezier(.23,1,.32,1)}
+.tb-dr .f{position:absolute;inset:0;display:flex;align-items:center;gap:12px;padding:0 16px 0 18px;border-radius:9px;
+  background:linear-gradient(180deg,color-mix(in oklab,var(--c) 30%,#26302f),color-mix(in oklab,var(--c) 16%,#161e1f));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(0,0,0,.35),inset 4px 0 0 var(--c);color:#eef2ef}
+.tb-dr .f b{font-family:var(--display);font-weight:650;font-size:.98rem;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-dr .f small{margin-left:auto;font-size:.74rem;color:rgba(238,242,239,.7);white-space:nowrap}
+.tb-dr .f i{flex:none;width:34px;height:8px;border-radius:5px;background:linear-gradient(180deg,#f6dc95,#b98d3e);box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.6)}
+.tb-dr:hover:not(.out),.tb-dr:focus-visible:not(.out){transform:translateZ(26px)}
+.tb-dr:focus-visible{outline:none}.tb-dr:focus-visible .f{outline:2px solid var(--c);outline-offset:3px}
+.tb-dr.out{transform:translateZ(96px)}
+.tb-dr .wl,.tb-dr .wr,.tb-dr .fl{position:absolute;background:linear-gradient(180deg,#1a2223,#0e1516)}
+.tb-dr .wl{left:6px;top:4px;width:96px;height:calc(100% - 4px);transform-origin:left center;transform:rotateY(90deg)}
+.tb-dr .wr{right:6px;top:4px;width:96px;height:calc(100% - 4px);transform-origin:right center;transform:rotateY(-90deg)}
+.tb-dr .fl{left:6px;right:6px;top:100%;height:96px;transform-origin:top center;transform:rotateX(-90deg);background:#0b1112}
+/* The cards rise beside the names of the drawers above, never over them. */
+.tb-dr .cards{position:absolute;left:214px;bottom:16px;height:0;transform-style:preserve-3d}
+.tb-dr .cards i{position:absolute;bottom:0;width:48px;aspect-ratio:9/16;border-radius:6px;background:var(--img) center/cover;box-shadow:0 10px 18px -8px rgba(0,0,0,.7),0 0 0 1.5px rgba(255,255,255,.85)}
+.tb-dr .cards i:nth-child(1){left:0;transform:translateZ(-14px) rotate(-6deg)}
+.tb-dr .cards i:nth-child(2){left:30px;transform:translateZ(-30px) translateY(-7px) rotate(2deg)}
+.tb-dr .cards i:nth-child(3){left:60px;transform:translateZ(-46px) translateY(-2px) rotate(-2deg)}
+.tb-dr .cards i:nth-child(4){left:90px;transform:translateZ(-62px) translateY(-9px) rotate(5deg)}
+.tb-dr .cards i:nth-child(5){left:120px;transform:translateZ(-78px) translateY(-3px) rotate(-3deg)}
+.tb-dr:has(+.out) .f small{visibility:hidden}
+/* Only the drawer fronts take a tap; the body and what stands up out of a drawer let it through. */
+.tb-box,.tb-dr .cards,.tb-dr .fl,.tb-dr .wl,.tb-dr .wr{pointer-events:none}.tb-dr{pointer-events:auto}
+.tb-show{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface2);margin-top:12px;max-width:100%}
+.tb-show a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;color:var(--muted);font-weight:650;font-size:.95rem;text-decoration:none;white-space:nowrap;transition:color .16s,background .16s,transform .14s cubic-bezier(.23,1,.32,1)}
+.tb-show a:hover{color:var(--ink)}.tb-show a:active{transform:scale(.97)}
+.tb-show a small{font-size:.8rem;font-weight:600;opacity:.75;font-variant-numeric:tabular-nums}
+.tb-show a[aria-current]{background:var(--surface);color:var(--ink);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 6px 16px -8px rgba(0,0,0,.45)}
+/* The drawers by name stay on top while scrolling, so each is 1 tap away. */
+.tb-bar{display:contents}
+.tb-nav{position:sticky;top:0;z-index:6;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:14px 0 16px;background:linear-gradient(180deg,var(--bg) 80%,transparent)}
+.tb-nav::-webkit-scrollbar{display:none}
+.tb-nav a{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 13px;border-radius:999px;background:var(--cbg);color:var(--c);font-weight:650;font-size:.92rem;text-decoration:none;transition:transform .14s cubic-bezier(.23,1,.32,1)}
+.tb-nav a:active{transform:scale(.97)}
+.tb-nav a::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.tb-drawer{scroll-margin-top:84px;padding-top:4px;margin-bottom:52px}
+.tb-hd{display:flex;align-items:end;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;margin:22px 0 18px;padding-bottom:14px;border-bottom:3px solid color-mix(in oklab,var(--c) 60%,transparent)}
+.tb-hd>div{max-width:64ch}.tb-hd p{margin-top:6px;color:var(--muted);line-height:1.45}.tb-hd p a{color:var(--c);font-weight:600}
+.tb-hd>span{font-size:.88rem;font-weight:650;color:var(--c);white-space:nowrap}
+.tb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:18px 16px}
+.tb-grid.wide{grid-template-columns:repeat(auto-fill,minmax(272px,1fr))}
+.tb-card{display:flex;flex-direction:column;border-radius:18px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.tb-card.now{border-color:color-mix(in oklab,var(--c) 42%,var(--line));box-shadow:var(--shadow)}
+.tb-demo{position:relative;background:#0b1112;overflow:hidden}
+.tb-demo img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
+.tb-card.wide .tb-demo img{aspect-ratio:16/9}
+.tb-card.later .tb-demo img{filter:saturate(.55) brightness(.82)}
+.tb-tx>.tb-st{align-self:flex-start;margin-bottom:3px}
+.tb-tx{display:flex;flex-direction:column;gap:6px;padding:13px 14px 15px;flex:1}
+.tb-tx h3{font-size:1.04rem;line-height:1.2}
+.tb-tx p{font-size:.89rem;line-height:1.42;color:var(--muted)}
+.tb-tx em{font-style:normal;font-size:.8rem;line-height:1.35;font-weight:600;color:var(--c)}
+.tb-use{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;min-height:44px;margin-top:auto;padding:0 16px 0 13px;border:0;border-radius:999px;font:650 .9rem var(--body);cursor:pointer;text-decoration:none;color:var(--btntext);background:var(--btn);transition:transform .14s cubic-bezier(.23,1,.32,1),filter .16s}
+.tb-use.cost{color:var(--coral);background:var(--coralbg);padding:0 12px 0 16px}
+.tb-use:hover{filter:brightness(1.08)}.tb-use:active{transform:scale(.97)}
+.tb-use svg{width:14px;height:14px;flex:none}
+.tb-tx>.tb-use{margin-top:auto}.tb-tx>:nth-last-child(2):not(h3){margin-bottom:8px}
+/* The caption styles lie in the lettering drawer as 1 shelf, each with how calm or fast it is; the whole tile takes it into an order. */
+.tb-shelf{border-radius:22px;padding:20px;margin-bottom:18px;border:1px solid color-mix(in oklab,var(--c) 35%,var(--line));background:radial-gradient(40rem 16rem at 0% 0%,color-mix(in oklab,var(--c) 14%,transparent),transparent 70%),var(--surface);box-shadow:var(--shadow)}
+.tb-shelf h3{font-size:1.3rem}.tb-shelf header p{color:var(--muted);font-size:.94rem;max-width:66ch;margin:5px 0 16px;line-height:1.45}
+.tb-styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.tb-style{display:flex;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--bg);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:transform .16s cubic-bezier(.23,1,.32,1),border-color .16s}
+.tb-style:hover{border-color:var(--c)}.tb-style:active{transform:scale(.98)}
+.tb-style img{display:block;width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
+.tb-style .tx{display:flex;flex-direction:column;gap:4px;padding:9px 10px 11px;font-size:.78rem;line-height:1.3;color:var(--muted);flex:1}
+.tb-style b{font-family:var(--display);font-weight:650;font-size:.96rem;line-height:1.15;color:var(--ink)}
+.tb-style .tb-meter{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:4px;font-weight:650;color:var(--c)}
+.tb-meter i{display:inline-flex;gap:2px}.tb-meter u{width:5px;height:12px;border-radius:2px;background:color-mix(in oklab,var(--c) 22%,transparent)}.tb-meter u.f{background:var(--c)}
+.tb-nav a:focus-visible,.tb-show a:focus-visible,.tb-use:focus-visible,.tb-style:focus-visible{outline:2px solid var(--c,var(--brass));outline-offset:3px}
+@media (max-width:1019px){
+ .tb-hero{grid-template-columns:minmax(0,1fr)}
+ .tb-cab{max-width:560px;padding:60px 26px 10px 0}
+ /* The film's pages stay on top on narrow screens; the drawers come to rest right below them. */
+ .tb-nav{top:56px}.tb-drawer{scroll-margin-top:146px}
+}
+@media (max-width:620px){
+ .tb-hero{margin-top:24px;gap:4px}
+ .tb-cab{padding:62px 14px 6px 0;perspective-origin:30% -10%}
+ .tb-box{transform:rotateX(10deg) rotateY(-16deg);padding:10px;gap:6px}
+ .tb-dr{height:46px}.tb-dr .f{padding:0 10px 0 13px;gap:7px}.tb-dr .f b{font-size:.84rem;overflow:visible}.tb-dr .f small{font-size:.66rem}.tb-dr .f i{width:18px;height:7px}
+ .tb-dr.out{transform:translateZ(70px)}
+ .tb-dr .cards{left:166px}.tb-dr .cards i{width:34px}
+ .tb-dr .cards i:nth-child(2){left:20px}.tb-dr .cards i:nth-child(3){left:40px}.tb-dr .cards i:nth-child(4){left:60px}.tb-dr .cards i:nth-child(5){left:80px}
+ .tb-side{width:110px}.tb-top{height:110px}
+ .tb-legend div{grid-template-columns:142px minmax(0,1fr);gap:10px}
+ .tb-show{display:flex}.tb-show a{flex:1;justify-content:center;padding:0 8px;font-size:.88rem;gap:6px}
+ .tb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tb-grid.wide{grid-template-columns:minmax(0,1fr)}
+ .tb-tx{padding:11px 12px 13px}.tb-tx p{font-size:.86rem}
+ .tb-use{padding:0 13px 0 11px;font-size:.86rem}
+ .tb-shelf{padding:14px;border-radius:18px}
+ .tb-styles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .tb-style .tx>span:not(.tb-meter){display:none}.tb-style b{font-size:.82rem;hyphens:auto;overflow-wrap:anywhere}.tb-style .tx{padding:8px 8px 9px}
+}
+@media (prefers-reduced-motion:reduce){.tb-dr,.tb-show a,.tb-nav a,.tb-use,.tb-style{transition:none}}
