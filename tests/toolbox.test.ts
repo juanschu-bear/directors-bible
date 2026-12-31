@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync } from 'node:fs'
 import { DRAWERS, openDrawers, readShow, statusOf, works } from '../lib/toolbox'
+import { DEMO_IMAGES, MOVING } from '../components/ToolDemo'
 import { withTool } from '../lib/orders/wish'
 import { CAPTION_STYLES } from '../lib/series/captions'
 import de from '../app/[lang]/dictionaries/de.json'
@@ -17,7 +18,9 @@ test('every tool has its words in 3 languages and its picture, and nothing lies 
     assert.deepEqual(Object.keys(dict.toolbox.items).sort(), [...ids].sort())
     for (const [id, w] of Object.entries(dict.toolbox.items)) assert.ok(w.title && w.text, id)
   }
-  assert.deepEqual(readdirSync('public/series/toolbox').sort(), ids.map((id) => `${id}.jpg`).sort())
+  // An example either moves by itself or is a picture named after its tool.
+  const need = new Set([...ids.filter((id) => !MOVING.includes(id)).map((id) => `${id}.jpg`), ...DEMO_IMAGES])
+  assert.deepEqual(readdirSync('public/series/toolbox').sort(), [...need].sort())
   for (const s of CAPTION_STYLES) assert.ok(existsSync(`public/series/style-${s}.jpg`), s)
 })
 

@@ -2212,7 +2212,8 @@
   },
   "toolbox": {
     "title": "Toolbox",
-    "lead": "Everything the directors can do with your video, in 7 drawers. What works today goes into an order with 1 tap.",
+    "lead": "Picture an editing room with 7 drawers. Here all 7 are open, with your own material as the example. What works today goes into an order with 1 tap.",
+    "phone": "4 ways to show the same recording",
     "drawers": "Drawers",
     "showLabel": "What do you want to see?",
     "use": "Add to order",
@@ -2288,6 +2289,20 @@
         "text": "You in the circle, the surface belongs to the content. Numbers, quotes and clips work in short videos too."
       }
     },
+    "not": {
+      "title": "What doesn’t work today",
+      "text": "Rather a clear no than something half done.",
+      "items": [
+        {
+          "title": "Turning your eyes to the camera",
+          "text": "Your face would have to be generated anew. It would no longer be your recording."
+        },
+        {
+          "title": "Hearing the sound",
+          "text": "Loudness and sounds are measured and placed. Whether it sounds good is your call."
+        }
+      ]
+    },
     "items": {
       "zoom": {
         "title": "Moving in",
@@ -2326,7 +2341,7 @@
         "wish": ""
       },
       "angle": {
-        "title": "Another camera angle",
+        "title": "Several cameras",
         "text": "Your frontal recording becomes angles that were never filmed.",
         "note": "In the picture plan of a finished video",
         "wish": ""
@@ -2397,9 +2412,21 @@
         "note": "",
         "wish": ""
       },
+      "words": {
+        "title": "Word by word",
+        "text": "The line runs with your voice, to a tenth of a second.",
+        "note": "",
+        "wish": "With captions that run word by word."
+      },
+      "bigword": {
+        "title": "The 1 big word",
+        "text": "A thin line for the run-up, then the key word huge.",
+        "note": "",
+        "wish": "Captions where the most important word is huge."
+      },
       "wall": {
         "title": "Lettering as the picture",
-        "text": "A wall of sentences that gets crossed out and stamped.",
+        "text": "A wall of sentences that gets crossed out. Stamps and counters belong here too.",
         "note": "",
         "wish": ""
       },
@@ -2489,49 +2516,49 @@
       },
       "o_anti": {
         "title": "Counter-claim",
-        "text": "A sentence everyone believes gets crossed out.",
+        "text": "A sentence everyone believes gets crossed out. Goal: polarise. Fits when you attack a belief.",
         "note": "",
         "wish": ""
       },
       "o_question": {
         "title": "Big question",
-        "text": "A question you can’t answer right away.",
+        "text": "A question you can’t answer right away. Goal: curiosity. Fits people new to the topic.",
         "note": "",
         "wish": ""
       },
       "o_number": {
         "title": "Number first",
-        "text": "A real number of yours fills the frame.",
+        "text": "A real number of yours fills the frame. Goal: authority. Fits founders and decision makers.",
         "note": "",
         "wish": ""
       },
       "o_first": {
         "title": "Picture before you",
-        "text": "First a filmed picture, you only in the circle.",
+        "text": "First a filmed picture, you only in the circle. Goal: stop the scroll. Fits a broad audience.",
         "note": "",
         "wish": ""
       },
       "o_silence": {
         "title": "Silence with 1 word",
-        "text": "Black, 1 word, 1 sound.",
+        "text": "Black, 1 word, 1 sound. Goal: weight. Fits the big ideas.",
         "note": "",
         "wish": ""
       },
       "o_warn": {
         "title": "Warning",
-        "text": "You advise against watching on.",
+        "text": "You advise against watching on. Goal: polarise and challenge. Fits controversial statements.",
         "note": "",
         "wish": ""
       },
       "o_proof": {
         "title": "Proof first",
-        "text": "A search field types the question, then comes the answer.",
+        "text": "A search field or an interface types the question. Goal: credibility. Fits when you show technology.",
         "note": "",
         "wish": ""
       },
       "o_promise": {
         "title": "Promise",
-        "text": "You say what people gain in 30 seconds.",
+        "text": "You say what people gain in 30 seconds. Goal: keep watching. Fits explainers.",
         "note": "",
         "wish": ""
       },
@@ -2591,7 +2618,7 @@
       },
       "l_with": {
         "title": "With and without",
-        "text": "What happens if you use it, and if you don’t.",
+        "text": "Green against red: what happens if you use it, and if you don’t.",
         "note": "",
         "wish": ""
       },

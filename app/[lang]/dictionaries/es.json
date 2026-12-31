@@ -2212,7 +2212,8 @@
   },
   "toolbox": {
     "title": "Caja de herramientas",
-    "lead": "Todo lo que los directors pueden hacer con tu video, en 7 cajones. Lo que ya funciona pasa a un encargo con 1 toque.",
+    "lead": "Imagina una sala de edición con 7 cajones. Aquí están los 7 abiertos, con tu propio material como ejemplo. Lo que ya funciona pasa a un encargo con 1 toque.",
+    "phone": "4 formas de mostrar la misma toma",
     "drawers": "Cajones",
     "showLabel": "¿Qué quieres ver?",
     "use": "Al encargo",
@@ -2288,6 +2289,20 @@
         "text": "Tú en el círculo, la pantalla es del contenido. Números, citas y clips también sirven en videos cortos."
       }
     },
+    "not": {
+      "title": "Lo que hoy no se puede",
+      "text": "Mejor un no claro que algo a medias.",
+      "items": [
+        {
+          "title": "Girar tu mirada hacia la cámara",
+          "text": "Habría que generar tu cara de nuevo. Ya no sería tu toma."
+        },
+        {
+          "title": "Escuchar el sonido",
+          "text": "El volumen y los efectos se miden y se colocan. Si suena bien, lo juzgas tú."
+        }
+      ]
+    },
     "items": {
       "zoom": {
         "title": "Acercarse",
@@ -2326,7 +2341,7 @@
         "wish": ""
       },
       "angle": {
-        "title": "Otro ángulo de cámara",
+        "title": "Varias cámaras",
         "text": "De tu toma frontal salen ángulos que nunca se filmaron.",
         "note": "En el plan de imágenes de un video terminado",
         "wish": ""
@@ -2397,9 +2412,21 @@
         "note": "",
         "wish": ""
       },
+      "words": {
+        "title": "Palabra por palabra",
+        "text": "La línea corre con tu voz, a la décima de segundo.",
+        "note": "",
+        "wish": "Con subtítulos palabra por palabra."
+      },
+      "bigword": {
+        "title": "La palabra grande",
+        "text": "Línea fina para tomar impulso, luego la palabra clave enorme.",
+        "note": "",
+        "wish": "Subtítulos con la palabra más importante enorme."
+      },
       "wall": {
-        "title": "Letras como imagen",
-        "text": "Un muro de frases que se tacha y se sella.",
+        "title": "El texto como imagen",
+        "text": "Un muro de frases que se tacha. Sellos y contadores también van aquí.",
         "note": "",
         "wish": ""
       },
@@ -2488,50 +2515,50 @@
         "wish": ""
       },
       "o_anti": {
-        "title": "Antítesis",
-        "text": "Se tacha una frase que todos creen.",
+        "title": "Contratesis",
+        "text": "Una frase que todos creen queda tachada. Objetivo: polarizar. Sirve cuando atacas una creencia.",
         "note": "",
         "wish": ""
       },
       "o_question": {
-        "title": "Gran pregunta",
-        "text": "Una pregunta que no se responde enseguida.",
+        "title": "Pregunta grande",
+        "text": "Una pregunta que no se responde de inmediato. Objetivo: curiosidad. Sirve para quien llega nuevo al tema.",
         "note": "",
         "wish": ""
       },
       "o_number": {
-        "title": "Primero el número",
-        "text": "Un número real tuyo llena la imagen.",
+        "title": "El número primero",
+        "text": "Una cifra real tuya llena la pantalla. Objetivo: autoridad. Sirve para empresarios y quienes deciden.",
         "note": "",
         "wish": ""
       },
       "o_first": {
         "title": "La imagen antes que tú",
-        "text": "Primero una imagen filmada, tú solo en el círculo.",
+        "text": "Primero una imagen filmada, tú solo en el círculo. Objetivo: frenar el scroll. Sirve para público amplio.",
         "note": "",
         "wish": ""
       },
       "o_silence": {
         "title": "Silencio con 1 palabra",
-        "text": "Negro, 1 palabra, 1 sonido.",
+        "text": "Negro, 1 palabra, 1 sonido. Objetivo: peso. Sirve para las ideas grandes.",
         "note": "",
         "wish": ""
       },
       "o_warn": {
         "title": "Advertencia",
-        "text": "Aconsejas no seguir viendo.",
+        "text": "Aconsejas no seguir mirando. Objetivo: polarizar y desafiar. Sirve para afirmaciones controversiales.",
         "note": "",
         "wish": ""
       },
       "o_proof": {
-        "title": "Primero la prueba",
-        "text": "Un buscador escribe la pregunta y llega la respuesta.",
+        "title": "La prueba primero",
+        "text": "Un buscador o una interfaz escribe la pregunta. Objetivo: credibilidad. Sirve cuando muestras tecnología.",
         "note": "",
         "wish": ""
       },
       "o_promise": {
         "title": "Promesa",
-        "text": "Dices qué se gana en 30 segundos.",
+        "text": "Dices qué se gana en 30 segundos. Objetivo: que se queden. Sirve para videos explicativos.",
         "note": "",
         "wish": ""
       },
@@ -2591,7 +2618,7 @@
       },
       "l_with": {
         "title": "Con y sin",
-        "text": "Qué pasa si lo usas y qué pasa si no.",
+        "text": "Verde contra rojo: qué pasa si lo usas y qué pasa si no.",
         "note": "",
         "wish": ""
       },

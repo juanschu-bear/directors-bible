@@ -2212,7 +2212,8 @@
   },
   "toolbox": {
     "title": "Werkzeugkasten",
-    "lead": "Alles, was die Directors mit deinem Video machen können, in 7 Schubladen. Was heute geht, nimmst du mit 1 Tipp in einen Auftrag.",
+    "lead": "Stell dir einen Schneideraum mit 7 Schubladen vor. Hier sind alle 7 offen, mit deinem eigenen Material als Beispiel. Was heute geht, nimmst du mit 1 Tipp in einen Auftrag.",
+    "phone": "4 Arten, dieselbe Aufnahme zu zeigen",
     "drawers": "Schubladen",
     "showLabel": "Was willst du sehen?",
     "use": "In den Auftrag",
@@ -2288,6 +2289,20 @@
         "text": "Du im Kreis, die Fläche gehört dem Inhalt. Zahlen, Zitate und Clips gehen auch in kurzen Videos."
       }
     },
+    "not": {
+      "title": "Was heute nicht geht",
+      "text": "Lieber ein klares Nein als etwas Halbes.",
+      "items": [
+        {
+          "title": "Deinen Blick in die Kamera drehen",
+          "text": "Dafür müsste dein Gesicht neu erzeugt werden. Das wäre dann nicht mehr deine Aufnahme."
+        },
+        {
+          "title": "Den Ton hören",
+          "text": "Lautstärke und Geräusche werden gemessen und gesetzt. Ob es gut klingt, beurteilst du."
+        }
+      ]
+    },
     "items": {
       "zoom": {
         "title": "Heranfahren",
@@ -2326,7 +2341,7 @@
         "wish": ""
       },
       "angle": {
-        "title": "Anderer Blickwinkel",
+        "title": "Mehrere Kameras",
         "text": "Aus deiner frontalen Aufnahme entstehen Blickwinkel, die nie gefilmt wurden.",
         "note": "Im Bildplan eines fertigen Videos",
         "wish": ""
@@ -2397,9 +2412,21 @@
         "note": "",
         "wish": ""
       },
+      "words": {
+        "title": "Wort für Wort",
+        "text": "Die Zeile läuft mit deiner Stimme, auf die Zehntelsekunde.",
+        "note": "",
+        "wish": "Mit Untertiteln, die Wort für Wort mitlaufen."
+      },
+      "bigword": {
+        "title": "Das eine große Wort",
+        "text": "Dünne Zeile für den Anlauf, dann das Schlagwort riesig.",
+        "note": "",
+        "wish": "Untertitel, bei denen das wichtigste Wort riesig ist."
+      },
       "wall": {
         "title": "Schrift als Bild",
-        "text": "Eine Wand aus Sätzen, die durchgestrichen und gestempelt wird.",
+        "text": "Eine Wand aus Sätzen, die durchgestrichen wird. Stempel und Zähler gehören auch hierher.",
         "note": "",
         "wish": ""
       },
@@ -2489,49 +2516,49 @@
       },
       "o_anti": {
         "title": "Gegenthese",
-        "text": "Ein Satz, den alle glauben, wird durchgestrichen.",
+        "text": "Ein Satz, den alle glauben, wird durchgestrichen. Ziel: polarisieren. Passt, wenn du eine Überzeugung angreifst.",
         "note": "",
         "wish": ""
       },
       "o_question": {
         "title": "Große Frage",
-        "text": "Eine Frage, die man nicht sofort beantworten kann.",
+        "text": "Eine Frage, die man nicht sofort beantworten kann. Ziel: Neugier. Passt für Einsteiger ins Thema.",
         "note": "",
         "wish": ""
       },
       "o_number": {
         "title": "Zahl zuerst",
-        "text": "Eine echte Zahl von dir füllt das Bild.",
+        "text": "Eine echte Zahl von dir füllt das Bild. Ziel: Autorität. Passt für Unternehmer und Entscheider.",
         "note": "",
         "wish": ""
       },
       "o_first": {
         "title": "Bild vor dir",
-        "text": "Erst ein gefilmtes Bild, du nur im Kreis.",
+        "text": "Erst ein gefilmtes Bild, du nur im Kreis. Ziel: aus dem Scrollen holen. Passt für breites Publikum.",
         "note": "",
         "wish": ""
       },
       "o_silence": {
         "title": "Stille mit 1 Wort",
-        "text": "Schwarz, 1 Wort, 1 Ton.",
+        "text": "Schwarz, 1 Wort, 1 Ton. Ziel: Gewicht. Passt für die großen Gedanken.",
         "note": "",
         "wish": ""
       },
       "o_warn": {
         "title": "Warnung",
-        "text": "Du rätst vom Weiterschauen ab.",
+        "text": "Du rätst vom Weiterschauen ab. Ziel: polarisieren und herausfordern. Passt für kontroverse Aussagen.",
         "note": "",
         "wish": ""
       },
       "o_proof": {
         "title": "Beweis zuerst",
-        "text": "Ein Suchfeld tippt die Frage, dann kommt die Antwort.",
+        "text": "Ein Suchfeld oder eine Oberfläche tippt die Frage. Ziel: Glaubwürdigkeit. Passt, wenn du Technologie zeigst.",
         "note": "",
         "wish": ""
       },
       "o_promise": {
         "title": "Versprechen",
-        "text": "Du sagst, was man in 30 Sekunden gewinnt.",
+        "text": "Du sagst, was man in 30 Sekunden gewinnt. Ziel: dranbleiben. Passt für Erklärvideos.",
         "note": "",
         "wish": ""
       },
@@ -2591,7 +2618,7 @@
       },
       "l_with": {
         "title": "Mit und ohne",
-        "text": "Was passiert, wenn du es nutzt, und was, wenn nicht.",
+        "text": "Grün gegen Rot: was passiert, wenn du es nutzt, und was, wenn nicht.",
         "note": "",
         "wish": ""
       },

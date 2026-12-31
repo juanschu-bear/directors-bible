@@ -9,7 +9,8 @@ import { CAPTION_INFO, CAPTION_STYLES, type CaptionStyle } from './series/captio
 export type ToolStatus = 'on' | 'always' | 'cost' | 'setup' | 'soon'
 /** What depends on an access key: the free footage database and the generated camera angles. */
 export type ToolAccess = { free: boolean; angle: boolean }
-type Shape = 'tall' | 'wide'
+/** tall: an upright example beside its text. strip: a flat one above it. wide: a landscape picture above it. */
+type Shape = 'tall' | 'strip' | 'wide'
 export type Tool = { id: string; status: ToolStatus | ((a: ToolAccess) => ToolStatus); shape?: Shape }
 
 const on = (...ids: string[]): Tool[] => ids.map((id) => ({ id, status: 'on' }))
@@ -17,17 +18,17 @@ const always = (...ids: string[]): Tool[] => ids.map((id) => ({ id, status: 'alw
 const soon = (...ids: string[]): Tool[] => ids.map((id) => ({ id, status: 'soon' }))
 
 export const DRAWERS = [
-  { key: 'you', tone: 'c-slate', shape: 'tall', tools: [
+  { key: 'you', tone: 't1', shape: 'tall', tools: [
     ...on('zoom', 'behind', 'block', 'circle', 'split'), ...always('follow'),
     { id: 'angle', status: (a: ToolAccess) => (a.angle ? 'cost' : 'setup') }, ...soon('card', 'room', 'world')] },
-  { key: 'pictures', tone: 'c-teal', shape: 'tall', tools: [
+  { key: 'pictures', tone: 't2', shape: 'tall', tools: [
     ...on('broll'), { id: 'free', status: (a: ToolAccess) => (a.free ? 'on' : 'setup') }, { id: 'made', status: 'cost' },
     ...soon('photo', 'ui', 'paperworld', 'product', 'remake')] },
-  { key: 'type', tone: 'c-brass', shape: 'tall', tools: soon('wall', 'controls') },
-  { key: 'cut', tone: 'c-coral', shape: 'wide', tools: [...on('pauses', 'series', 'formats', 'lengths'), ...always('look', 'check'), ...soon('beat')] },
-  { key: 'sound', tone: 'c-violet', shape: 'wide', tools: [...on('duck'), ...always('voice', 'loud', 'sfx'), ...soon('langs')] },
-  { key: 'open', tone: 'c-rose', shape: 'tall', tools: [...always('board'), ...soon('o_anti', 'o_question', 'o_number', 'o_first', 'o_silence', 'o_warn', 'o_proof', 'o_promise')] },
-  { key: 'long', tone: 'c-moss', shape: 'wide', tools: [
+  { key: 'type', tone: 't3', shape: 'tall', tools: [...on('words', 'bigword'), ...soon('wall', 'controls')] },
+  { key: 'cut', tone: 't4', shape: 'strip', tools: [...on('pauses', 'series', 'formats', 'lengths'), ...always('look', 'check'), ...soon('beat')] },
+  { key: 'sound', tone: 't5', shape: 'strip', tools: [...on('duck'), ...always('voice', 'loud', 'sfx'), ...soon('langs')] },
+  { key: 'open', tone: 't3', shape: 'tall', tools: [...always('board'), ...soon('o_anti', 'o_question', 'o_number', 'o_first', 'o_silence', 'o_warn', 'o_proof', 'o_promise')] },
+  { key: 'long', tone: 't4', shape: 'wide', tools: [
     ...on('l_number', 'l_quote', 'l_clip'),
     ...soon('l_chapter', 'l_chain', 'l_layers', 'l_product', 'l_session', 'l_before', 'l_with', 'l_bars', 'l_time', 'l_sum', 'l_lights', 'l_steps', 'l_end')] },
 ] as const satisfies readonly { key: string; tone: string; shape: Shape; tools: readonly Tool[] }[]
