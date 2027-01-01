@@ -11,7 +11,7 @@ import { addSample, blendSpeed, etaSeconds, spoken, type Sample } from '@/lib/et
 import { CAPTION_STYLES, type CaptionStyle } from '@/lib/series/captions'
 import { groupsOf, lengthsOf, MAX_OUTPUTS, MAX_VIDEOS, maxVideosFor, outputsOf, perVideo, sortLengths, videoCount, type Lang, type OrderLength, type OrderSpec } from '@/lib/orders/shared'
 import type { OrderView } from '@/lib/orders/data'
-import { WISH_EVENT, type VideoWish } from '@/lib/orders/wish'
+import { TOOL_EVENT, WISH_EVENT, withTool, type ToolWish, type VideoWish } from '@/lib/orders/wish'
 import { unfix } from '@/app/[lang]/gallery/actions'
 import type de from '@/app/[lang]/dictionaries/de.json'
 
@@ -241,12 +241,15 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
 
   async function understand() {
     setBusy('understand'); setError('')
+    // A wish from a video or a tool from the toolbox that comes in meanwhile makes this reading an old one: it is dropped.
+    const run = wishRun.current, tool = toolRun.current, mine = () => run === wishRun.current && tool === toolRun.current
     try {
       // Understood again with the same material: the wish is still about that video. Other material makes it a new order.
       const video = fromVideo.current && !items.length && fromVideo.current.clips.join('|') === picked.map((p) => p.id).join('|') ? fromVideo.current.variant : undefined
       const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds, wish, lang, ...(video ? { variantId: video } : {}) }))
+      if (!mine()) return
       setOrder(o); setSpec(o.spec); setTouched(false); setShelf(false); setStep('understood')
-    } catch (e) { setError(e instanceof Error ? e.message : 'request_failed') } finally { setBusy('') }
+    } catch (e) { if (mine()) setError(e instanceof Error ? e.message : 'request_failed') } finally { if (mine()) setBusy('') }
   }
   async function go() {
     if (!order || !spec) return
@@ -273,29 +276,49 @@ export function OrderDock({ lang, projectId, t, styleNames }: { lang: Lang; proj
   const fromVideo = useRef<{ variant: string; clips: string[] } | null>(null)
   const [held, setHeld] = useState(false)
   const wishRun = useRef(0)
+  /** Counts the tools taken from the toolbox: a reading that started before the last one lacks it. */
+  const toolRun = useRef(0)
   const takeWish = useRef<(d: VideoWish) => void>(() => {})
   takeWish.current = (d) => {
     setOpen(true)
     if (step === 'running') { setHeld(true); return }
     reset(); setWish(d.wish); setBusy('understand')
     // Only the newest wish may fill the window: an answer that comes back for an older one is dropped.
-    const run = ++wishRun.current, mine = () => run === wishRun.current
+    const run = ++wishRun.current, tool = toolRun.current, mine = () => run === wishRun.current, whole = () => mine() && tool === toolRun.current
     call<{ clips: Picked[] }>('/api/orders/video', posts({ variantId: d.variantId, lang }))
       .then(async ({ clips }) => {
         if (!mine()) return
         setPicked(clips)
         fromVideo.current = { variant: d.variantId, clips: clips.map((c) => c.id) }
+        // The video's material stays; with a tool added meanwhile the wish is read again when the user says so.
+        if (!whole()) return
         const o = await call<OrderView>('/api/orders/understand', posts({ projectId, clipIds: clips.map((c) => c.id), wish: d.wish, lang, variantId: d.variantId }))
-        if (!mine()) return
+        if (!whole()) return
         setOrder(o); setSpec(o.spec); setTouched(false); setShelf(false); setStep('understood'); setBusy('')
         if (d.fromNote) noteOn.current = { variant: d.variantId, order: o.id }
       })
-      .catch((e) => { if (mine()) { setError(e instanceof Error ? e.message : 'request_failed'); setBusy('') } })
+      .catch((e) => { if (whole()) { setError(e instanceof Error ? e.message : 'request_failed'); setBusy('') } })
   }
   useEffect(() => {
     const on = (e: Event) => { const d = (e as CustomEvent<VideoWish>).detail; if (d?.variantId && d.wish) takeWish.current(d) }
     window.addEventListener(WISH_EVENT, on)
     return () => window.removeEventListener(WISH_EVENT, on)
+  }, [])
+  // A tool taken from the toolbox: its sentence joins the wish, so it can be read, changed and added to before anything is ordered.
+  const takeTool = useRef<(wish: string) => void>(() => {})
+  takeTool.current = (tool) => {
+    setOpen(true)
+    if (step === 'running') { setHeld(true); return }
+    toolRun.current++
+    setBusy((b) => (b === 'understand' ? '' : b))
+    if (step === 'done' || step === 'failed') { reset(); setWish(tool); return }
+    setStep('what'); setWish((w) => withTool(w, tool))
+  }
+  useEffect(() => {
+    // Taking the event tells the toolbox that a window is there; without an open film there is none.
+    const on = (e: Event) => { const d = (e as CustomEvent<ToolWish>).detail; if (d?.wish) { e.preventDefault(); takeTool.current(d.wish) } }
+    window.addEventListener(TOOL_EVENT, on)
+    return () => window.removeEventListener(TOOL_EVENT, on)
   }, [])
   const edit = (patch: Partial<OrderSpec>) => { setSpec((s) => (s ? { ...s, ...patch } : s)); setTouched(true) }
 

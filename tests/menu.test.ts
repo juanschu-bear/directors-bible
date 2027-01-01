@@ -25,6 +25,7 @@ test('a path finds its page and its station', () => {
   assert.deepEqual(locate('/en/write/idea', 'en'), { item: 'write', station: 'script', index: 1 })
   assert.deepEqual(locate('/de/production', 'de'), { item: 'production', station: 'shoot', index: 2 })
   assert.deepEqual(locate('/de/cut/abc', 'de'), { item: 'cut', station: 'cut', index: 3 })
+  assert.deepEqual(locate('/de/toolbox', 'de'), { item: 'toolbox', station: 'cut', index: 3 })
   // Similar beginnings must not be mixed up.
   assert.deepEqual(locate('/de/projects', 'de'), { item: 'projects' })
   assert.equal(locate('/de/prompts', 'de').station, 'script')

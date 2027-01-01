@@ -6,7 +6,7 @@ export const STATIONS = [
   { key: 'ideas', tone: 'c-brass', items: ['inspiration', 'hooks', 'knowledge'] },
   { key: 'script', tone: 'c-teal', items: ['write', 'bible', 'world', 'prompts'] },
   { key: 'shoot', tone: 'c-coral', items: ['video', 'production', 'material'] },
-  { key: 'cut', tone: 'c-slate', items: ['gallery', 'cut', 'export'] },
+  { key: 'cut', tone: 'c-slate', items: ['gallery', 'cut', 'toolbox', 'export'] },
 ] as const
 
 export type StationKey = (typeof STATIONS)[number]['key']
@@ -20,7 +20,7 @@ export const MENU_PATH: Record<MenuItem, string> = {
   inspiration: '/inspiration', hooks: '/hooks', knowledge: '/knowledge',
   write: '/write', bible: '/bible', world: '/world', prompts: '/prompts',
   video: '/video', production: '/production', material: '/material',
-  gallery: '/gallery', cut: '/cut', export: '/export',
+  gallery: '/gallery', cut: '/cut', toolbox: '/toolbox', export: '/export',
 }
 
 /** Which entry and station a path belongs to. Pages outside (account, login) belong to none. */

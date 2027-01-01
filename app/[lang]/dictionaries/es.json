@@ -19,6 +19,7 @@
     "projects": "Proyectos",
     "gallery": "Montaje y galería",
     "cut": "Director's Cut",
+    "toolbox": "Herramientas",
     "material": "Material",
     "inspiration": "Inspiración",
     "hooks": "Ganchos",
@@ -2208,5 +2209,455 @@
     "checkSeenBy": "visto",
     "checkMeasured": "medido",
     "checkPin": "Observación en {t}"
+  },
+  "toolbox": {
+    "title": "Caja de herramientas",
+    "lead": "Imagina una sala de edición con 7 cajones. Aquí están los 7 abiertos, con tu propio material como ejemplo. Lo que ya funciona pasa a un encargo con 1 toque.",
+    "phone": "4 formas de mostrar la misma toma",
+    "drawers": "Cajones",
+    "showLabel": "¿Qué quieres ver?",
+    "use": "Al encargo",
+    "useLabel": "Añadir {x} al encargo",
+    "toGallery": "A la galería",
+    "allNow": "Los {n} ya funcionan",
+    "count": "{a} de {n} ya funcionan",
+    "none": "{n} por llegar",
+    "shelfTitle": "{n} estilos de subtítulos",
+    "shelfText": "Toca un estilo para añadirlo al encargo. Si no eliges, el director te propone los que encajan con el ritmo y el tema de tu clip.",
+    "styleWish": "Subtítulos en el estilo «{s}».",
+    "hooksLink": "Las frases para ellos están en Ganchos",
+    "show": {
+      "all": "Todo",
+      "now": "Ya funciona",
+      "later": "Por llegar"
+    },
+    "status": {
+      "on": "Ya funciona",
+      "always": "Siempre incluido",
+      "cost": "Cuesta aparte",
+      "setup": "Falta el acceso",
+      "soon": "Por llegar"
+    },
+    "legend": {
+      "on": "Lo añades al encargo",
+      "always": "El director lo hace solo",
+      "cost": "Solo con tu sí, con el precio antes",
+      "setup": "Listo, falta 1 conexión",
+      "soon": "Aún sin construir"
+    },
+    "energy": {
+      "1": "tranquilo",
+      "2": "vivo",
+      "3": "rápido"
+    },
+    "short": {
+      "you": "Tú en la imagen",
+      "pictures": "Imágenes en el video",
+      "type": "Letras que actúan",
+      "cut": "Corte y ritmo",
+      "sound": "Sonido",
+      "open": "Inicios",
+      "long": "Videos largos"
+    },
+    "drawer": {
+      "you": {
+        "title": "Tú en la imagen",
+        "text": "Tu grabación es la base. Frase a frase se decide tu tamaño y tu lugar."
+      },
+      "pictures": {
+        "title": "Imágenes en el video",
+        "text": "Lo que dices recibe una imagen y tu voz sigue debajo."
+      },
+      "type": {
+        "title": "Letras que actúan",
+        "text": "Letras que van con tu voz, palabra a palabra."
+      },
+      "cut": {
+        "title": "Corte y ritmo",
+        "text": "Fuera los vacíos, dentro el ritmo, cada formato bien encuadrado."
+      },
+      "sound": {
+        "title": "Sonido",
+        "text": "Tu voz delante, la música detrás, con volumen para cada plataforma."
+      },
+      "open": {
+        "title": "Inicios: los primeros 2 segundos",
+        "text": "Aquí se decide si alguien se queda."
+      },
+      "long": {
+        "title": "Videos largos",
+        "text": "Tú en el círculo, la pantalla es del contenido. Números, citas y clips también sirven en videos cortos."
+      }
+    },
+    "not": {
+      "title": "Lo que hoy no se puede",
+      "text": "Mejor un no claro que algo a medias.",
+      "items": [
+        {
+          "title": "Girar tu mirada hacia la cámara",
+          "text": "Habría que generar tu cara de nuevo. Ya no sería tu toma."
+        },
+        {
+          "title": "Escuchar el sonido",
+          "text": "El volumen y los efectos se miden y se colocan. Si suena bien, lo juzgas tú."
+        }
+      ]
+    },
+    "items": {
+      "zoom": {
+        "title": "Acercarse",
+        "text": "En la frase que importa, la imagen se acerca a ti.",
+        "note": "",
+        "wish": "Acercarse en las frases fuertes."
+      },
+      "behind": {
+        "title": "Palabras detrás de tu cabeza",
+        "text": "Te recortamos imagen a imagen. La palabra queda entre tú y la sala.",
+        "note": "",
+        "wish": "Con palabras detrás de la cabeza."
+      },
+      "block": {
+        "title": "Bloque de palabras detrás de ti",
+        "text": "Una frase entera se arma detrás de ti, con la palabra clave enorme.",
+        "note": "Palabra y tamaño se cambian en el plan de imágenes",
+        "wish": "Con palabras detrás de la cabeza, en bloques en los momentos más fuertes."
+      },
+      "circle": {
+        "title": "Tú pequeño en la esquina",
+        "text": "La imagen llena todo y tú sigues visible en un círculo.",
+        "note": "Se cambia por imagen en el plan de imágenes",
+        "wish": "Con B-roll, y yo sigo visible en un círculo pequeño en la esquina."
+      },
+      "split": {
+        "title": "Pantalla dividida",
+        "text": "Arriba lo que cuentas, abajo tú.",
+        "note": "Se cambia por imagen en el plan de imágenes",
+        "wish": "Con B-roll en pantalla dividida, arriba la imagen y abajo yo."
+      },
+      "follow": {
+        "title": "Siempre con quien habla",
+        "text": "Una conversación ancha pasa a vertical y el encuadre salta a quien habla.",
+        "note": "",
+        "wish": ""
+      },
+      "angle": {
+        "title": "Varias cámaras",
+        "text": "De tu toma frontal salen ángulos que nunca se filmaron.",
+        "note": "En el plan de imágenes de un video terminado",
+        "wish": ""
+      },
+      "card": {
+        "title": "Imagen en imagen",
+        "text": "El tema arriba, tú abajo en una tarjeta redondeada.",
+        "note": "",
+        "wish": ""
+      },
+      "room": {
+        "title": "Otro fondo",
+        "text": "Tu sala desaparece y estás en otro lugar.",
+        "note": "",
+        "wish": ""
+      },
+      "world": {
+        "title": "Tú en un mundo creado",
+        "text": "Recortado, entras en una escena diseñada.",
+        "note": "",
+        "wish": ""
+      },
+      "broll": {
+        "title": "B-roll de tu material",
+        "text": "El director busca en tus clips la imagen que encaja con el sentido.",
+        "note": "",
+        "wish": "Con B-roll de mi material."
+      },
+      "free": {
+        "title": "Clips libres además",
+        "text": "Si no tienes nada, busca en una base de clips libres.",
+        "note": "Viene con el B-roll",
+        "wish": "Con B-roll, también de clips libres."
+      },
+      "made": {
+        "title": "Escena generada",
+        "text": "Si falta una imagen, se genera como clip corto.",
+        "note": "En el plan de imágenes de un video terminado",
+        "wish": ""
+      },
+      "photo": {
+        "title": "Fotos y capturas",
+        "text": "Foto, producto o titular como tarjeta, con movimiento lento.",
+        "note": "",
+        "wish": ""
+      },
+      "ui": {
+        "title": "Interfaces recreadas",
+        "text": "Chat, buscador o perfil con tu contenido, al ritmo.",
+        "note": "",
+        "wish": ""
+      },
+      "paperworld": {
+        "title": "Mundos creados",
+        "text": "Paisaje de papel, túnel de luz, consola: cada escena tiene su mundo.",
+        "note": "",
+        "wish": ""
+      },
+      "product": {
+        "title": "Tus productos en el dispositivo",
+        "text": "Tu interfaz o una sesión con un Extended Expert, en un teléfono.",
+        "note": "",
+        "wish": ""
+      },
+      "remake": {
+        "title": "El estilo de un modelo",
+        "text": "El look de un video que te gusta, adaptado a tu historia.",
+        "note": "",
+        "wish": ""
+      },
+      "words": {
+        "title": "Palabra por palabra",
+        "text": "La línea corre con tu voz, a la décima de segundo.",
+        "note": "",
+        "wish": "Con subtítulos palabra por palabra."
+      },
+      "bigword": {
+        "title": "La palabra grande",
+        "text": "Línea fina para tomar impulso, luego la palabra clave enorme.",
+        "note": "",
+        "wish": "Subtítulos con la palabra más importante enorme."
+      },
+      "wall": {
+        "title": "El texto como imagen",
+        "text": "Un muro de frases que se tacha. Sellos y contadores también van aquí.",
+        "note": "",
+        "wish": ""
+      },
+      "controls": {
+        "title": "Controles en movimiento",
+        "text": "Interruptores y un puntero, al ritmo de tus palabras.",
+        "note": "",
+        "wish": ""
+      },
+      "pauses": {
+        "title": "Sin pausas ni muletillas",
+        "text": "Fuera cada vacío, tus frases quedan enteras.",
+        "note": "",
+        "wish": "Quita pausas y muletillas."
+      },
+      "series": {
+        "title": "Muchos clips de 1 grabación",
+        "text": "De una grabación larga salen los mejores momentos, cada uno en su clip.",
+        "note": "",
+        "wish": "Una serie de clips cortos con los mejores momentos."
+      },
+      "formats": {
+        "title": "Vertical, cuadrado, horizontal",
+        "text": "El mismo corte, reencuadrado para cada canal.",
+        "note": "",
+        "wish": "En vertical 9:16, cuadrado 1:1 y horizontal 16:9."
+      },
+      "lengths": {
+        "title": "Varias duraciones",
+        "text": "La misma historia en 60, 30 y 15 segundos.",
+        "note": "",
+        "wish": "Cada uno en 60, 30 y 15 segundos."
+      },
+      "look": {
+        "title": "Color y luz",
+        "text": "Cada clip se mide y recibe un look de cine acorde a su luz.",
+        "note": "",
+        "wish": ""
+      },
+      "check": {
+        "title": "Autocontrol",
+        "text": "El director revisa su video terminado y señala fallos.",
+        "note": "",
+        "wish": ""
+      },
+      "beat": {
+        "title": "Cortes al ritmo",
+        "text": "Se mide el ritmo y los cambios caen en el golpe.",
+        "note": "",
+        "wish": ""
+      },
+      "duck": {
+        "title": "La música cede a la voz",
+        "text": "Cuando hablas, la música baja. En los huecos vuelve.",
+        "note": "La música sale de tu material",
+        "wish": "Con música."
+      },
+      "voice": {
+        "title": "Voz más clara",
+        "text": "Se corrigen graves turbios, eses duras y saltos de volumen.",
+        "note": "",
+        "wish": ""
+      },
+      "loud": {
+        "title": "Volumen para las plataformas",
+        "text": "Cada versión se mide y se ajusta al volumen de los reels.",
+        "note": "",
+        "wish": ""
+      },
+      "sfx": {
+        "title": "Sonidos en su punto",
+        "text": "Un barrido al cambiar de imagen, un golpe con el número.",
+        "note": "Cuando hay imágenes o gráficos",
+        "wish": ""
+      },
+      "langs": {
+        "title": "Subtítulos en 3 idiomas",
+        "text": "Español, alemán e inglés de la misma grabación.",
+        "note": "",
+        "wish": ""
+      },
+      "board": {
+        "title": "Rótulo inicial",
+        "text": "Los primeros 3 segundos dicen por qué quedarse.",
+        "note": "Viene con los subtítulos",
+        "wish": ""
+      },
+      "o_anti": {
+        "title": "Contratesis",
+        "text": "Una frase que todos creen queda tachada. Objetivo: polarizar. Sirve cuando atacas una creencia.",
+        "note": "",
+        "wish": ""
+      },
+      "o_question": {
+        "title": "Pregunta grande",
+        "text": "Una pregunta que no se responde de inmediato. Objetivo: curiosidad. Sirve para quien llega nuevo al tema.",
+        "note": "",
+        "wish": ""
+      },
+      "o_number": {
+        "title": "El número primero",
+        "text": "Una cifra real tuya llena la pantalla. Objetivo: autoridad. Sirve para empresarios y quienes deciden.",
+        "note": "",
+        "wish": ""
+      },
+      "o_first": {
+        "title": "La imagen antes que tú",
+        "text": "Primero una imagen filmada, tú solo en el círculo. Objetivo: frenar el scroll. Sirve para público amplio.",
+        "note": "",
+        "wish": ""
+      },
+      "o_silence": {
+        "title": "Silencio con 1 palabra",
+        "text": "Negro, 1 palabra, 1 sonido. Objetivo: peso. Sirve para las ideas grandes.",
+        "note": "",
+        "wish": ""
+      },
+      "o_warn": {
+        "title": "Advertencia",
+        "text": "Aconsejas no seguir mirando. Objetivo: polarizar y desafiar. Sirve para afirmaciones controversiales.",
+        "note": "",
+        "wish": ""
+      },
+      "o_proof": {
+        "title": "La prueba primero",
+        "text": "Un buscador o una interfaz escribe la pregunta. Objetivo: credibilidad. Sirve cuando muestras tecnología.",
+        "note": "",
+        "wish": ""
+      },
+      "o_promise": {
+        "title": "Promesa",
+        "text": "Dices qué se gana en 30 segundos. Objetivo: que se queden. Sirve para videos explicativos.",
+        "note": "",
+        "wish": ""
+      },
+      "l_number": {
+        "title": "Números grandes",
+        "text": "Tu número sube enorme y tú te difuminas detrás.",
+        "note": "Se cambia por imagen en el plan de imágenes",
+        "wish": "Con B-roll, y los números importantes en grande."
+      },
+      "l_quote": {
+        "title": "Cita",
+        "text": "Una frase grande y quieta.",
+        "note": "Se cambia por imagen en el plan de imágenes",
+        "wish": "Con B-roll, y las frases fuertes como cita."
+      },
+      "l_clip": {
+        "title": "Clip a pantalla completa",
+        "text": "Una imagen filmada ocupa toda la pantalla.",
+        "note": "Se cambia por imagen en el plan de imágenes",
+        "wish": "Con B-roll a pantalla completa."
+      },
+      "l_chapter": {
+        "title": "Título de capítulo",
+        "text": "Una gran palabra abre la sección.",
+        "note": "",
+        "wish": ""
+      },
+      "l_chain": {
+        "title": "Cadena",
+        "text": "Uno lleva al otro, eslabón a eslabón.",
+        "note": "",
+        "wish": ""
+      },
+      "l_layers": {
+        "title": "Capas en el espacio",
+        "text": "Niveles que se apilan.",
+        "note": "",
+        "wish": ""
+      },
+      "l_product": {
+        "title": "Producto en ventana",
+        "text": "Tu interfaz recorrida por la cámara.",
+        "note": "",
+        "wish": ""
+      },
+      "l_session": {
+        "title": "Sesión",
+        "text": "Una sesión con un Extended Expert en pantalla.",
+        "note": "",
+        "wish": ""
+      },
+      "l_before": {
+        "title": "Antes y ahora",
+        "text": "2 columnas, lado a lado.",
+        "note": "",
+        "wish": ""
+      },
+      "l_with": {
+        "title": "Con y sin",
+        "text": "Verde contra rojo: qué pasa si lo usas y qué pasa si no.",
+        "note": "",
+        "wish": ""
+      },
+      "l_bars": {
+        "title": "Barras",
+        "text": "Tamaños comparados, cada uno con su color.",
+        "note": "",
+        "wish": ""
+      },
+      "l_time": {
+        "title": "Evolución en el tiempo",
+        "text": "2 líneas que se separan.",
+        "note": "",
+        "wish": ""
+      },
+      "l_sum": {
+        "title": "Cálculo",
+        "text": "Una cuenta, paso a paso.",
+        "note": "",
+        "wish": ""
+      },
+      "l_lights": {
+        "title": "Semáforo",
+        "text": "Rojo, amarillo, verde: dónde está alguien hoy.",
+        "note": "",
+        "wish": ""
+      },
+      "l_steps": {
+        "title": "Pasos",
+        "text": "Una secuencia, peldaño a peldaño.",
+        "note": "",
+        "wish": ""
+      },
+      "l_end": {
+        "title": "Imagen final",
+        "text": "La palabra clave y el siguiente paso.",
+        "note": "",
+        "wish": ""
+      }
+    }
   }
 }
