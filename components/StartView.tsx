@@ -1,3 +1,4 @@
+import { ratios } from '@/lib/film-format'
 import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
 import { SubmitButton } from '@/components/SubmitButton'
@@ -154,6 +155,11 @@ export function StartView({ lang, dict, data, actions }: { lang: string; dict: D
                 <form action={actions.create.bind(null, lang)} className="sp-new-form">
                   <div className="field"><label htmlFor="sp-title">{dict.projects.name}</label><input className="input" id="sp-title" name="title" required maxLength={200} /></div>
                   <div className="field"><label htmlFor="sp-sec">{dict.projects.length}</label><input className="input" id="sp-sec" name="seconds" type="number" min={5} max={3600} step={1} placeholder="90" /></div>
+                  <div className="field"><label htmlFor="sp-format">{dict.series.format}</label>
+                    <select className="input" id="sp-format" name="format" defaultValue="16:9">
+                      {ratios.map(r => <option key={r} value={r}>{dict.series.formats[r]}</option>)}
+                    </select>
+                  </div>
                   <SubmitButton className="btn primary">{dict.projects.createBtn}</SubmitButton>
                 </form>
               </div>

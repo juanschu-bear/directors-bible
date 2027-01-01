@@ -16,3 +16,12 @@ export async function runStage(input:z.infer<typeof stageRequest>,onEvent:(event
  const args=stageRequest.parse(input),{supabase,userId}=await requireUser()
  return runStageWithClient(supabase,userId,await getProjectId(args.projectId),args,onEvent,provider,writingModel())
 }
+
+/** Only the active approval, never a draft or superseded shot plan. */
+export async function approvedStudioPlan(projectId:string) {
+  const {supabase}=await requireUser()
+  const {data,error}=await supabase.from('stage_runs').select('output')
+    .eq('project_id',projectId).eq('stage',8).eq('status','approved').maybeSingle()
+  if(error)throw error
+  return data?.output
+}

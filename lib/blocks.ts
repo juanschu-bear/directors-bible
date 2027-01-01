@@ -37,10 +37,10 @@ export const masterPrompt = master
 const f1 = (n: number) => n.toFixed(1)
 
 // The prompt text goes to the video agent, so it is always English, whatever the interface language.
-export function blockPrompt(block: Block, modelLine: string, shotCount: number) {
+export function blockPrompt(block: Block, modelLine: string, shotCount: number, project: { title: string; aspect_ratio: string }) {
   const first = block.shots[0]
   let out = master.text + '\n\n\nATTACHED SHOT PLANNER EXCERPT (source of truth)\n'
-  out += `The Long Table: Shot Planner. Excerpt: Shots ${block.from} to ${block.to} of ${shotCount}. Act ${first.act}: ${first.actSub}. Total ${f1(block.total)} s. Format 16:9.\n`
+  out += `${project.title}: Shot Planner. Excerpt: Shots ${block.from} to ${block.to} of ${shotCount}. Act ${first.act}: ${first.actSub}. Total ${f1(block.total)} s. Format ${project.aspect_ratio}.\n`
   for (const s of block.shots) {
     out += `\nShot ${s.no}\nSize: ${s.size}\nAngle: ${s.angle}\nCamera movement: ${s.move}\nDuration: ${f1(s.dur)} s\nImage and action: ${s.desc} ${s.action}\nNarrative purpose: ${s.purpose}\nReference images: ${s.attach}\nDialogue: ${s.vo ?? 'No dialogue'}\n`
   }
@@ -50,7 +50,7 @@ export function blockPrompt(block: Block, modelLine: string, shotCount: number) 
   out += '- Use each reference image only for the shots that list it under "Reference images". Do not let a reference from one shot change another shot.\n'
   out += '- A reference marked "(to create)" does not exist as an image. Build that view from the shot text and the other references only.\n'
   out += '- No attached image is a starting frame unless it already shows exactly the framing of the first shot.\n'
-  if (block.to < 20) out += '- All lanterns stay unlit in these shots.\n'
+  if (project.title === 'The Long Table' && block.to < 20) out += '- All lanterns stay unlit in these shots.\n'
   out += "- Keep every character's wardrobe exactly as in the references. Do not change clothing.\n"
   out += '- No background music. Natural ambience only. Spoken lines only where "Dialogue" gives a line, in English.\n'
   out += `\n${modelLine}\n`

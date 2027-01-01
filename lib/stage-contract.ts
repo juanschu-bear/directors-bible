@@ -1,8 +1,9 @@
+import {studioCue} from './studio-plan'
 import { z } from 'zod'
 import {ruleFields} from './rule-validation'
 export const dependencies:Record<number,number[]>={1:[],2:[1],3:[2],4:[3],5:[3,4],6:[5],7:[3,4,5,6],8:[3,7]}
 export const standardViews=['front','side','back','full body','face close-up'] as const
-const shot=z.object({no:z.number().int().positive(),act:z.number().int().positive(),actName:z.string(),actSub:z.string(),desc:z.string().min(1),action:z.string(),size:z.string(),angle:z.string(),move:z.string(),dur:z.number().positive(),purpose:z.string(),prompt:z.string().min(1),attach:z.string(),vo:z.string().nullable(),references:z.array(z.object({viewId:z.uuid(),label:z.string()})).default([])})
+const shot=z.object({studio:studioCue.optional(),no:z.number().int().positive(),act:z.number().int().positive(),actName:z.string(),actSub:z.string(),desc:z.string().min(1),action:z.string(),size:z.string(),angle:z.string(),move:z.string(),dur:z.number().positive(),purpose:z.string(),prompt:z.string().min(1),attach:z.string(),vo:z.string().nullable(),references:z.array(z.object({viewId:z.uuid(),label:z.string()})).default([])})
 export function stageOutput(stage:number){
  const text=z.object({text:z.string().min(1)})
  switch(stage){
